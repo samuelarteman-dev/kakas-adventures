@@ -11,6 +11,11 @@ export function entreDeux(avant: Partie, apres: Partie, f: number): Partie {
     temps: mi(avant.temps, apres.temps),
     kaka: { ...kaka, x: mi(avant.kaka.x, kaka.x), y: mi(avant.kaka.y, kaka.y) },
     rats: apres.rats.map((r, i) => ({ ...r, x: mi(avant.rats[i]?.x, r.x) })),
+    lingettes: apres.lingettes.map((l, i) => {
+      const x = avant.lingettes[i]?.x;
+      // Renvoyée à son point de départ : elle y est d'un coup.
+      return { ...l, x: mi(x !== undefined && Math.abs(x - l.x) < 8 ? x : undefined, l.x) };
+    }),
     raoul: raoul && {
       ...raoul,
       x: mi(avant.raoul?.x, raoul.x),

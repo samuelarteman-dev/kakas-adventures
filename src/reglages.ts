@@ -32,6 +32,9 @@ export interface Reglages {
   coupeSaut: number;
   tempsElan: number;
   tempsArret: number;
+  tempsDemiTour: number;
+  coinTete: number;
+  coinPieds: number;
   pertePieds: number;
   perteCorps: number;
   profondeurFlaque: number;
@@ -45,7 +48,7 @@ export interface Reglages {
   choc: { perte: number; perteRaoul: number; invincible: number };
   colonne: { chuteLibre: number; chuteFeuille: number; freinage: number };
   courant: number;
-  rat: { largeur: number; hauteur: number; vitesse: number; marge: number; rebond: number };
+  rat: { largeur: number; hauteur: number; vitesse: number; file: number; marge: number; indulgence: number; rebond: number; rattrapage: number };
   lingette: { largeur: number; hauteur: number; ralenti: number; duree: number; appuis: number };
   goutte: { periode: number; annonce: number; vitesse: number; largeur: number; hauteur: number };
   raoul: ReglagesRaoul;
@@ -115,6 +118,9 @@ export const REGLAGES_ORIGINE: Reglages = {
   coupeSaut: 0.45, // vitesse de montée gardée quand on relâche le bouton (0,45 = 45 %)
   tempsElan: 0.1, // temps pour atteindre la vitesse maximale au sol, s
   tempsArret: 0.1, // temps pour s'arrêter depuis la vitesse maximale, s
+  tempsDemiTour: 0.05, // temps pour annuler sa vitesse quand on change de sens, s
+  coinTete: 5, // Kaka se cogne la tête à moins de ça d'un coin : il glisse à côté, px
+  coinPieds: 4, // il rate un rebord de moins de ça : il se hisse dessus, px
 
   pertePieds: 5, // points de taille perdus par seconde, pieds dans l'eau
   perteCorps: 12, // points de taille perdus par seconde, corps sous l'eau
@@ -145,8 +151,11 @@ export const REGLAGES_ORIGINE: Reglages = {
     largeur: 16, // px
     hauteur: 12, // px
     vitesse: 40, // px/s
-    marge: 4, // tolérance autour du dessus de la tête pour réussir un saut, px
+    file: 24, // écart entre deux rats qui marchent en file, du milieu de l'un au milieu de l'autre, px
+    marge: 5, // tolérance autour du dessus de la tête pour réussir un saut, px
+    indulgence: 2, // le corps qui blesse est plus petit que le dessin : ça en moins de chaque côté, px
     rebond: 0.7, // rebond sur la tête, en part du saut normal (saut complet si le bouton est tenu)
+    rattrapage: 0.1, // un appui jusqu'à ce temps après l'écrasement donne encore le saut complet, s
   },
   lingette: {
     largeur: 20, // px

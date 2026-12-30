@@ -1,4 +1,5 @@
 // Ce que chaque événement du jeu fait voler, trembler ou briller.
+import { dessinerRat } from '../dessins/bestiaire';
 import { Calque } from '../dessins/calque';
 import { TUILE } from '../reglages';
 import { profondeur } from '../regles/eau';
@@ -35,12 +36,18 @@ export function impacts(avant: Partie, partie: Partie, reglages: Reglages): Poin
   return liste;
 }
 
+/** Un coup qui porte fige l'image un instant, en s. Le joueur le sent dans les doigts. */
+const ARRETS: Partial<Record<Evenement, number>> = { rat: 0.05, choc: 0.07, bouchon: 0.05, dent: 0.12, raoulVaincu: 0.2 };
+
 export class Effets {
   readonly particules = new Particules();
   /** Force du tremblement, en px. */
   tremblement = 0;
   /** Temps écoulé depuis que la sortie est ouverte : la lumière entre. */
   lumiere = 0;
+  /** Temps d'arrêt sur image encore à passer, en s. */
+  arret = 0;
+  private foulee = 0;
   private dansLeau = false;
   private bulles = 0;
 
@@ -50,6 +57,7 @@ export class Effets {
     const bruits: NomBruit[] = [];
     const { x, y } = partie.kaka;
     for (const e of evenements) {
+      this.arret = Math.max(this.arret, ARRETS[e] ?? 0);
       switch (e) {
         case 'saut':
         case 'atterrissage':
@@ -108,6 +116,25 @@ export class Effets {
       }
     }
 
+    // Un rat assommé part les pattes en l'air, chacun de son côté. Sonné, pas plus.
+    partie.rats.forEach((r, i) => {
+      if (r.vivant || !avant.rats[i]?.vivant) return;
+      const cote = r.x === x ? r.sens : Math.sign(r.x - x);
+      p.jeter(r.x + cote * 4, r.y - 8, { nombre: 1, couleurs: [''], cote: 0, haut: 0, elan: [cote * 62, -140], poids: 620, duree: 1.4, etendue: [0, 0], image: ratAssomme() });
+    });
+
+    // Un demi-tour en pleine course, ou une longue course, soulève la poussière.
+    const vite = Math.abs(partie.kaka.vx) > 60;
+    if (partie.kaka.auSol && avant.kaka.auSol) {
+      const demiTour = avant.kaka.vx * partie.kaka.vx < 0;
+      this.foulee = vite ? this.foulee + Math.abs(x - avant.kaka.x) : 0;
+      if (demiTour) p.jeter(x - Math.sign(partie.kaka.vx) * 6, y - 1, { nombre: 6, couleurs: POUSSIERE, cote: 40, haut: 34, poids: 90, duree: 0.35, etendue: [6, 1] });
+      else if (this.foulee > 26) {
+        this.foulee = 0;
+        p.jeter(x - Math.sign(partie.kaka.vx) * 8, y - 1, { nombre: 1, couleurs: POUSSIERE, cote: 12, haut: 16, poids: 40, duree: 0.35, etendue: [4, 1] });
+      }
+    }
+
     // Entrer dans l'eau éclabousse, y rester fait des bulles brunes.
     const { monde, etat } = partie;
     const sousLesPieds = profondeur(tuileEn(monde, Math.floor(x / TUILE), Math.floor((y - 1) / TUILE)), reglages);
@@ -141,7 +168,7 @@ export class Effets {
     this.lumiere = ouverte ? this.lumiere + ecoule : 0;
   }
 
-  /** Décalage de l'image, en px entiers. */
+  /** Décalage de l'image, en px. */
   decalage(): readonly [number, number] {
     const f = this.tremblement;
     if (f < 0.5) return [0, 0];
@@ -152,8 +179,21 @@ export class Effets {
     this.particules.vider();
     this.tremblement = 0;
     this.lumiere = 0;
+    this.arret = 0;
+    this.foulee = 0;
     this.dansLeau = false;
   }
+}
+
+let rat: HTMLCanvasElement | undefined;
+function ratAssomme(): HTMLCanvasElement {
+  if (!rat) {
+    const debout = dessinerRat(0);
+    const retourne = new Calque(debout.l, debout.h);
+    for (let j = 0; j < debout.h; j++) for (let i = 0; i < debout.l; i++) retourne.point(i, debout.h - 1 - j, debout.lire(i, j));
+    rat = versToile(retourne);
+  }
+  return rat;
 }
 
 let dent: HTMLCanvasElement | undefined;

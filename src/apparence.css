@@ -47,7 +47,6 @@ button {
 }
 #jeu {
   position: absolute;
-  image-rendering: pixelated;
 }
 /* Lu par les lecteurs d'écran, dessiné en pixels pour les autres. */
 .lecture {
@@ -153,6 +152,18 @@ button {
   border-radius: 18px;
   background: #f3f3f066;
   touch-action: none;
+}
+/* La zone sensible déborde du dessin : le pouce ne regarde pas où il se pose. */
+#tactile [data-action]::before {
+  content: '';
+  position: absolute;
+  inset: -56px -6px -24px -20px;
+}
+#tactile [data-action='droite']::before {
+  inset: -56px -48px -24px -6px;
+}
+#tactile [data-action='saut']::before {
+  inset: -72px -20px -24px -96px;
 }
 #tactile button.appuye {
   background: #f3f3f0cc;

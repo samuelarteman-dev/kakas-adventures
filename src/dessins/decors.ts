@@ -2,6 +2,7 @@
 import { TUILE } from '../reglages';
 import { tuileEn, TUILES, type Monde, type Zone } from '../regles/monde';
 import { Calque, couleur, hasard } from './calque';
+import { detaillerFonds, detaillerTerrain } from './details';
 
 export interface Theme {
   /** Du plus sombre (cœur du mur) au plus clair (bord éclairé). */
@@ -146,6 +147,7 @@ export function peindreTerrain(monde: Monde, zone: Zone): Calque {
       }
     }
   }
+  detaillerTerrain(c, monde, zone);
   return c;
 }
 
@@ -249,14 +251,6 @@ export function peindreFonds(numero: number, soleil = true): Fonds {
     case 2: {
       degrade(loin, ['#2B3850', '#31405B', '#374865', '#31405B', '#2B3850']);
       brique(loin, '#26324A', 24, 12, 0.7, 2);
-      for (let i = 0; i < 7; i++) {
-        // Des fenêtres de salles de bains : quelqu'un d'autre a eu la même envie.
-        const [x, y] = [28 + i * 72 + Math.floor(hasard(i, 1) * 20), 24 + Math.floor(hasard(i, 2) * 190)];
-        const allumee = hasard(i, 4) > 0.45;
-        loin.rect(x - 2, y - 2, 20, 26, '#1D2739').rect(x, y, 16, 22, allumee ? '#C9C48E' : '#40526F');
-        if (allumee) loin.rect(x, y, 16, 6, '#E6E0AC').rect(x + 5, y + 10, 7, 12, '#7C8094').ovale(x + 8, y + 8, 3, 3, '#7C8094');
-        loin.rect(x + 7, y, 2, 22, '#1D2739').rect(x, y + 10, 16, 1, '#1D2739');
-      }
       for (const [x, l] of [[20, 16], [92, 10], [178, 22], [262, 12], [330, 18], [430, 14]] as const) tuyauVertical(milieu, x, l, ['#33425C', '#455877', '#5F759A'], 64, x);
       for (const y of [40, 168]) milieu.rect(0, y, FOND_L, 5, '#3A4B67').rect(0, y, FOND_L, 1, '#5F759A').rect(0, y + 4, FOND_L, 1, '#26324A');
       for (const [x, l] of [[60, 26], [300, 30]] as const) tuyauVertical(pres, x, l, ['#3B4B66', '#566B8C', '#7D93B4'], 85, x * 3);
@@ -360,6 +354,7 @@ export function peindreFonds(numero: number, soleil = true): Fonds {
       }
     }
   }
+  if (soleil) detaillerFonds(numero, [loin, milieu, pres]);
   return [loin, milieu, pres];
 }
 

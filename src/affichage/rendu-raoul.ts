@@ -1,9 +1,9 @@
 // Raoul à l'écran : quelle pose, quels yeux, quelle place, selon la phase du combat.
 import { dessinerRaoul as peindre, type OptionsRaoul } from '../dessins/raoul';
-import type { Reglages } from '../reglages';
+import { VUE_LARGEUR, type Reglages } from '../reglages';
 import type { Point } from '../regles/monde';
 import type { Arene, Raoul } from '../regles/raoul';
-import { coller, image, rect, type Ctx } from './images';
+import { caler, coller, image, rect, type Ctx } from './images';
 
 const sprite = (o: OptionsRaoul): HTMLCanvasElement =>
   image(`raoul ${o.pose} ${o.dents} ${o.yeux} ${o.temps ?? 0} ${o.hurle ?? false}`, () => peindre(o));
@@ -14,7 +14,7 @@ export function dessinerRaoul(ctx: Ctx, raoul: Raoul, arene: Arene, camera: Poin
   const { largeur, releve, vacille } = reglages.raoul;
   const x = raoul.x - camera.x;
   const sol = arene.sol - camera.y;
-  if (x > ctx.canvas.width + 60 || x < -largeur - 60) return;
+  if (x > VUE_LARGEUR + 60 || x < -largeur - 60) return;
   const battre = (rythme: number): number => Math.floor(horloge * rythme);
   /** `sens` : là où il regarde. Le dessin d'origine regarde à droite. */
   const poser = (o: OptionsRaoul, sens: number, dx = 0, dy = 0): void => {
@@ -69,7 +69,7 @@ export function dessinerRaoul(ctx: Ctx, raoul: Raoul, arene: Arene, camera: Poin
       const toile = sprite({ pose: 'debout', dents: 0, yeux: 'sonnes' });
       ctx.save();
       ctx.imageSmoothingEnabled = false;
-      ctx.translate(Math.round(x + 48 + chute * 40), Math.round(sol - 30 - Math.sin(chute * Math.PI) * 26));
+      ctx.translate(caler(x + 48 + chute * 40), caler(sol - 30 - Math.sin(chute * Math.PI) * 26));
       ctx.rotate(chute * Math.PI);
       ctx.scale(-1, 1);
       ctx.drawImage(toile, -48, -34);

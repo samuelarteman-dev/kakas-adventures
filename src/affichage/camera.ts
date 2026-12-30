@@ -7,6 +7,9 @@ import type { Partie } from '../regles/partie';
 const KAKA_EN_COLONNE = 92;
 /** Vitesse du raccord entre deux cadrages : plus petit, plus vif. En s. */
 const RACCORD = 0.14;
+/** La caméra regarde devant : Kaka voit venir le danger. En px, puis temps de réaction en s. */
+const AVANCE = 34;
+const REACTION = 0.45;
 
 interface Cadrage extends Point {
   /** Deux cadrages du même nom se suivent sans raccord. */
@@ -15,8 +18,8 @@ interface Cadrage extends Point {
 
 const borner = (v: number, min: number, max: number): number => Math.min(Math.max(v, min), Math.max(min, max));
 
-/** Le cadrage voulu pour Kaka à cet endroit. */
-export function cadrer(partie: Partie): Cadrage {
+/** Le cadrage voulu pour Kaka à cet endroit. `devant` : décalage vers là où il va, en px. */
+export function cadrer(partie: Partie, devant = 0): Cadrage {
   const { kaka, monde, raoul } = partie;
   const numero = zoneEn(monde, kaka)?.numero ?? 0;
   const zone = (n: number): Zone => trouver(monde, n);
@@ -24,7 +27,7 @@ export function cadrer(partie: Partie): Cadrage {
   /** Suit Kaka de gauche à droite, de la première zone à la dernière. */
   const suivre = (nom: string, debut: Zone, fin: Zone): Cadrage => ({
     nom,
-    x: borner(kaka.x - VUE_LARGEUR / 2, debut.col * TUILE, (fin.col + fin.colonnes) * TUILE - VUE_LARGEUR),
+    x: borner(kaka.x + devant - VUE_LARGEUR / 2, debut.col * TUILE, (fin.col + fin.colonnes) * TUILE - VUE_LARGEUR),
     y: bas(fin),
   });
 
@@ -51,6 +54,7 @@ export class Camera {
   /** Ce qu'il reste à rattraper depuis le cadrage précédent. */
   private ecart: Point = { x: 0, y: 0 };
   private derniere: Point = { x: 0, y: 0 };
+  private devant = 0;
 
   /** Le prochain cadrage sera immédiat : départ, retour à un point de passage. */
   couper(): void {
@@ -59,12 +63,16 @@ export class Camera {
 
   /** Place de la caméra après `ecoule` secondes : coin supérieur gauche de la vue, en px. */
   avancer(partie: Partie, ecoule: number): Point {
-    const { nom, x, y } = cadrer(partie);
+    // Elle glisse vers l'avant quand il court, et garde sa place quand il s'arrête : pas de va-et-vient.
+    const { vx } = partie.kaka;
+    if (this.nom === '') this.devant = 0;
+    else if (Math.abs(vx) > 30) this.devant += (Math.sign(vx) * AVANCE - this.devant) * (1 - Math.exp(-ecoule / REACTION));
+    const { nom, x, y } = cadrer(partie, this.devant);
     if (this.nom === '') this.ecart = { x: 0, y: 0 };
     else if (nom !== this.nom) this.ecart = { x: this.derniere.x - x, y: this.derniere.y - y };
     this.nom = nom;
     const garde = Math.exp(-ecoule / RACCORD);
-    const reste = (v: number): number => (Math.abs(v * garde) < 0.25 ? 0 : v * garde);
+    const reste = (v: number): number => (Math.abs(v * garde) < 0.05 ? 0 : v * garde);
     this.ecart = { x: reste(this.ecart.x), y: reste(this.ecart.y) };
     this.derniere = { x: x + this.ecart.x, y: y + this.ecart.y };
     return this.derniere;

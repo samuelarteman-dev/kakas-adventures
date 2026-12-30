@@ -12,6 +12,15 @@ export function versToile(calque: Calque): HTMLCanvasElement {
   return toile;
 }
 
+/**
+ * Finesse du mouvement : nombre de positions possibles dans un pixel du jeu. Les pixels restent gros et
+ * nets, mais tout glisse d'un pixel d'écran à la fois au lieu de sauter d'un gros pixel à l'autre.
+ */
+let finesse = 1;
+export const reglerFinesse = (n: number): void => void (finesse = n);
+/** Cale une position sur la grille de l'écran. Sans ça, les bords bavent. */
+export const caler = (v: number): number => Math.round(v * finesse) / finesse;
+
 const memoire = new Map<string, HTMLCanvasElement>();
 
 /** Dessine l'image au premier appel, la ressort de la mémoire ensuite. */
@@ -21,9 +30,9 @@ export function image(cle: string, creer: () => Calque): HTMLCanvasElement {
   return toile;
 }
 
-/** Colle une image, au pixel près, retournée vers la gauche si on le demande. */
+/** Colle une image, calée sur l'écran, retournée vers la gauche si on le demande. */
 export function coller(ctx: Ctx, toile: HTMLCanvasElement, x: number, y: number, miroir = false): void {
-  [x, y] = [Math.round(x), Math.round(y)];
+  [x, y] = [caler(x), caler(y)];
   if (!miroir) {
     ctx.drawImage(toile, x, y);
     return;
@@ -37,5 +46,5 @@ export function coller(ctx: Ctx, toile: HTMLCanvasElement, x: number, y: number,
 
 export function rect(ctx: Ctx, x: number, y: number, l: number, h: number, couleur: string): void {
   ctx.fillStyle = couleur;
-  ctx.fillRect(Math.round(x), Math.round(y), Math.round(l), Math.round(h));
+  ctx.fillRect(caler(x), caler(y), Math.round(l), Math.round(h));
 }

@@ -1,6 +1,6 @@
-// Les trois musiques du jeu, écrites note par note. Mélodies originales. Sans navigateur, donc testable.
+// Les quatre musiques du jeu, écrites note par note. Mélodies originales. Sans navigateur, donc testable.
 
-export type NomMorceau = 'ballade' | 'egouts' | 'raoul';
+export type NomMorceau = 'titre' | 'ballade' | 'egouts' | 'raoul';
 export type Timbre = 'violon' | 'harpe' | 'nappe' | 'basse' | 'goutte' | 'claquement' | 'cuivre' | 'gronde';
 
 /** Une note : hauteur (numéro de touche de piano numérique), début et durée en pas. */
@@ -63,6 +63,39 @@ function motif(fondamentales: readonly string[], mesure: number, dessin: readonl
 function accords(liste: readonly string[], mesure: number, coups: readonly (readonly [debut: number, duree: number])[]): Note[] {
   return liste.flatMap((accord, i) => coups.flatMap(([debut, duree]) => accord.split(' ').map((n) => ({ hauteur: hauteurDe(n), debut: i * mesure + debut, duree }))));
 }
+
+// Le titre : une grande mélodie de cinéma, en do majeur, posée sur un pas de fanfare qui boite un peu. 16 mesures.
+const ACCORDS_TITRE = ['C4 E4 G4', 'C4 E4 A4', 'C4 F4 A4', 'B3 D4 G4', 'C4 E4 G4', 'B3 E4 G#4', 'C4 F4 A4', 'B3 F4 G4', 'C4 E4 A4', 'B3 E4 G4', 'C4 F4 A4', 'C4 E4 G4', 'D4 F4 A4', 'C4 F4 Ab4', 'B3 F4 G4', 'C4 E4 G4'];
+const TITRE: Morceau = {
+  pas: 60 / 104 / 4,
+  longueur: 256,
+  voix: [
+    {
+      timbre: 'violon',
+      volume: 0.2,
+      notes: chant(`G4:2 C5:2 E5:6 D5:2 C5:2 E5:2 | A4:6 C5:2 E5:5 -:3 | F5:4 E5:2 D5:2 C5:4 A4:4 | D5:10 -:2 G4:2 B4:2 |
+        G4:2 C5:2 E5:6 G5:2 E5:2 C5:2 | D5:4 B4:4 G#4:4 B4:4 | A4:2 C5:2 F5:4 A5:4 G5:2 F5:2 | G5:10 -:2 F5:2 D5:2 |
+        E5:4 C5:2 E5:2 A5:6 G5:2 | G5:4 E5:4 B4:6 -:2 | A4:2 C5:2 F5:4 E5:4 C5:4 | G4:4 C5:4 E5:6 -:2 |
+        F5:4 D5:2 F5:2 A5:4 F5:4 | Ab5:6 G5:2 F5:4 C5:4 | D5:4 G5:4 F5:2 D5:2 B4:4 | C5:12 -:4`, 256),
+    },
+    // La réponse, en gouttes : le même amour, mais dans les tuyaux.
+    {
+      timbre: 'goutte',
+      volume: 0.13,
+      notes: chant(`-:12 G5:2 E5:2 | -:12 C5:2 A4:2 | -:12 F5:2 C5:2 | -:4 B4:2 D5:2 G5:4 -:4 | -:12 E5:2 G5:2 | -:12 E5:2 D5:2 | -:12 C5:2 A4:2 | -:4 D5:2 F5:2 B5:4 -:4 |
+        -:12 C5:2 E5:2 | -:12 G5:2 E5:2 | -:12 A5:2 F5:2 | -:12 E5:2 C5:2 | -:12 A5:2 D5:2 | -:12 F5:2 Ab4:2 | -:12 F5:2 D5:2 | -:4 E5:2 G5:2 C6:4 -:4`, 256),
+    },
+    { timbre: 'claquement', volume: 0.04, notes: accords(ACCORDS_TITRE, 16, [[4, 1], [12, 1], [14, 1]]) },
+    { timbre: 'nappe', volume: 0.035, notes: accords(ACCORDS_TITRE, 16, [[0, 16]]) },
+    {
+      timbre: 'basse',
+      volume: 0.24,
+      notes: motif(['C2', 'A2', 'F2', 'G2', 'C2', 'E2', 'F2', 'G2', 'A2', 'E2', 'F2', 'C2', 'D2', 'F2', 'G2', 'C2'], 16, [[0, 0, 3], [7, 8, 3], [0, 14, 1]]),
+    },
+  ],
+  // La batterie se fait attendre : balais d'abord, vrai rythme quand la mélodie s'envole.
+  batterie: [...Array<string>(4).fill('h---h---h---h-h-'), ...Array<string>(3).fill('k-h-h-h-k-h-h-hh'), 'k-h-s-h-k-h-sshs', ...Array<string>(7).fill('k-h-s-h-k-k-s-hh'), 'k-h-s-h-k---s-ss'],
+};
 
 // La ballade : une valse lente en fa majeur, 16 mesures de 6 croches.
 const ACCORDS_BALLADE = ['F3 A3 C4', 'D3 F3 A3', 'D3 F3 Bb3', 'E3 G3 C4', 'F3 A3 C4', 'E3 A3 C4', 'D3 F3 Bb3', 'E3 Bb3 C4', 'D3 F3 A3', 'D3 G3 Bb3', 'C3 F3 A3', 'C3 E3 G3', 'D3 F3 Bb3', 'D3 G3 Bb3', 'E3 Bb3 C4', 'F3 A3 C4'];
@@ -142,4 +175,4 @@ const RAOUL: Morceau = {
   batterie: ['k--ks---k-k-s-tt', 'k--ks---k-kts-tt'],
 };
 
-export const MORCEAUX: Record<NomMorceau, Morceau> = { ballade: BALLADE, egouts: EGOUTS, raoul: RAOUL };
+export const MORCEAUX: Record<NomMorceau, Morceau> = { titre: TITRE, ballade: BALLADE, egouts: EGOUTS, raoul: RAOUL };

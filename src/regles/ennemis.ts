@@ -9,10 +9,12 @@ export interface Rat {
   x: number;
   y: number;
   sens: -1 | 1;
-  /** Limites de sa promenade : un mur, un bord, un autre rat ou une limite posée dans le décor. */
+  /** Limites de sa promenade : un mur, un bord ou une limite posée dans le décor. */
   min: number;
   max: number;
   vivant: boolean;
+  /** Les rats d'un même sol forment une bande : ils marchent en file et tournent ensemble. */
+  bande: number;
 }
 
 export interface Lingette {
@@ -62,20 +64,23 @@ export function seTouchent(a: Boite, b: Boite): boolean {
 const de = (objets: readonly Objet[], type: Objet['type']): Objet[] => objets.filter((o) => o.type === type);
 
 export function creerRats(monde: Monde, reglages: Reglages): Rat[] {
-  const obstacles = [...de(monde.objets, 'rat'), ...de(monde.objets, 'limiteRat')];
-  return de(monde.objets, 'rat').map((o) => {
+  const limites = de(monde.objets, 'limiteRat');
+  const demi = reglages.rat.largeur / 2;
+  const bandes = new Map<string, number>();
+  const rats = de(monde.objets, 'rat').map((o): Rat => {
     const libre = (col: number): boolean => {
       const sol = tuileEn(monde, col, o.lig + 1);
       return (
         !arrete(tuileEn(monde, col, o.lig), 'moyen') &&
         (arrete(sol, 'moyen') || porteSeulement(sol)) &&
-        !obstacles.some((autre) => autre.lig === o.lig && autre.col === col)
+        !limites.some((autre) => autre.lig === o.lig && autre.col === col)
       );
     };
     let [debut, fin] = [o.col, o.col];
     while (libre(debut - 1)) debut--;
     while (libre(fin + 1)) fin++;
-    const demi = reglages.rat.largeur / 2;
+    const sol = `${o.lig},${debut}`;
+    if (!bandes.has(sol)) bandes.set(sol, bandes.size);
     return {
       x: o.x,
       y: o.y,
@@ -83,19 +88,60 @@ export function creerRats(monde: Monde, reglages: Reglages): Rat[] {
       min: debut * TUILE + demi,
       max: (fin + 1) * TUILE - demi,
       vivant: true,
+      bande: bandes.get(sol)!,
     };
   });
+  // Chaque bande se met en file : jamais deux rats l'un dans l'autre.
+  for (const bande of parBande(rats)) {
+    bande.sort((a, b) => a.x - b.x);
+    const { min, max } = bande[0]!;
+    const longueur = (bande.length - 1) * reglages.rat.file;
+    const tete = Math.max(min, Math.min(bande[0]!.x, max - longueur));
+    bande.forEach((rat, i) => (rat.x = tete + i * reglages.rat.file));
+  }
+  return rats;
 }
 
-export function avancerRat(rat: Rat, reglages: Reglages): void {
-  rat.x += rat.sens * reglages.rat.vitesse * PAS;
-  if (rat.x <= rat.min) [rat.x, rat.sens] = [rat.min, 1];
-  else if (rat.x >= rat.max) [rat.x, rat.sens] = [rat.max, -1];
+function parBande(rats: readonly Rat[]): Rat[][] {
+  const bandes = new Map<number, Rat[]>();
+  for (const rat of rats) {
+    if (!rat.vivant) continue;
+    const bande = bandes.get(rat.bande);
+    if (bande) bande.push(rat);
+    else bandes.set(rat.bande, [rat]);
+  }
+  return [...bandes.values()];
+}
+
+/** Tous les rats avancent. Le premier de la file qui touche un bord fait tourner toute sa bande. */
+export function avancerRats(rats: readonly Rat[], reglages: Reglages): void {
+  const pas = reglages.rat.vitesse * PAS;
+  for (const bande of parBande(rats)) {
+    const { min, max, sens } = bande[0]!;
+    const xs = bande.map((r) => r.x);
+    const [gauche, droite] = [Math.min(...xs), Math.max(...xs)];
+    // Pas la place de faire un pas : il attend, sans trembler sur place.
+    if (droite - gauche + pas > max - min) continue;
+    const reste = sens < 0 ? gauche - min : max - droite;
+    const avance = sens * Math.min(pas, reste);
+    const suivant = reste <= pas ? (-sens as -1 | 1) : sens;
+    for (const rat of bande) {
+      rat.x += avance;
+      rat.sens = suivant;
+    }
+  }
 }
 
 export function boiteRat(rat: Rat, reglages: Reglages): Boite {
   const { largeur, hauteur } = reglages.rat;
   return { gauche: rat.x - largeur / 2, droite: rat.x + largeur / 2, haut: rat.y - hauteur, bas: rat.y };
+}
+
+/** Ce qui blesse, chez un rat : un peu moins que ce qu'on voit. Frôler n'est pas toucher. */
+export function corpsRat(rat: Rat, reglages: Reglages): Boite {
+  const { gauche, droite, haut, bas } = boiteRat(rat, reglages);
+  const { indulgence } = reglages.rat;
+  return { gauche: gauche + indulgence, droite: droite - indulgence, haut: haut + indulgence, bas };
 }
 
 /** Kaka tombe-t-il sur ce dessus de tête ? `avant` est la hauteur de ses pieds au pas précédent. */

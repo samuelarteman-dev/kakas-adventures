@@ -1,7 +1,8 @@
 // Les trois scènes de fin. Tout est joué au premier degré : c'est une tragédie.
 import { collerCaca, clignement } from '../affichage/animation';
 import type { Decor } from '../affichage/decor';
-import { coller, image, rect, type Ctx } from '../affichage/images';
+import { caler, coller, image, rect, type Ctx } from '../affichage/images';
+import { animerFond } from '../affichage/vie';
 import { dessinerBulle, dessinerCoeur, dessinerGrain, dessinerNenuphar, dessinerTournesol } from '../dessins/bestiaire';
 import { dessinerCaca } from '../dessins/caca';
 import { Calque, hasard } from '../dessins/calque';
@@ -25,8 +26,11 @@ export function dessinerFin(ctx: Ctx, type: TypeFin, t: number, categorie: Categ
 function riviere(ctx: Ctx, t: number, decor: Decor): void {
   const [loin, milieu, pres] = decor.fond(6);
   ctx.drawImage(loin!, -100, 0);
-  ctx.drawImage(milieu!, -60 - Math.round(t), 8);
+  animerFond(ctx, 6, 0, -100, 0, t);
+  ctx.drawImage(milieu!, -60 - caler(t), 8);
+  animerFond(ctx, 6, 1, -60 - t, 8, t);
   ctx.drawImage(pres!, 40, 0);
+  animerFond(ctx, 6, 2, 40, 0, t);
   const eau = THEMES[6]!.eau;
   nappe(ctx, RIVIERE, t, eau);
   // Le soleil se reflète.
@@ -48,7 +52,7 @@ function fondant(ctx: Ctx, categorie: Categorie, noeud: boolean, x: number, y: n
   const etape = Math.round(Math.min(1, fondu) * 28);
   if (etape >= 28) return;
   const toile = image(`fonte ${categorie} ${noeud} ${etape}`, () => dessinerCaca({ categorie, noeud, yeux: etape > 0 ? 'fermes' : 'ouverts' }).eroder((etape / 28) * 1.02));
-  coller(ctx, toile, Math.round(x) - toile.width / 2, Math.round(y) - toile.height);
+  coller(ctx, toile, x - toile.width / 2, y - toile.height);
 }
 
 function bulles(ctx: Ctx, x: number, y: number, t: number, force: number, large = 40): void {
@@ -64,7 +68,7 @@ function coeur(ctx: Ctx, x: number, y: number, age: number, grand: boolean): voi
   if (age <= 0 || age >= 1) return;
   const toile = image(`cœur ${grand}`, () => dessinerCoeur(grand));
   const e = grand && age > 0.1 ? 2 : 1;
-  ctx.drawImage(toile, Math.round(x - (toile.width * e) / 2), Math.round(y - age * 18 - (toile.height * e) / 2), toile.width * e, toile.height * e);
+  ctx.drawImage(toile, caler(x - (toile.width * e) / 2), caler(y - age * 18 - (toile.height * e) / 2), toile.width * e, toile.height * e);
 }
 
 function dessinerEntier(ctx: Ctx, t: number, categorie: Categorie, decor: Decor): void {

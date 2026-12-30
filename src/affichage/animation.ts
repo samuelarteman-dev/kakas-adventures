@@ -8,8 +8,9 @@ import { coller, image, type Ctx } from './images';
 const DUREE_ECRASE = 0.1;
 /** Le document demande une demi-seconde, sans que le joueur perde le contrôle. */
 export const DUREE_REGARD = 0.5;
-/** Longueur d'un pas, en px : une position de pieds, puis l'autre. */
-const PAS_DE_MARCHE = 9;
+/** Longueur d'un quart de foulée, en px : pied gauche levé, posé, pied droit levé, posé. */
+const PAS_DE_MARCHE = 5;
+const FOULEE = [1, 0, 2, 0] as const;
 
 export function clignement(temps: number, decalage = 0): boolean {
   return (temps + decalage) % 3.1 < 0.13;
@@ -40,10 +41,13 @@ export class AnimationKaka {
 
   options(partie: Partie, reglages: Reglages): OptionsCaca {
     const { kaka } = partie;
+    const pied = this.chemin === 0 ? 0 : FOULEE[Math.floor(this.chemin / PAS_DE_MARCHE) % 4]!;
+    // Le corps monte d'un pixel quand un pied se lève, s'étire dans la montée et dans la chute, s'écrase au sol.
+    const tendu = kaka.auSol ? pied !== 0 : kaka.vy < -20 || kaka.vy > 170;
     return {
       categorie: categorieDe(kaka.taille, reglages),
-      pied: this.chemin === 0 ? 0 : Math.floor(this.chemin / PAS_DE_MARCHE) % 2 === 0 ? 1 : 2,
-      pose: !kaka.auSol && kaka.vy < -20 ? 'etire' : this.ecrase > 0 && kaka.auSol ? 'ecrase' : 'normal',
+      pied,
+      pose: this.ecrase > 0 && kaka.auSol ? 'ecrase' : tendu ? 'etire' : 'normal',
       yeux: this.regard > 0 ? 'pieds' : clignement(this.temps) ? 'fermes' : 'ouverts',
     };
   }
@@ -53,7 +57,7 @@ export class AnimationKaka {
 export function collerCaca(ctx: Ctx, options: OptionsCaca, x: number, y: number, versGauche = false): void {
   const { categorie, noeud = false, pied = 0, pose = 'normal', yeux = 'ouverts' } = options;
   const toile = image(`caca ${categorie} ${noeud} ${pied} ${pose} ${yeux}`, () => dessinerCaca(options));
-  coller(ctx, toile, Math.round(x) - toile.width / 2, Math.round(y) - toile.height, versGauche);
+  coller(ctx, toile, x - toile.width / 2, y - toile.height, versGauche);
 }
 
 /** Largeur du dessin selon la taille, pour les scènes. */

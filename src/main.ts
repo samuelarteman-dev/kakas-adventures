@@ -1,5 +1,6 @@
 // Le chef d'orchestre : relie règles, affichage, son et commandes. Aucune règle du jeu ici.
 import './apparence.css';
+import { Allure } from './affichage/allure';
 import { AnimationKaka } from './affichage/animation';
 import { Camera } from './affichage/camera';
 import { Decor } from './affichage/decor';
@@ -68,6 +69,7 @@ let precedente = partie;
 const horloge = new Horloge();
 const manette = new Manette();
 const ecran = new Ecran(element<HTMLCanvasElement>('#jeu'), scene);
+const allure = new Allure();
 const camera = new Camera();
 const messages = new Messages();
 const decor = new Decor(NIVEAU);
@@ -105,6 +107,14 @@ function pretAObeir(): boolean {
   return (appuiNeuf && depuis >= ATTENTE) || depuis >= CONFIANCE;
 }
 
+/** Le bouton qui fait avancer chaque écran. */
+const PRINCIPAL: Record<Etape, HTMLElement | undefined> = { titre: boutonDepart, ouverture: boutonPasser, jeu: undefined, fin: boutonPasser, score: boutonRejouer };
+window.addEventListener('keydown', (e) => {
+  // Un clic à côté fait perdre le bouton choisi : Entrée et espace marchent quand même.
+  if (e.repeat || (e.key !== 'Enter' && e.key !== ' ') || document.activeElement instanceof HTMLButtonElement || e.target instanceof HTMLInputElement) return;
+  PRINCIPAL[etape]?.click();
+});
+
 function changerEtape(nouvelle: Etape): void {
   etape = nouvelle;
   age = 0;
@@ -117,7 +127,7 @@ function changerEtape(nouvelle: Etape): void {
   montrerLesBoutons();
   regarderLeSon();
   if (document.activeElement instanceof HTMLButtonElement) document.activeElement.blur();
-  const principal = { titre: boutonDepart, ouverture: boutonPasser, jeu: undefined, fin: boutonPasser, score: boutonRejouer }[nouvelle];
+  const principal = PRINCIPAL[nouvelle];
   if (!principal) return;
   // Le clavier attend un peu lui aussi : Entrée ou espace agissent sur le bouton principal.
   window.setTimeout(() => {
@@ -151,7 +161,17 @@ function commencer(nouvelle: Partie): void {
   couper();
 }
 
+/** Une nouvelle partie passe toujours par l'affiche, avec sa musique. */
+function revenirAuTitre(): void {
+  partie = creerPartie(NIVEAU, reglages);
+  messages.vider();
+  effets.vider();
+  changerEtape('titre');
+  couper();
+}
+
 function commencerOuverture(): void {
+  if (!pretAObeir()) return;
   son.demarrer();
   son.recommencerMusique('ballade');
   changerEtape('ouverture');
@@ -225,7 +245,7 @@ boutonRejouer.addEventListener('click', () => {
   if (!pretAObeir()) return;
   son.demarrer();
   son.bruit('chasse');
-  commencer(creerPartie(NIVEAU, reglages));
+  revenirAuTitre();
 });
 window.addEventListener('blur', () => manette.toutRelacher());
 document.addEventListener('visibilitychange', () => {
@@ -245,6 +265,16 @@ for (const bouton of boutonsSon) {
 ecrireLeSon();
 ajuster();
 changerEtape('titre');
+// À l'arrivée sur la page, aucun double appui à craindre : le bouton obéit tout de suite.
+changement = -ATTENTE;
+
+// La musique du titre est prête tout de suite. Si le navigateur la retient, le premier appui, n'importe où, la libère.
+son.demarrer();
+for (const geste of ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click']) {
+  window.addEventListener(geste, () => {
+    if (son.musele && !enPause && !enPortrait && !document.hidden) son.demarrer();
+  }, true);
+}
 
 // Panneau de réglages : adresse terminée par ?reglages=1, ou page d'essai qui le demande.
 let panneau: Panneau | undefined;
@@ -298,7 +328,7 @@ function jouerReperes(reperes: readonly Repere[], avant: number): void {
 
 /** La musique qui va avec ce qui se passe. */
 function musiqueVoulue(): NomMorceau | undefined {
-  if (etape === 'titre') return undefined;
+  if (etape === 'titre') return 'titre';
   if (etape !== 'jeu') return 'ballade';
   const phase = partie.raoul?.phase ?? 'absent';
   if (phase === 'vaincu') return 'ballade';
@@ -342,7 +372,12 @@ function image(instant: number): void {
   anime += ecoule;
 
   if (etape === 'jeu' && !enPause && !enPortrait) {
-    for (let pas = horloge.ajouter(reel); pas > 0 && etape === 'jeu'; pas--) avancerJeu();
+    const crans = allure.noter(reel * 1000);
+    if (crans && !ecran.changerFinesse(crans)) allure.arreter();
+    // Un coup qui porte fige tout quelques centièmes de seconde.
+    const fige = Math.min(effets.arret, reel);
+    effets.arret -= fige;
+    for (let pas = horloge.ajouter(reel - fige); pas > 0 && etape === 'jeu'; pas--) avancerJeu();
     effets.avancer(partie, ecoule);
   } else if (etape === 'ouverture') {
     jouerReperes(REPERES_OUVERTURE, avant);
@@ -355,8 +390,8 @@ function image(instant: number): void {
   son.pluie(pluieVoulue());
   son.avancer();
 
+  ecran.preparer(...(etape === 'jeu' ? effets.decalage() : ([0, 0] as const)));
   dessiner(ecoule);
-  ecran.montrer(...(etape === 'jeu' ? effets.decalage() : ([0, 0] as const)));
   const texte = etape === 'jeu' ? (messages.actuel ?? '') : '';
   if (message.textContent !== texte) message.textContent = texte;
   const { kaka } = partie;

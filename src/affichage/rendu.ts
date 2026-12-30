@@ -12,7 +12,7 @@ import { ETIQUETTE_LINGETTE, TEXTES } from '../textes';
 import { AnimationKaka, clignement, collerCaca } from './animation';
 import { Decor, dessinerEau, dessinerTuilesVives } from './decor';
 import type { Effets } from './effets';
-import { coller, image, rect, type Ctx } from './images';
+import { caler, coller, image, rect, type Ctx } from './images';
 import { dessinerRaoul } from './rendu-raoul';
 
 /** Temps d'un clignotement de Kaka invincible, en s. */
@@ -32,7 +32,7 @@ export interface Scene {
 
 export function dessinerJeu(ctx: Ctx, scene: Scene): void {
   const { partie, reglages, decor, effets, animation, horloge } = scene;
-  const camera = { x: Math.round(scene.camera.x), y: Math.round(scene.camera.y) };
+  const camera = { x: caler(scene.camera.x), y: caler(scene.camera.y) };
   const { monde, modele, kaka, temps, raoul, arene } = partie;
   const place = (p: Point): readonly [number, number] => [p.x - camera.x, p.y - camera.y];
   const visible = (p: Point): boolean =>
@@ -51,7 +51,7 @@ export function dessinerJeu(ctx: Ctx, scene: Scene): void {
     const fait = partie.faits.has(i);
     switch (o.type) {
       case 'grain':
-        if (!fait) coller(ctx, image('grain', dessinerGrain), x - 4, y - 13 + Math.round(Math.sin(horloge * 3.5 + o.col) * 1.4));
+        if (!fait) coller(ctx, image('grain', dessinerGrain), x - 4, y - 13 + Math.sin(horloge * 3.5 + o.col) * 1.4);
         break;
       case 'passage':
         coller(ctx, image(`bouée ${fait}`, () => dessinerBouee(fait)), x - 12, y - 42);
@@ -63,7 +63,7 @@ export function dessinerJeu(ctx: Ctx, scene: Scene): void {
         rect(ctx, x - 2, y - TUILE + 3, 4, 2, '#EEFF2E');
         break;
       case 'kakette': {
-        const flotte = Math.round(Math.sin(horloge * 1.8));
+        const flotte = Math.sin(horloge * 1.8);
         coller(ctx, image('nénuphar', dessinerNenuphar), x - 23, y - 5 + flotte);
         collerCaca(ctx, { categorie: 'gros', noeud: true, yeux: clignement(horloge, 1.2) ? 'fermes' : 'ouverts' }, x, y - 1 + flotte, true);
         break;
@@ -76,7 +76,8 @@ export function dessinerJeu(ctx: Ctx, scene: Scene): void {
   for (const rat of partie.rats) {
     if (!rat.vivant || !visible(rat)) continue;
     const [x, y] = place(rat);
-    const pas = Math.floor(horloge * 7 + rat.min) % 2;
+    // Ses pattes suivent le chemin fait : elles ne patinent pas.
+    const pas = Math.floor(rat.x / 6) % 2;
     coller(ctx, image(`rat ${pas}`, () => dessinerRat(pas)), rat.sens > 0 ? x - 13 : x - 9, y - 13, rat.sens < 0);
   }
 

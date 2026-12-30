@@ -48,6 +48,24 @@ describe('Caméra', () => {
       expect(cadrer(p).x).toBe(zone(5).col * 16);
     }
   });
+  it('elle regarde devant Kaka, sans à-coup, et ne revient pas quand il s’arrête', () => {
+    const camera = new Camera();
+    const p = commencerZone(NIVEAU, R, 3, 100);
+    p.kaka.x += 40 * 16;
+    const centre = (): number => camera.avancer(p, PAS).x + 192 - p.kaka.x;
+    expect(centre()).toBeCloseTo(0, 6);
+    p.kaka.vx = 100;
+    let [avant, saut] = [0, 0];
+    for (let i = 0; i < 180; i++) {
+      const ici = centre();
+      [saut, avant] = [Math.max(saut, Math.abs(ici - avant)), ici];
+    }
+    expect(avant).toBeGreaterThan(30);
+    expect(saut).toBeLessThan(1.5);
+    p.kaka.vx = 0;
+    for (let i = 0; i < 60; i++) centre();
+    expect(centre()).toBeCloseTo(avant, 6);
+  });
   it('au retour après une mort, elle se place d’un coup', () => {
     const camera = new Camera();
     const p = commencerZone(NIVEAU, R, 4, 100);

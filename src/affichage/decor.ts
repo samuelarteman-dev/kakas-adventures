@@ -4,7 +4,8 @@ import { FOND_H, FOND_L, peindreFonds, peindreTerrain, THEMES, VITESSES, type Th
 import { TUILE, VUE_HAUTEUR, VUE_LARGEUR, type Reglages } from '../reglages';
 import { profondeur, sensDuCourant } from '../regles/eau';
 import { tuileEn, TUILES, type Monde, type Point, type Zone } from '../regles/monde';
-import { coller, image, rect, versToile, type Ctx } from './images';
+import { caler, coller, image, rect, versToile, type Ctx } from './images';
+import { animerFond } from './vie';
 
 const themeDe = (numero: number): Theme => THEMES[numero] ?? THEMES[1]!;
 const modulo = (a: number, n: number): number => ((a % n) + n) % n;
@@ -54,15 +55,18 @@ export class Decor {
     for (const zone of this.visibles(camera)) {
       ctx.save();
       ctx.beginPath();
-      ctx.rect(Math.round(zone.col * TUILE - camera.x), Math.round(zone.lig * TUILE - camera.y), zone.colonnes * TUILE, zone.lignes * TUILE);
+      ctx.rect(zone.col * TUILE - camera.x, zone.lig * TUILE - camera.y, zone.colonnes * TUILE, zone.lignes * TUILE);
       ctx.clip();
       const colonne = zone.numero === 2;
       this.fond(zone.numero).forEach((plan, i) => {
         const vitesse = VITESSES[i]!;
-        const x = -modulo(Math.round((camera.x - zone.col * TUILE) * vitesse), FOND_L);
-        const y = colonne ? -modulo(Math.round((camera.y - zone.lig * TUILE) * vitesse), FOND_H) : 0;
+        const x = -modulo(caler((camera.x - zone.col * TUILE) * vitesse), FOND_L);
+        const y = colonne ? -modulo(caler((camera.y - zone.lig * TUILE) * vitesse), FOND_H) : 0;
         for (let dx = x; dx < VUE_LARGEUR; dx += FOND_L) {
-          for (let dy = y; dy < VUE_HAUTEUR; dy += FOND_H) ctx.drawImage(plan, dx, dy);
+          for (let dy = y; dy < VUE_HAUTEUR; dy += FOND_H) {
+            ctx.drawImage(plan, dx, dy);
+            animerFond(ctx, zone.numero, i, dx, dy, temps);
+          }
         }
         // La pluie tombe entre les plans : on la voit faiblir avec le chrono.
         if (i === 1) dessinerPluie(ctx, camera, temps, zone.numero === 6 ? 0 : pluie, themeDe(zone.numero).pluie);
@@ -77,8 +81,8 @@ export class Decor {
     for (const numero of [3, 4]) {
       const zone = this.modele.zones.find((z) => z.numero === numero);
       if (!zone) continue;
-      const x = Math.round(zone.col * TUILE - camera.x) - 14;
-      const y = Math.round(zone.lig * TUILE - camera.y);
+      const x = zone.col * TUILE - camera.x - 14;
+      const y = zone.lig * TUILE - camera.y;
       if (x < -30 || x > VUE_LARGEUR || y > VUE_HAUTEUR || y < -VUE_HAUTEUR) continue;
       const { metal, contour } = themeDe(numero);
       rect(ctx, x, y, 28, 160, contour);
@@ -95,12 +99,13 @@ export class Decor {
 
   dessinerMurs(ctx: Ctx, camera: Point): void {
     for (const zone of this.visibles(camera)) {
-      const [zx, zy] = [Math.round(zone.col * TUILE - camera.x), Math.round(zone.lig * TUILE - camera.y)];
-      const [x, y] = [Math.max(0, zx), Math.max(0, zy)];
+      // Le morceau visible, en pixels entiers de l'image : elle glisse sans jamais se déformer.
+      const [zx, zy] = [zone.col * TUILE - camera.x, zone.lig * TUILE - camera.y];
+      const [x, y] = [Math.max(0, Math.floor(-zx)), Math.max(0, Math.floor(-zy))];
       const toile = this.terrain(zone);
-      const l = Math.min(VUE_LARGEUR - x, toile.width - (x - zx));
-      const h = Math.min(VUE_HAUTEUR - y, toile.height - (y - zy));
-      if (l > 0 && h > 0) ctx.drawImage(toile, x - zx, y - zy, l, h, x, y, l, h);
+      const l = Math.min(VUE_LARGEUR + 1, toile.width - x);
+      const h = Math.min(VUE_HAUTEUR + 1, toile.height - y);
+      if (l > 0 && h > 0) ctx.drawImage(toile, x, y, l, h, zx + x, zy + y, l, h);
     }
   }
 }
@@ -114,7 +119,7 @@ function dessinerPluie(ctx: Ctx, camera: Point, temps: number, force: number, co
     const longueur = 5 + Math.floor(hasard(i, 2) * 9 * (0.4 + force));
     const y = modulo(hasard(i, 3) * 260 + temps * vitesse - camera.y * 0.5, 260) - 30;
     const x = modulo(hasard(i, 4) * 420 - camera.x * 0.5 - y * 0.12, 420) - 18;
-    ctx.fillRect(Math.round(x), Math.round(y), 1, longueur);
+    ctx.fillRect(caler(x), caler(y), 1, longueur);
   }
   ctx.globalAlpha = 1;
 }
@@ -130,7 +135,7 @@ export function parTuile(
       const tuile = tuileEn(monde, col, lig);
       if (tuile === TUILES.VIDE || tuile === TUILES.TUYAU) continue;
       const zone = monde.zones.find((z) => col >= z.col && col < z.col + z.colonnes && lig >= z.lig && lig < z.lig + z.lignes);
-      dessin(tuile, Math.round(col * TUILE - camera.x), Math.round(lig * TUILE - camera.y), themeDe(zone?.numero ?? 1), col, lig);
+      dessin(tuile, col * TUILE - camera.x, lig * TUILE - camera.y, themeDe(zone?.numero ?? 1), col, lig);
     }
   }
 }

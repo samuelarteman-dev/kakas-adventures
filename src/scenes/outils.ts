@@ -14,7 +14,7 @@ export function bras(ctx: Ctx, x1: number, y1: number, x2: number, y2: number, c
   const pas = Math.max(1, Math.round(Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1))));
   for (let i = 0; i <= pas; i++) {
     const p = i / pas;
-    rect(ctx, x1 + (x2 - x1) * p, y1 + (y2 - y1) * p + Math.sin(p * Math.PI) * creux, 2, 2, PALETTE_CACA.K);
+    rect(ctx, x1 + Math.round((x2 - x1) * p), y1 + Math.round((y2 - y1) * p + Math.sin(p * Math.PI) * creux), 2, 2, PALETTE_CACA.K);
   }
 }
 
@@ -54,7 +54,9 @@ export function grosPlan(ctx: Ctx, cx: number, cy: number): void {
   const x = Math.round(Math.min(Math.max(cx - l / 2, 0), l));
   const y = Math.round(Math.min(Math.max(cy - h / 2, 0), h));
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(ctx.canvas, x, y, l, h, 0, 0, VUE_LARGEUR, VUE_HAUTEUR);
+  // La toile est plus fine que l'image du jeu : on y découpe la même moitié.
+  const f = ctx.canvas.width / VUE_LARGEUR;
+  ctx.drawImage(ctx.canvas, x * f, y * f, l * f, h * f, 0, 0, VUE_LARGEUR, VUE_HAUTEUR);
 }
 
 /** Le bas d'un personnage sous l'eau : une ligne sur deux laisse voir l'eau, à l'ancienne. */

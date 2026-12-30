@@ -2,11 +2,12 @@
 import { PAS, type Reglages } from '../reglages';
 import { contactEau, pertePar } from './eau';
 import {
-  avancerRat,
+  avancerRats,
   boiteGoutte,
   boiteKaka,
   boiteLingette,
   boiteRat,
+  corpsRat,
   creerLingettes,
   creerRats,
   creerSources,
@@ -379,22 +380,26 @@ function affronter(
 
   let ecrase = false;
   const contacts: Rat[] = [];
+  avancerRats(partie.rats, reglages);
   for (const rat of partie.rats) {
     if (!rat.vivant) continue;
-    avancerRat(rat, reglages);
     if (Math.abs(rat.x - kaka.x) > 60) continue;
     const corps = boiteRat(rat, reglages);
     if (tombeSur(kaka, boite, corps, piedsAvant, reglages.rat.marge)) {
       rat.vivant = false;
       ecrase = true;
       evenements.push('rat');
-    } else if (seTouchent(boite, corps)) {
+    } else if (seTouchent(boite, corpsRat(rat, reglages))) {
       contacts.push(rat);
     }
   }
   if (ecrase) {
     const { vitesseSaut } = reglages.categories[categorieDe(kaka.taille, reglages)];
-    rebondir(kaka, vitesseSaut * (commandes.saut ? 1 : reglages.rat.rebond));
+    // Bouton tenu, ou appuyé juste avant : saut complet. Juste après : il est encore temps, voir `avancerKaka`.
+    const complet = commandes.saut || kaka.sautEnMemoire > 0;
+    rebondir(kaka, vitesseSaut * (complet ? 1 : reglages.rat.rebond));
+    kaka.sautEnMemoire = 0;
+    kaka.rebondRattrapable = complet ? 0 : reglages.rat.rattrapage;
   } else if (contacts.length > 0) {
     blesser(reglages.choc.perte);
   }

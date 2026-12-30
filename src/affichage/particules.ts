@@ -1,6 +1,6 @@
 // Nuages, éclaboussures, miettes : de petits carrés qui volent. Pour l'œil seulement, sans effet sur le jeu.
 import type { Point } from '../regles/monde';
-import { rect, type Ctx } from './images';
+import { coller, rect, type Ctx } from './images';
 
 interface Particule extends Point {
   vx: number;
@@ -19,6 +19,8 @@ export interface Jet {
   /** Vitesse maximale vers les côtés, et vers le haut, en px/s. */
   cote: number;
   haut: number;
+  /** Vitesse commune à toutes, en px/s : vers la droite, vers le bas. */
+  elan?: readonly [number, number];
   poids?: number;
   duree?: number;
   taille?: number;
@@ -34,13 +36,14 @@ export class Particules {
 
   jeter(x: number, y: number, jet: Jet): void {
     const [l, h] = jet.etendue ?? [4, 4];
+    const [ex, ey] = jet.elan ?? [0, 0];
     for (let i = 0; i < jet.nombre && this.liste.length < MAXIMUM; i++) {
       const duree = (jet.duree ?? 0.6) * (0.6 + Math.random() * 0.6);
       this.liste.push({
         x: x + (Math.random() - 0.5) * l,
         y: y + (Math.random() - 0.5) * h,
-        vx: (Math.random() * 2 - 1) * jet.cote,
-        vy: -Math.random() * jet.haut,
+        vx: ex + (Math.random() * 2 - 1) * jet.cote,
+        vy: ey - Math.random() * jet.haut,
         poids: jet.poids ?? 400,
         vie: duree,
         duree,
@@ -65,7 +68,7 @@ export class Particules {
     for (const p of this.liste) {
       const [x, y] = [p.x - camera.x, p.y - camera.y];
       if (p.image) {
-        ctx.drawImage(p.image, Math.round(x - p.image.width / 2), Math.round(y - p.image.height / 2));
+        coller(ctx, p.image, x - p.image.width / 2, y - p.image.height / 2);
         continue;
       }
       const t = Math.max(1, Math.round(p.taille * Math.min(1, (p.vie / p.duree) * 1.6)));

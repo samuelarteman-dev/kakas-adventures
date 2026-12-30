@@ -1,6 +1,6 @@
 // La scène d'ouverture : la chute, le plouf, la chasse, la séparation, et Kaka qui lâche prise.
 import { collerCaca, clignement } from '../affichage/animation';
-import { coller, image, rect, type Ctx } from '../affichage/images';
+import { caler, coller, image, rect, type Ctx } from '../affichage/images';
 import { dessinerCoeur } from '../dessins/bestiaire';
 import { PALETTE_CACA } from '../dessins/caca';
 import { Calque, hasard } from '../dessins/calque';
@@ -68,7 +68,7 @@ export function dessinerCouple(ctx: Ctx, x: number, y: number, t: number, ecart:
 }
 
 function dessinerCuvette(ctx: Ctx, t: number): void {
-  const arrive = Math.round((1 - doux(part(t, O.plouf - 0.9, O.plouf - 0.15))) * VUE_HAUTEUR);
+  const arrive = caler((1 - doux(part(t, O.plouf - 0.9, O.plouf - 0.15))) * VUE_HAUTEUR);
   const chasse = part(t, O.chasse, O.chasse + 0.4) * (1 - part(t, 10.4, 11.2));
   const secousse = chasse > 0 ? Math.round(Math.sin(t * 60) * chasse) : 0;
   ctx.save();
@@ -131,7 +131,7 @@ function dessinerCuvette(ctx: Ctx, t: number): void {
   if (age > 0 && age < 1) {
     const coeur = image('grand cœur', () => dessinerCoeur(true));
     const e = age < 0.15 ? 1 : age < 0.3 ? 3 : 2;
-    ctx.drawImage(coeur, Math.round(MILIEU - (coeur.width * e) / 2), Math.round(72 - age * 16 - (coeur.height * e) / 2), coeur.width * e, coeur.height * e);
+    ctx.drawImage(coeur, caler(MILIEU - (coeur.width * e) / 2), caler(72 - age * 16 - (coeur.height * e) / 2), coeur.width * e, coeur.height * e);
   }
   ctx.restore();
 }

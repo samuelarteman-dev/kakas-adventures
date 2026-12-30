@@ -1,7 +1,9 @@
 // L'écran titre : l'affiche d'un grand film d'amour. Sur un rebord de toilettes.
 import { coller, image, rect, type Ctx } from '../affichage/images';
+import { grainesAuVent, volDOiseaux } from '../affichage/vie';
 import { Calque, couleur, hasard } from '../dessins/calque';
 import { peindreFonds } from '../dessins/decors';
+import { arbre, maison } from '../dessins/details';
 import { blocDeTexte, ecrire, largeurTexte } from '../dessins/police';
 import { dessinerCoeur } from '../dessins/bestiaire';
 import { VUE_HAUTEUR, VUE_LARGEUR } from '../reglages';
@@ -15,6 +17,8 @@ export const POIGNEE = { x: 266, y: 152 };
 
 export function dessinerTitre(ctx: Ctx, t: number): void {
   coller(ctx, image('affiche', affiche), 0, 0);
+  volDOiseaux(ctx, 0, 112, t + 14, 1);
+  grainesAuVent(ctx, -40, 92, t);
   // Les rayons du soleil brillent sur l'eau de la cuvette.
   for (let i = 0; i < 16; i++) {
     const brille = Math.sin(t * 1.6 + i * 2.1);
@@ -74,6 +78,15 @@ function affiche(): Calque {
   const c = new Calque(VUE_LARGEUR, VUE_HAUTEUR);
   const [ciel, collines] = peindreFonds(6, false);
   c.coller(ciel, -40, -14).coller(collines, -30, -8);
+  // Au loin, le village où l'on ne tire jamais la chasse après minuit.
+  for (const [x, y, eglise] of [[196, 141, false], [330, 142, false], [346, 128, true], [363, 139, false]] as const) {
+    maison(c, x, y, eglise);
+    c.rect(x - 3, y + (eglise ? -2 : 3), 3, 4, '#FFD9A0');
+    // La colline cache le pied des murs.
+    c.rect(x - 9, 153, 20, 14, '#96446F');
+  }
+  for (const [x, y, r] of [[14, 152, 10], [34, 156, 8], [178, 152, 8], [210, 154, 6], [316, 154, 7], [378, 150, 9]] as const) arbre(c, x, y, r);
+  for (let y = 158; y < 184; y += 6) for (let x = 0; x < c.l; x++) if (hasard(x >> 2, y, 3) > 0.78) c.point(x, y + Math.round(Math.sin(x * 0.05)), '#A8527C');
   // Un soleil énorme, juste derrière eux.
   const [sx, sy, r] = [COUPLE.x, 160, 50];
   for (let y = sy - r - 5; y < VUE_HAUTEUR; y++) {

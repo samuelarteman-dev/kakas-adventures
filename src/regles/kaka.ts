@@ -30,6 +30,8 @@ export interface Kaka {
   invincible: number;
   /** Rebond imposé vers le côté : Kaka ne se dirige pas tant qu'il dure. */
   pousse?: { vx: number; reste: number } | undefined;
+  /** Temps restant pour transformer un petit rebond en saut complet, en s. */
+  rebondRattrapable: number;
 }
 
 /** Ce que l'endroit change à la physique : colonne, courant, lingette accrochée. */
@@ -59,6 +61,7 @@ export function creerKaka(position: Point, taille: number): Kaka {
     monteeCoupable: false,
     sautTenu: false,
     invincible: 0,
+    rebondRattrapable: 0,
   };
 }
 
@@ -105,7 +108,8 @@ export function avancerKaka(
     kaka.pousse = reste > EPS ? { vx: kaka.pousse.vx, reste } : undefined;
   } else {
     const sens = Number(commandes.droite) - Number(commandes.gauche);
-    const duree = sens === 0 ? reglages.tempsArret : reglages.tempsElan;
+    // Changer de sens, c'est freiner fort puis repartir : Kaka répond tout de suite.
+    const duree = sens === 0 ? reglages.tempsArret : sens * kaka.vx < 0 ? reglages.tempsDemiTour : reglages.tempsElan;
     kaka.vx = vers(kaka.vx, sens * c.vitesse * milieu.allure, (c.vitesse / duree) * PAS);
   }
 
@@ -122,9 +126,15 @@ export function avancerKaka(
     kaka.sautEnMemoire = 0;
     kaka.monteeCoupable = true;
     evenements.push('saut');
+  } else if (appui && kaka.rebondRattrapable > EPS) {
+    // L'appui arrive juste après l'écrasement d'un rat : le rebond devient un vrai saut.
+    kaka.vy = -c.vitesseSaut;
+    kaka.sautEnMemoire = 0;
+    kaka.rebondRattrapable = 0;
   } else {
     kaka.sautEnMemoire = Math.max(0, kaka.sautEnMemoire - PAS);
   }
+  kaka.rebondRattrapable = Math.max(0, kaka.rebondRattrapable - PAS);
   if (kaka.monteeCoupable && relachement && kaka.vy < 0) {
     kaka.vy *= reglages.coupeSaut;
     kaka.monteeCoupable = false;
@@ -140,9 +150,9 @@ export function avancerKaka(
       : Math.min(chute, milieu.chuteMax);
   if (kaka.vy >= 0) kaka.monteeCoupable = false;
 
-  let bouchonCasse = deplacerX(kaka, monde, categorie, c, milieu.courant);
+  let bouchonCasse = deplacerX(kaka, monde, categorie, c, milieu.courant, reglages.coinPieds);
   const etaitAuSol = kaka.auSol;
-  bouchonCasse = deplacerY(kaka, monde, categorie, c) || bouchonCasse;
+  bouchonCasse = deplacerY(kaka, monde, categorie, c, reglages.coinTete) || bouchonCasse;
   if (bouchonCasse) evenements.push('bouchon');
 
   if (kaka.auSol) {
@@ -185,6 +195,7 @@ function deplacerX(
   categorie: Categorie,
   c: ReglagesCategorie,
   courant: number,
+  coinPieds: number,
 ): boolean {
   const vitesse = kaka.vx + courant;
   if (vitesse === 0) return false;
@@ -194,6 +205,13 @@ function deplacerX(
   const col = versDroite ? fin(kaka.x + demi) : debut(kaka.x - demi);
   const lignes = [debut(kaka.y - c.hauteur), fin(kaka.y)] as const;
   const { bloque, casse } = heurte(monde, categorie, [col, col], lignes);
+  // Raté d'un cheveu : ses pieds arrivent juste sous le rebord, il se hisse dessus.
+  const rebord = lignes[1] * TUILE;
+  if (bloque && !kaka.auSol && kaka.vy >= 0 && kaka.y - rebord <= coinPieds && tientEn(monde, categorie, c, kaka.x, rebord)) {
+    kaka.y = rebord;
+    kaka.vy = 0;
+    return casse;
+  }
   if (bloque) {
     kaka.x = versDroite ? col * TUILE - demi : (col + 1) * TUILE + demi;
     kaka.vx = 0;
@@ -201,9 +219,13 @@ function deplacerX(
   return casse;
 }
 
-function deplacerY(kaka: Kaka, monde: Monde, categorie: Categorie, c: ReglagesCategorie): boolean {
+function deplacerY(kaka: Kaka, monde: Monde, categorie: Categorie, c: ReglagesCategorie, coinTete: number): boolean {
   kaka.auSol = false;
-  if (kaka.vy === 0) return false;
+  if (kaka.vy === 0) {
+    // Il vient de se hisser sur un rebord : il est posé, pas en l'air.
+    kaka.auSol = surUnSol(monde, categorie, c, kaka);
+    return false;
+  }
   const piedsAvant = kaka.y;
   kaka.y += kaka.vy * PAS;
   const versBas = kaka.vy > 0;
@@ -211,6 +233,15 @@ function deplacerY(kaka: Kaka, monde: Monde, categorie: Categorie, c: ReglagesCa
   const lig = versBas ? fin(kaka.y) : debut(kaka.y - c.hauteur);
   const colonnes = [debut(kaka.x - demi), fin(kaka.x + demi)] as const;
   const { bloque, casse } = heurte(monde, categorie, colonnes, [lig, lig]);
+  // Un coin de plafond accroché du bout de la tête : Kaka glisse à côté et continue de monter.
+  if (bloque && !versBas) {
+    for (let d = 1; d <= coinTete; d++) {
+      const dx = [d, -d].find((e) => tientEn(monde, categorie, c, kaka.x + e, kaka.y));
+      if (dx === undefined) continue;
+      kaka.x += dx;
+      return casse;
+    }
+  }
   // Une plateforme ne porte que si les pieds arrivent d'au-dessus.
   const porte = versBas && piedsAvant <= lig * TUILE + EPS && surPlateforme(monde, colonnes, lig);
   if (bloque || porte) {
@@ -219,6 +250,11 @@ function deplacerY(kaka: Kaka, monde: Monde, categorie: Categorie, c: ReglagesCa
     kaka.auSol = versBas;
   }
   return casse;
+}
+
+/** Y a-t-il un sol juste sous ses pieds ? */
+function surUnSol(monde: Monde, categorie: Categorie, c: ReglagesCategorie, { x, y }: Kaka): boolean {
+  return !tientEn(monde, categorie, c, x, y + 1);
 }
 
 function surPlateforme(monde: Monde, [col1, col2]: readonly [number, number], lig: number): boolean {

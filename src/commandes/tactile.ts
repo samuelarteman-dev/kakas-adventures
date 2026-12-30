@@ -1,6 +1,9 @@
 // Boutons tactiles : chaque doigt est suivi à part, donc courir et sauter ensemble marche.
 import type { Action, Manette } from './commandes';
 
+/** Le pouce doit dépasser le milieu d'autant pour changer de flèche : pas de tremblement entre les deux. En px. */
+const HESITATION = 8;
+
 export function brancherTactile(racine: HTMLElement, manette: Manette): void {
   const boutons = new Map<Action, HTMLElement>();
   for (const el of racine.querySelectorAll<HTMLElement>('[data-action]')) {
@@ -38,7 +41,8 @@ export function brancherTactile(racine: HTMLElement, manette: Manette): void {
     if (!action || action === 'saut') return;
     const gauche = boutons.get('gauche')!.getBoundingClientRect();
     const droite = boutons.get('droite')!.getBoundingClientRect();
-    const voulue = e.clientX < (gauche.right + droite.left) / 2 ? 'gauche' : 'droite';
+    const milieu = (gauche.right + droite.left) / 2 + (action === 'gauche' ? HESITATION : -HESITATION);
+    const voulue = e.clientX < milieu ? 'gauche' : 'droite';
     if (voulue === action) return;
     lever(e.pointerId);
     poser(e.pointerId, voulue);

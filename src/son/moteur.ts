@@ -29,7 +29,7 @@ export class Son {
     return this.allume;
   }
 
-  /** À appeler dans un appui du joueur : les téléphones refusent tout son avant. */
+  /** À appeler au chargement, puis à chaque appui : les navigateurs refusent tout son avant le premier. */
   demarrer(): void {
     if (!this.ctx) {
       try {
@@ -41,6 +41,11 @@ export class Son {
       }
     }
     this.reprendre();
+  }
+
+  /** Le navigateur laisse-t-il sortir le son ? Tant que non, chaque appui retente sa chance. */
+  get musele(): boolean {
+    return this.ctx?.state !== 'running';
   }
 
   private creer(): void {

@@ -68,7 +68,7 @@ Une ligne par choix que le document ne tranche pas.
 
 - Les six zones forment un seul monde continu, sans écran de chargement : la colonne tombe sous la bonde du siphon, le reste se suit tout en bas.
 - L'eau impossible à éviter est un coude noyé dans le siphon, que Kaka traverse en plongeant. Partout ailleurs, l'eau se contourne ou se saute.
-- Le rat obligatoire de la zone 3 : une fosse étroite dont deux rats occupent tout le fond, sous un mur infranchissable. On y tombe forcément sur une tête.
+- Le rat obligatoire de la zone 3 : une fosse occupée par des rats, sous un mur infranchissable. On y tombe forcément sur une tête. (Revue après ton essai, voir « Retouches ».)
 - Les trous ont tous un fond, avec ou sans eau : pas de mort par chute, le document n'en parle pas.
 - Dans la colonne, la feuille s'ouvre dès que le saut est appuyé pendant la chute, autant de fois qu'on veut.
 - 40 grains : une trentaine sur le chemin, une dizaine dans les détours.
@@ -76,7 +76,7 @@ Une ligne par choix que le document ne tranche pas.
 ### Ennemis
 
 - Kaka rebondit plus haut sur un rat quand le saut est tenu.
-- Un rat fait aussi demi-tour devant un mur ou un autre rat, pas seulement au bord.
+- Un rat fait aussi demi-tour devant un mur, pas seulement au bord.
 - Une goutte tombe quand son ombre est complète, 0,7 seconde après le début de l'ombre.
 - Les gouttes voisines tombent en décalé, avec un rythme fixe : on peut l'apprendre.
 - Une seule lingette à la fois s'accroche à Kaka, et elle ne se raccroche pas après être partie.
@@ -120,7 +120,7 @@ Une ligne par choix que le document ne tranche pas.
 
 ### Image
 
-- Le jeu est peint en 384 × 216 puis agrandi sans flou. En dessous de 4 fois, l'agrandissement est un nombre entier quand on y perd moins de 12 % de place. Le reste devient des bandes noires.
+- Le jeu est pensé en 384 × 216 gros pixels, peints à la finesse de l'écran (voir « Retouches »). En dessous de 4 fois, l'agrandissement est un nombre entier quand on y perd moins de 12 % de place. Le reste devient des bandes noires.
 - Tous les textes sont écrits avec un alphabet en pixels dessiné pour le jeu. Aucune police téléchargée.
 - La taille de Kaka se lit sur une barre avec deux repères, un par changement de taille.
 - Un petit nuage à côté du chrono pleut de moins en moins, comme la pluie du décor.
@@ -135,7 +135,7 @@ Une ligne par choix que le document ne tranche pas.
 
 - L'écran titre reprend l'affiche d'un film d'amour : soleil couchant, couple main dans la main, sur un rebord de toilettes. Le bouton de départ pend au bout de la chaîne de la chasse.
 - L'ouverture dure 11,5 secondes, chaque scène de fin 10 secondes. « Passer » marche pour les quatre.
-- « Tirer encore la chasse » relance directement le jeu, sans repasser l'ouverture.
+- « Tirer encore la chasse » ramène à l'écran titre (changé après ton essai : avant, le jeu repartait directement).
 - « Passer » et le bouton de l'écran de score attendent 0,7 seconde et un appui neuf : un saut tenu ne fait rien sauter.
 - Échap et P passent aussi une scène.
 - Le bouton du son est sur l'écran titre et dans la pause. Le choix est retenu d'une visite à l'autre.
@@ -143,7 +143,7 @@ Une ligne par choix que le document ne tranche pas.
 
 ### Son
 
-- Trois musiques originales en boucle : la ballade (32 secondes), les égouts (31 secondes), Raoul (20 secondes). La ballade revient dès que Raoul est à terre.
+- Quatre musiques originales en boucle : le titre (37 secondes, ajoutée après ton essai), la ballade (32 secondes), les égouts (31 secondes), Raoul (20 secondes). La ballade revient dès que Raoul est à terre.
 - Le bruit de la pluie suit le chrono, seconde par seconde. Il s'arrête quand Raoul est vaincu.
 - La goutte de javel s'entend quand elle touche le sol, pour les gouttes proches de Kaka.
 
@@ -156,3 +156,41 @@ Une ligne par choix que le document ne tranche pas.
 ### Panneau
 
 - Il reste accessible avec `?reglages=1`, fermé au départ. Le jeu normal ne le montre pas.
+
+## Retouches après ton premier essai
+
+### Titre et fin de partie
+
+- Le document fait démarrer le son au premier appui sur « Tirer la chasse ». Ta demande d'une musique sur l'écran titre passe devant : elle part dès que le navigateur le permet, sinon au premier appui, n'importe où.
+- Le jeu n'a pas de vies : « game over » veut donc dire partie finie, avec l'une des trois fins. Après le score, retour à l'écran titre, puis l'ouverture, que « Passer » saute.
+- Une mort en route ramène toujours à la dernière bouée, comme le demande le document.
+- Entrée et espace lancent la partie même si aucun bouton n'est choisi.
+
+### Rats
+
+- Les deux rats figés vivaient dans la fosse de la zone 3, dans une promenade large de zéro : ils se retournaient 60 fois par seconde sur place. La fosse est élargie de trois tuiles.
+- Quatre rats y patrouillent en file, espacés de 24 px. Ils tournent tous ensemble. On ne peut toujours pas passer sans en écraser un, un test le vérifie aux trois tailles.
+- Partout, deux rats du même sol forment une file au lieu de se servir de mur l'un à l'autre.
+- Les pattes suivent le chemin parcouru : elles ne patinent plus.
+- Un rat assommé s'envole pattes en l'air.
+
+### Image
+
+- Tout se place au pixel de l'écran, plus au gros pixel du jeu : le décor lointain glisse au lieu de sauter.
+- Si l'appareil affiche moins de 48 images par seconde, la finesse baisse d'un ou deux crans. Si ça ne change rien, elle revient.
+- La caméra regarde 34 px devant Kaka. Elle ne revient pas en arrière quand il s'arrête.
+- Les six zones ont chacune leurs détails fixes (« src/dessins/details.ts ») et animés (« src/affichage/vie.ts »). Les cascades du fond sont ternes : la seule eau bien bleue est celle qui dissout.
+- Aucun mot nouveau dans le décor : les bouteilles n'ont pas d'étiquette, les enseignes n'existent pas.
+
+### Jouabilité
+
+- Déjà là et gardés : saut possible 0,1 s après un bord, appui retenu 0,12 s avant l'atterrissage, saut coupé quand on relâche, chute plus lourde que la montée.
+- Coin de plafond : accroché de 5 px ou moins, Kaka glisse à côté et garde son saut.
+- Rebord raté de 4 px ou moins : il se hisse dessus.
+- Demi-tour : il freine deux fois plus vite quand on change de sens (0,05 s au lieu de 0,1 s).
+- Rat : le corps qui blesse fait 2 px de moins que le dessin sur trois côtés, et la tolérance du saut sur la tête passe de 4 à 5 px.
+- Rebond sur un rat : un appui jusqu'à 0,1 s après l'écrasement donne encore le saut complet.
+- Un coup qui porte fige l'image quelques centièmes de seconde : 0,05 s pour un rat, 0,12 s pour une dent.
+- Poussière au demi-tour et pendant la course, corps étiré dans la chute, marche en quatre temps.
+- Téléphone : la zone sensible déborde largement des trois boutons, sans changer leur dessin.
+- Écarté : le petit flottement en haut du saut. Il aurait changé le tableau de la section 3. Hauteurs et longueurs de saut n'ont pas bougé.

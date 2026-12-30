@@ -31,7 +31,8 @@ Ensuite, chaque changement envoyé sur cette branche met le jeu à jour tout seu
 - `src/textes.ts` : tous les textes.
 - `src/niveau/` : les six zones, un caractère par tuile, légende en tête de chaque fichier.
 - `src/regles/` : les règles du jeu, sans aucun lien avec le navigateur.
-- `src/dessins/` : les personnages, les décors et l'alphabet, pixel par pixel.
+- `src/dessins/` : les personnages, les décors et l'alphabet, pixel par pixel. `details.ts` habille les six zones.
+- `src/affichage/vie.ts` : ce qui bouge dans les fonds.
 - `src/scenes/` : l'écran titre, l'ouverture et les trois fins.
 - `src/son/` : les musiques, note par note, et les bruitages.
 - `DECISIONS.md` : les choix faits en route.
