@@ -1,19 +1,34 @@
-// Le chef d'orchestre : relie règles, affichage et commandes. Aucune règle du jeu ici.
+// Le chef d'orchestre : relie règles, affichage, son et commandes. Aucune règle du jeu ici.
 import './apparence.css';
+import { AnimationKaka } from './affichage/animation';
 import { Camera } from './affichage/camera';
+import { Decor } from './affichage/decor';
+import { ecrireEnPixels } from './affichage/ecriture';
 import { Ecran } from './affichage/ecran';
+import { Effets } from './affichage/effets';
 import { entreDeux } from './affichage/fluide';
+import { versToile } from './affichage/images';
 import { Messages } from './affichage/messages';
-import { dessiner } from './affichage/rendu';
+import { dessinerCompteurs, dessinerJeu, dessinerMessage } from './affichage/rendu';
 import { brancherClavier } from './commandes/clavier';
 import { Manette } from './commandes/commandes';
 import { brancherTactile } from './commandes/tactile';
+import { dessinerCaca } from './dessins/caca';
+import { lireSon, MeilleurScore, retenirSon } from './memoire';
 import { NIVEAU } from './niveau/niveau';
 import { creerPanneau, type Panneau } from './panneau/panneau';
-import { copierReglages, PAS } from './reglages';
+import { copierReglages, PAS, type Categorie } from './reglages';
 import { Horloge } from './regles/horloge';
 import { categorieDe, imposerTaille, tailleAffichee } from './regles/kaka';
-import { avancerPartie, commencerZone, copierPartie, creerPartie, type Partie } from './regles/partie';
+import { avancerPartie, commencerZone, copierPartie, creerPartie, type Fin, type Partie } from './regles/partie';
+import { EPURATION, FINS, OUVERTURE, REPERES_OUVERTURE, type Repere } from './scenes/deroule';
+import { dessinerFin } from './scenes/fins';
+import { dessinerOuverture } from './scenes/ouverture';
+import { rideau } from './scenes/outils';
+import { dessinerTitre } from './scenes/titre';
+import { BRUIT_DE } from './son/bruitages';
+import { Son } from './son/moteur';
+import type { NomMorceau } from './son/morceaux';
 import { TEXTES } from './textes';
 
 function element<T extends HTMLElement>(selecteur: string): T {
@@ -25,15 +40,26 @@ function element<T extends HTMLElement>(selecteur: string): T {
 const scene = element('#scene');
 const message = element('#message');
 const tactile = element('#tactile');
+const ecranTitre = element('#ecran-titre');
 const ecranPause = element('#ecran-pause');
 const ecranPortrait = element('#ecran-portrait');
 const ecranFin = element('#ecran-fin');
-const boutonReprendre = element('#ecran-pause button');
-const boutonRejouer = element('#ecran-fin button');
-element('#ecran-pause h2').textContent = TEXTES.pause;
-boutonReprendre.textContent = TEXTES.reprendre;
-boutonRejouer.textContent = TEXTES.rejouer;
-element('#ecran-portrait p').textContent = TEXTES.portrait;
+const boutonDepart = element('#bouton-depart');
+const boutonPasser = element('#bouton-passer');
+const boutonReprendre = element('#bouton-reprendre');
+const boutonRejouer = element('#bouton-rejouer');
+
+const ENCRE = '#3B1F0E';
+const BLANC = '#FFFFFF';
+element('#ecran-titre h1').textContent = TEXTES.titre;
+element('#sous-titre').textContent = TEXTES.sousTitre;
+ecrireEnPixels(boutonDepart, TEXTES.depart, { couleur: ENCRE });
+ecrireEnPixels(boutonPasser, TEXTES.passer, { couleur: BLANC });
+ecrireEnPixels(element('#ecran-pause h2'), TEXTES.pause, { couleur: BLANC, grossi: 3 });
+ecrireEnPixels(boutonReprendre, TEXTES.reprendre, { couleur: ENCRE });
+ecrireEnPixels(boutonRejouer, TEXTES.rejouer, { couleur: ENCRE });
+ecrireEnPixels(element('#ecran-portrait p'), TEXTES.portrait, { couleur: BLANC, largeur: 150 });
+element<HTMLLinkElement>('link[rel=icon]').href = versToile(dessinerCaca({ categorie: 'gros' })).toDataURL();
 
 const reglages = copierReglages();
 let partie = creerPartie(NIVEAU, reglages);
@@ -44,6 +70,72 @@ const manette = new Manette();
 const ecran = new Ecran(element<HTMLCanvasElement>('#jeu'), scene);
 const camera = new Camera();
 const messages = new Messages();
+const decor = new Decor(NIVEAU);
+const effets = new Effets();
+const animation = new AnimationKaka();
+const son = new Son(lireSon());
+const record = new MeilleurScore();
+
+// Où on en est : l'affiche, l'ouverture, le jeu, une scène de fin, puis le score.
+type Etape = 'titre' | 'ouverture' | 'jeu' | 'fin' | 'score';
+let etape: Etape = 'titre';
+/** Temps passé dans cette étape, en s. */
+let age = 0;
+/** Horloge des petites animations du jeu. */
+let anime = 0;
+let enPause = false;
+let enPortrait = false;
+const auDoigt = window.matchMedia('(pointer: coarse)');
+let doigtVu = auDoigt.matches;
+
+// Un bouton qui apparaît n'obéit qu'à un appui neuf : un saut tenu ne saute pas une scène.
+let appuiNeuf = false;
+let changement = 0;
+/** Le cadre autour du bouton choisi ne se montre qu'à ceux qui jouent au clavier. */
+let auClavier = false;
+window.addEventListener('pointerdown', () => ([appuiNeuf, auClavier] = [true, false]), true);
+window.addEventListener('keydown', (e) => ([appuiNeuf, auClavier] = [appuiNeuf || !e.repeat, true]), true);
+function choisir(bouton: HTMLElement): void {
+  if (!doigtVu) bouton.focus({ preventScroll: true, focusVisible: auClavier } as FocusOptions);
+}
+/** En ms : le temps de voir le bouton, puis le délai après lequel tout appui compte. */
+const [ATTENTE, CONFIANCE] = [700, 2500];
+function pretAObeir(): boolean {
+  const depuis = performance.now() - changement;
+  return (appuiNeuf && depuis >= ATTENTE) || depuis >= CONFIANCE;
+}
+
+function changerEtape(nouvelle: Etape): void {
+  etape = nouvelle;
+  age = 0;
+  appuiNeuf = false;
+  changement = performance.now();
+  enPause = false;
+  ecranPause.hidden = true;
+  manette.toutRelacher();
+  horloge.vider();
+  montrerLesBoutons();
+  regarderLeSon();
+  if (document.activeElement instanceof HTMLButtonElement) document.activeElement.blur();
+  const principal = { titre: boutonDepart, ouverture: boutonPasser, jeu: undefined, fin: boutonPasser, score: boutonRejouer }[nouvelle];
+  if (!principal) return;
+  // Le clavier attend un peu lui aussi : Entrée ou espace agissent sur le bouton principal.
+  window.setTimeout(() => {
+    if (etape === nouvelle) choisir(principal);
+  }, nouvelle === 'titre' ? 0 : ATTENTE);
+}
+
+function montrerLesBoutons(): void {
+  ecranTitre.hidden = etape !== 'titre';
+  boutonPasser.hidden = etape !== 'ouverture' && etape !== 'fin';
+  ecranFin.hidden = etape !== 'score';
+  tactile.hidden = etape !== 'jeu' || !doigtVu;
+  if (etape === 'titre' && record.valeur > 0) {
+    ecrireEnPixels(element('#record'), TEXTES.record.replace('{score}', nombre(record.valeur)), { couleur: '#FFF8DC', contour: '#5A1F3E' });
+  }
+}
+
+const nombre = (n: number): string => n.toLocaleString('fr-FR').replace(/\s/g, '\u00a0');
 
 /** Kaka change de place d'un coup : rien à lisser, la caméra le suit d'un coup aussi. */
 function couper(): void {
@@ -53,26 +145,46 @@ function couper(): void {
 
 function commencer(nouvelle: Partie): void {
   partie = nouvelle;
-  ecranFin.hidden = true;
-  boutonRejouer.blur();
   messages.vider();
-  mettreEnPause(false);
+  effets.vider();
+  changerEtape('jeu');
   couper();
 }
 
-// Pause et sens du téléphone.
-let enPause = false;
-let enPortrait = false;
-const auDoigt = window.matchMedia('(pointer: coarse)');
+function commencerOuverture(): void {
+  son.demarrer();
+  son.recommencerMusique('ballade');
+  changerEtape('ouverture');
+}
+
+function passer(): void {
+  if (!pretAObeir()) return;
+  if (etape === 'ouverture') commencer(creerPartie(NIVEAU, reglages));
+  else if (etape === 'fin') montrerScore();
+}
+
+let fin: Fin = { type: 'entier', score: 0, grains: 0, secondes: 0, taille: 100 };
+let categorieFinale: Categorie = 'gros';
+
+function montrerScore(): void {
+  const { titre, texte } = TEXTES.fins[fin.type];
+  const nouveau = record.proposer(fin.score);
+  ecrireEnPixels(element('#ecran-fin h2'), titre, { couleur: '#FFE9A0', contour: '#5A1F3E', grossi: 2, largeur: 180 });
+  ecrireEnPixels(element('#ecran-fin .recit'), texte, { couleur: BLANC, largeur: 270 });
+  ecrireEnPixels(element('#ecran-fin .score'), TEXTES.score.replace('{score}', nombre(fin.score)), { couleur: BLANC });
+  ecrireEnPixels(element('#ecran-fin .record'), nouveau ? TEXTES.nouveauRecord : TEXTES.record.replace('{score}', nombre(record.valeur)), { couleur: '#FFD84A' });
+  changerEtape('score');
+}
 
 function mettreEnPause(oui: boolean): void {
-  if (oui && partie.etat === 'fin') return;
+  if (etape !== 'jeu' || oui === enPause) return;
   enPause = oui;
   ecranPause.hidden = !oui;
   manette.toutRelacher();
   horloge.vider();
-  if (oui) boutonReprendre.focus({ preventScroll: true });
-  else boutonReprendre.blur();
+  regarderLeSon();
+  if (oui) choisir(boutonReprendre);
+  else if (document.activeElement instanceof HTMLButtonElement) document.activeElement.blur();
 }
 
 function regarderLeSens(): void {
@@ -82,6 +194,13 @@ function regarderLeSens(): void {
   ecranPortrait.hidden = !portrait;
   // Au retour, « Reprendre » laisse le temps de replacer ses pouces.
   if (portrait && partie.lancee) mettreEnPause(true);
+  regarderLeSon();
+}
+
+/** Tout se tait pendant la pause, en portrait, ou quand la page est cachée. */
+function regarderLeSon(): void {
+  if (enPause || enPortrait || document.hidden) son.suspendre();
+  else son.reprendre();
 }
 
 const ajuster = (): void => {
@@ -90,58 +209,47 @@ const ajuster = (): void => {
 };
 new ResizeObserver(ajuster).observe(scene);
 window.addEventListener('resize', ajuster);
-ajuster();
 
-tactile.hidden = !auDoigt.matches;
 window.addEventListener('pointerdown', (e) => {
-  if (e.pointerType === 'touch') tactile.hidden = false;
+  if (e.pointerType !== 'touch' || doigtVu) return;
+  doigtVu = true;
+  montrerLesBoutons();
 });
 brancherTactile(tactile, manette);
-brancherClavier(manette, () => mettreEnPause(!enPause));
+brancherClavier(manette, () => (etape === 'jeu' ? mettreEnPause(!enPause) : passer()));
 element('#bouton-pause').addEventListener('pointerdown', () => mettreEnPause(true));
+boutonDepart.addEventListener('click', commencerOuverture);
+boutonPasser.addEventListener('click', passer);
 boutonReprendre.addEventListener('click', () => mettreEnPause(false));
+boutonRejouer.addEventListener('click', () => {
+  if (!pretAObeir()) return;
+  son.demarrer();
+  son.bruit('chasse');
+  commencer(creerPartie(NIVEAU, reglages));
+});
 window.addEventListener('blur', () => manette.toutRelacher());
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && partie.lancee) mettreEnPause(true);
+  regarderLeSon();
 });
 
-// Écran de fin.
-/** Le bouton n'écoute pas tout de suite : on lit la fin avant de relancer. En ms. */
-const ATTENTE_REJOUER = 700;
-let finMontree = 0;
-/** Faux tant que le joueur n'a rien appuyé de neuf : un saut tenu à l'arrivée ne relance rien. */
-let appuiNeuf = false;
-window.addEventListener('pointerdown', () => (appuiNeuf = true));
-window.addEventListener('keydown', (e) => (appuiNeuf ||= !e.repeat));
-function montrerFin(): void {
-  const { fin } = partie;
-  if (!fin) return;
-  const { titre, texte } = TEXTES.fins[fin.type];
-  element('#ecran-fin h2').textContent = titre;
-  element('#ecran-fin .recit').textContent = texte;
-  element('#ecran-fin .score').textContent = TEXTES.score.replace('{score}', fin.score.toLocaleString('fr-FR'));
-  messages.vider();
-  manette.toutRelacher();
-  ecranFin.hidden = false;
-  finMontree = performance.now();
-  appuiNeuf = false;
-  const celleCi = partie;
-  window.setTimeout(() => {
-    if (partie === celleCi) boutonRejouer.focus({ preventScroll: true });
-  }, ATTENTE_REJOUER);
+const boutonsSon = [...document.querySelectorAll<HTMLElement>('.bouton-son')];
+const ecrireLeSon = (): void => boutonsSon.forEach((b) => ecrireEnPixels(b, son.actif ? TEXTES.sonOui : TEXTES.sonNon, { couleur: BLANC }));
+for (const bouton of boutonsSon) {
+  bouton.addEventListener('click', () => {
+    son.basculer();
+    retenirSon(son.actif);
+    ecrireLeSon();
+  });
 }
-boutonRejouer.addEventListener('click', () => {
-  if (!appuiNeuf || performance.now() - finMontree < ATTENTE_REJOUER) return;
-  commencer(creerPartie(NIVEAU, reglages));
-});
+ecrireLeSon();
+ajuster();
+changerEtape('titre');
 
 // Panneau de réglages : adresse terminée par ?reglages=1, ou page d'essai qui le demande.
 let panneau: Panneau | undefined;
-if (
-  new URLSearchParams(location.search).get('reglages') === '1' ||
-  document.documentElement.dataset.reglages === '1'
-) {
-  const enJeu = (): boolean => partie.etat === 'jeu';
+if (new URLSearchParams(location.search).get('reglages') === '1' || document.documentElement.dataset.reglages === '1') {
+  const enJeu = (): boolean => etape === 'jeu' && partie.etat === 'jeu';
   panneau = creerPanneau(scene, reglages, {
     imposerTaille(categorie) {
       if (!enJeu()) return;
@@ -151,42 +259,130 @@ if (
     allerEnZone(numero) {
       // Kaka garde sa taille du moment, et le chrono repart de 3 minutes.
       const taille = enJeu() ? partie.kaka.taille : partie.passage.taille;
+      son.demarrer();
       commencer(commencerZone(NIVEAU, reglages, numero, taille));
     },
-    recommencer: () => commencer(creerPartie(NIVEAU, reglages)),
+    recommencer() {
+      son.demarrer();
+      commencer(creerPartie(NIVEAU, reglages));
+    },
   });
+}
+
+/** Un pas de calcul du jeu, et tout ce qu'il déclenche à l'image et au son. */
+function avancerJeu(): void {
+  precedente = copierPartie(partie);
+  const evenements = avancerPartie(partie, manette.lire(), reglages);
+  for (const evenement of evenements) {
+    messages.annoncer(evenement);
+    const bruit = BRUIT_DE[evenement];
+    if (bruit) son.bruit(bruit);
+  }
+  for (const bruit of effets.reagir(evenements, precedente, partie, reglages)) son.bruit(bruit);
+  animation.avancer(partie, evenements, PAS);
+  // Tant que le joueur n'a rien touché, le premier message reste.
+  if (partie.lancee) messages.avancer(PAS, reglages);
+  if (evenements.includes('retour')) couper();
+  if (partie.fin && etape === 'jeu') {
+    fin = partie.fin;
+    categorieFinale = categorieDe(partie.kaka.taille, reglages);
+    messages.vider();
+    changerEtape('fin');
+  }
+}
+
+/** Joue les bruitages d'une scène, chacun à son moment. */
+function jouerReperes(reperes: readonly Repere[], avant: number): void {
+  for (const [moment, bruit] of reperes) if (moment >= avant && moment < age) son.bruit(bruit);
+}
+
+/** La musique qui va avec ce qui se passe. */
+function musiqueVoulue(): NomMorceau | undefined {
+  if (etape === 'titre') return undefined;
+  if (etape !== 'jeu') return 'ballade';
+  const phase = partie.raoul?.phase ?? 'absent';
+  if (phase === 'vaincu') return 'ballade';
+  if (phase === 'vacille') return undefined;
+  return phase === 'absent' ? 'egouts' : 'raoul';
+}
+
+/** Force de la pluie, de 0 à 1 : l'orage est le chrono. */
+function pluieVoulue(): number {
+  if (etape === 'fin' && fin.type === 'epuration') return Math.max(0, 0.6 * (1 - age / EPURATION.arret));
+  if (etape !== 'jeu' || partie.raoul?.phase === 'vaincu') return 0;
+  return partie.chrono / reglages.chrono.duree;
+}
+
+const RIDEAU = 0.6;
+function dessiner(ecoule: number): void {
+  const { ctx } = ecran;
+  if (etape === 'titre') return dessinerTitre(ctx, age);
+  if (etape === 'ouverture') return dessinerOuverture(ctx, age);
+  if (etape !== 'jeu') return dessinerFin(ctx, fin.type, etape === 'score' ? FINS[fin.type].duree + age : age, categorieFinale, decor);
+  const vue = entreDeux(precedente, partie, horloge.fraction);
+  const place = camera.avancer(vue, ecoule);
+  dessinerJeu(ctx, { partie: vue, camera: place, reglages, decor, effets, animation, horloge: anime });
+  dessinerCompteurs(ctx, vue, reglages, anime);
+  if (messages.actuel !== undefined) dessinerMessage(ctx, messages.actuel);
+  rideau(ctx, vue.kaka.x - place.x, vue.kaka.y - 10 - place.y, 0.05 + age / RIDEAU);
 }
 
 // La boucle : des calculs à pas fixe, un affichage au rythme de l'écran.
 let dernierInstant = performance.now();
+/** Vitesse des scènes. Seules les vérifications automatiques y touchent. */
+let vitesse = 1;
 function image(instant: number): void {
   requestAnimationFrame(image);
-  const ecoule = (instant - dernierInstant) / 1000;
+  const reel = (instant - dernierInstant) / 1000;
   dernierInstant = instant;
+  // Rien ne bouge en pause ou en portrait. Un long arrêt ne fait pas sauter une scène.
+  const ecoule = enPause || enPortrait ? 0 : Math.min(reel, 0.1);
+  const avant = age;
+  age += ecoule * vitesse;
+  anime += ecoule;
 
-  if (!enPause && !enPortrait) {
-    for (let pas = horloge.ajouter(ecoule); pas > 0; pas--) {
-      precedente = copierPartie(partie);
-      const evenements = avancerPartie(partie, manette.lire(), reglages);
-      for (const evenement of evenements) messages.annoncer(evenement);
-      // Tant que le joueur n'a rien touché, le premier message reste.
-      if (partie.lancee) messages.avancer(PAS, reglages);
-      if (evenements.includes('retour')) couper();
-      if (evenements.includes('fin')) montrerFin();
-    }
+  if (etape === 'jeu' && !enPause && !enPortrait) {
+    for (let pas = horloge.ajouter(reel); pas > 0 && etape === 'jeu'; pas--) avancerJeu();
+    effets.avancer(partie, ecoule);
+  } else if (etape === 'ouverture') {
+    jouerReperes(REPERES_OUVERTURE, avant);
+    if (age >= OUVERTURE.duree) commencer(creerPartie(NIVEAU, reglages));
+  } else if (etape === 'fin') {
+    jouerReperes(FINS[fin.type].reperes, avant);
+    if (age >= FINS[fin.type].duree) montrerScore();
   }
+  son.musique(musiqueVoulue());
+  son.pluie(pluieVoulue());
+  son.avancer();
 
-  const vue = entreDeux(precedente, partie, horloge.fraction);
-  dessiner(ecran, vue, camera.avancer(vue, enPause ? 0 : Math.min(ecoule, 0.1)), reglages);
-  const texte = messages.actuel;
-  message.hidden = texte === undefined;
-  if (texte !== undefined && message.textContent !== texte) message.textContent = texte;
+  dessiner(ecoule);
+  ecran.montrer(...(etape === 'jeu' ? effets.decalage() : ([0, 0] as const)));
+  const texte = etape === 'jeu' ? (messages.actuel ?? '') : '';
+  if (message.textContent !== texte) message.textContent = texte;
   const { kaka } = partie;
   panneau?.montrerTaille(tailleAffichee(kaka.taille), categorieDe(kaka.taille, reglages));
+  // Les décors se peignent d'avance, une zone par image, derrière l'écran titre.
+  if (etape === 'titre' || etape === 'ouverture') decor.preparerUneZone();
 }
 requestAnimationFrame(image);
 
 if (import.meta.env.DEV) {
   // Pour les vérifications automatiques dans un navigateur. Absent du jeu publié.
-  Object.assign(window, { essai: { lire: () => partie, commencer, manette, reglages, NIVEAU, commencerZone } });
+  const essai = {
+    lire: () => partie,
+    etape: () => etape,
+    age: () => age,
+    commencer, manette, reglages, NIVEAU, commencerZone, son, effets,
+    /** Montre un instant précis d'une scène, et s'y arrête. */
+    figer(nom: Etape, moment: number, type: Fin['type'] = 'entier', categorie: Categorie = 'gros', score = 0): void {
+      fin = { type, score, grains: 0, secondes: 0, taille: 100 };
+      categorieFinale = categorie;
+      if (nom === 'score') montrerScore();
+      else changerEtape(nom);
+      age = moment;
+      vitesse = 0;
+    },
+    defiger: () => (vitesse = 1),
+  };
+  Object.assign(window, { essai });
 }

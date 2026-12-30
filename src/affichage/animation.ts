@@ -1,0 +1,60 @@
+// Les animations de Kaka et de Kakette : marche, saut, atterrissage, clignement, regard vers les pieds.
+import { dessinerCaca, type OptionsCaca } from '../dessins/caca';
+import type { Categorie, Reglages } from '../reglages';
+import { categorieDe } from '../regles/kaka';
+import type { Evenement, Partie } from '../regles/partie';
+import { coller, image, type Ctx } from './images';
+
+const DUREE_ECRASE = 0.1;
+/** Le document demande une demi-seconde, sans que le joueur perde le contrôle. */
+export const DUREE_REGARD = 0.5;
+/** Longueur d'un pas, en px : une position de pieds, puis l'autre. */
+const PAS_DE_MARCHE = 9;
+
+export function clignement(temps: number, decalage = 0): boolean {
+  return (temps + decalage) % 3.1 < 0.13;
+}
+
+export class AnimationKaka {
+  versGauche = false;
+  private ecrase = 0;
+  private regard = 0;
+  private chemin = 0;
+  private temps = 0;
+  private dernierX = 0;
+
+  avancer(partie: Partie, evenements: readonly Evenement[], ecoule: number): void {
+    const { kaka } = partie;
+    this.temps += ecoule;
+    this.ecrase = Math.max(0, this.ecrase - ecoule);
+    this.regard = Math.max(0, this.regard - ecoule);
+    if (evenements.includes('atterrissage')) this.ecrase = DUREE_ECRASE;
+    if (evenements.includes('passageMoyen') || evenements.includes('passagePetit')) this.regard = DUREE_REGARD;
+    if (kaka.vx > 5) this.versGauche = false;
+    else if (kaka.vx < -5) this.versGauche = true;
+    const pas = Math.abs(kaka.x - this.dernierX);
+    this.dernierX = kaka.x;
+    if (kaka.auSol && Math.abs(kaka.vx) > 5 && pas < 12) this.chemin += pas;
+    else this.chemin = 0;
+  }
+
+  options(partie: Partie, reglages: Reglages): OptionsCaca {
+    const { kaka } = partie;
+    return {
+      categorie: categorieDe(kaka.taille, reglages),
+      pied: this.chemin === 0 ? 0 : Math.floor(this.chemin / PAS_DE_MARCHE) % 2 === 0 ? 1 : 2,
+      pose: !kaka.auSol && kaka.vy < -20 ? 'etire' : this.ecrase > 0 && kaka.auSol ? 'ecrase' : 'normal',
+      yeux: this.regard > 0 ? 'pieds' : clignement(this.temps) ? 'fermes' : 'ouverts',
+    };
+  }
+}
+
+/** Colle Kaka ou Kakette, (x, y) sous le milieu de ses pieds. */
+export function collerCaca(ctx: Ctx, options: OptionsCaca, x: number, y: number, versGauche = false): void {
+  const { categorie, noeud = false, pied = 0, pose = 'normal', yeux = 'ouverts' } = options;
+  const toile = image(`caca ${categorie} ${noeud} ${pied} ${pose} ${yeux}`, () => dessinerCaca(options));
+  coller(ctx, toile, Math.round(x) - toile.width / 2, Math.round(y) - toile.height, versGauche);
+}
+
+/** Largeur du dessin selon la taille, pour les scènes. */
+export const COTE: Record<Categorie, number> = { gros: 24, moyen: 18, petit: 12 };

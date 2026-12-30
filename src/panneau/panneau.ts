@@ -3,7 +3,7 @@ import './panneau.css';
 import { CATEGORIES, type Categorie, type Reglages } from '../reglages';
 import { appliquer, CURSEURS, NOMS, resultat, texteACopier, valeursOrigine, type Valeurs } from './valeurs';
 
-const CASE_MEMOIRE = 'kaka-reglages-etape-2';
+const CASE_MEMOIRE = 'kaka-reglages-etape-3';
 
 /** Raccourcis pour tester une zone sans refaire tout le chemin. */
 const ZONES = ['Siphon', 'Colonne', 'Grand égout', 'Vieux réseau', 'Raoul', 'Rivière'];
@@ -186,7 +186,8 @@ export function creerPanneau(scene: HTMLElement, reglages: Reglages, actions: Ac
 
   scene.append(ouvrir);
   scene.after(panneau);
-  basculer(window.matchMedia('(min-width: 1001px)').matches);
+  // Fermé au départ : on joue d'abord, on règle ensuite.
+  basculer(false);
   toutAppliquer();
 
   let dejaMontree = '';

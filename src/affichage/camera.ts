@@ -35,8 +35,8 @@ export function cadrer(partie: Partie): Cadrage {
     if (y < bas(zone(3))) return { nom: 'colonne', x: zone(2).col * TUILE, y: Math.max(y, bas(zone(1))) };
   }
   if (numero <= 4) return suivre('egout', { ...zone(3), col: zone(2).col }, zone(4));
-  // L'antre tient dans un seul écran, jusqu'à ce que la sortie s'ouvre.
-  if (raoul?.phase === 'vaincu') return suivre('riviere', zone(5), zone(6));
+  // L'antre tient dans un seul écran, jusqu'à ce que Raoul bascule vers la sortie.
+  if (raoul?.phase === 'vacille' || raoul?.phase === 'vaincu') return suivre('riviere', zone(5), zone(6));
   return suivre('antre', zone(5), zone(5));
 }
 

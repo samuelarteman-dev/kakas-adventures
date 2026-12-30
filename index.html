@@ -13,7 +13,7 @@
   <body>
     <main id="scene">
       <canvas id="jeu"></canvas>
-      <p id="message" role="status" hidden></p>
+      <p id="message" class="lecture" role="status"></p>
       <div id="tactile" hidden>
         <button type="button" data-action="gauche" aria-label="Aller à gauche">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4 6 12l10 8z" /></svg>
@@ -28,15 +28,25 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z" /></svg>
         </button>
       </div>
+      <div id="ecran-titre" hidden>
+        <h1 class="lecture"></h1>
+        <p id="sous-titre" class="lecture"></p>
+        <button type="button" id="bouton-depart" class="bouton"></button>
+        <p id="record"></p>
+        <button type="button" class="bouton discret bouton-son"></button>
+      </div>
+      <button type="button" id="bouton-passer" class="bouton discret" hidden></button>
       <div id="ecran-pause" class="voile" hidden>
         <h2></h2>
-        <button type="button"></button>
+        <button type="button" class="bouton" id="bouton-reprendre"></button>
+        <button type="button" class="bouton discret bouton-son"></button>
       </div>
       <div id="ecran-fin" class="voile" hidden>
         <h2></h2>
         <p class="recit"></p>
         <p class="score"></p>
-        <button type="button"></button>
+        <p class="record"></p>
+        <button type="button" class="bouton" id="bouton-rejouer"></button>
       </div>
       <div id="ecran-portrait" class="voile" hidden><p></p></div>
     </main>

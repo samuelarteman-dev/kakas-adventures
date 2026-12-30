@@ -1,0 +1,163 @@
+// Ce que chaque événement du jeu fait voler, trembler ou briller.
+import { Calque } from '../dessins/calque';
+import { TUILE } from '../reglages';
+import { profondeur } from '../regles/eau';
+import { goutteDe } from '../regles/ennemis';
+import { tuileEn, zoneEn, type Point } from '../regles/monde';
+import type { Evenement, Partie } from '../regles/partie';
+import type { Reglages } from '../reglages';
+import { gouttesDeRaoul, type Phase } from '../regles/raoul';
+import type { NomBruit } from '../son/bruitages';
+import { versToile } from './images';
+import { Particules } from './particules';
+
+const BRUN = ['#8A4B20', '#B86C34', '#6B3716', '#3B1F0E'];
+const ECUME = ['#FFFFFF', '#CFEFFF', '#7CC6F2'];
+const JAVEL = ['#EEFF2E', '#B8CC00', '#FFFFFF'];
+const POUSSIERE = ['#E8DCC8', '#BFB09C', '#94867A'];
+
+/** Raoul change d'humeur : on l'entend. */
+const BRUIT_DE_RAOUL: Partial<Record<Phase, NomBruit>> = { avertissement: 'gratte', charge: 'charge', releve: 'rugit', vacille: 'rugit' };
+
+/** Les gouttes qui viennent de toucher le sol entre deux pas de calcul. */
+export function impacts(avant: Partie, partie: Partie, reglages: Reglages): Point[] {
+  const liste: Point[] = [];
+  for (const s of partie.sources) {
+    if (Math.abs(s.x - partie.kaka.x) > 230) continue;
+    if (goutteDe(s, avant.temps, reglages).goutte?.y !== undefined && goutteDe(s, partie.temps, reglages).goutte?.y === undefined) liste.push({ x: s.x, y: s.sol });
+  }
+  if (partie.raoul && avant.raoul && partie.arene) {
+    const encore = gouttesDeRaoul(partie.raoul, partie.arene, reglages);
+    for (const g of gouttesDeRaoul(avant.raoul, partie.arene, reglages)) {
+      if (g.y !== undefined && !encore.some((e) => e.x === g.x && e.y !== undefined)) liste.push({ x: g.x, y: g.sol });
+    }
+  }
+  return liste;
+}
+
+export class Effets {
+  readonly particules = new Particules();
+  /** Force du tremblement, en px. */
+  tremblement = 0;
+  /** Temps écoulé depuis que la sortie est ouverte : la lumière entre. */
+  lumiere = 0;
+  private dansLeau = false;
+  private bulles = 0;
+
+  /** Lance les effets du dernier pas de calcul. Renvoie les bruits qui n'ont pas d'événement à eux. */
+  reagir(evenements: readonly Evenement[], avant: Partie, partie: Partie, reglages: Reglages): NomBruit[] {
+    const p = this.particules;
+    const bruits: NomBruit[] = [];
+    const { x, y } = partie.kaka;
+    for (const e of evenements) {
+      switch (e) {
+        case 'saut':
+        case 'atterrissage':
+          p.jeter(x, y - 1, { nombre: 4, couleurs: POUSSIERE, cote: 34, haut: 26, poids: 90, duree: 0.3, etendue: [14, 1] });
+          break;
+        case 'passageMoyen':
+        case 'passagePetit':
+          p.jeter(x, y - 8, { nombre: 26, couleurs: BRUN, cote: 52, haut: 40, poids: -20, duree: 0.7, taille: 4, etendue: [18, 14] });
+          break;
+        case 'mortEau':
+        case 'mortChoc': {
+          const eau = e === 'mortEau';
+          p.jeter(avant.kaka.x, avant.kaka.y - 8, {
+            nombre: 40, couleurs: BRUN, cote: eau ? 34 : 120, haut: eau ? 60 : 190, poids: eau ? -60 : 520, duree: 0.95, taille: 3, etendue: [18, 16],
+          });
+          break;
+        }
+        case 'choc':
+          p.jeter(x, y - 9, { nombre: 14, couleurs: BRUN, cote: 95, haut: 130, duree: 0.6 });
+          this.tremblement = 2;
+          break;
+        case 'grain':
+          p.jeter(x, y - 14, { nombre: 8, couleurs: ['#FFF3A8', '#FFC61A', '#FFFFFF'], cote: 60, haut: 80, poids: 120, duree: 0.4 });
+          break;
+        case 'rat':
+          p.jeter(x, y, { nombre: 12, couleurs: ['#A69DB5', '#77708A', '#D98A8A'], cote: 90, haut: 90, duree: 0.45, etendue: [16, 6] });
+          break;
+        case 'bouchon':
+          p.jeter(x + (partie.kaka.vx >= 0 ? 16 : -16), y - 14, { nombre: 34, couleurs: ['#FFFFFF', '#E8E6DC', '#CFCBBB'], cote: 120, haut: 150, duree: 0.8, taille: 3, etendue: [16, 32] });
+          this.tremblement = 2;
+          break;
+        case 'passage':
+          p.jeter(x, y - 26, { nombre: 22, couleurs: ['#F0303C', '#FFFFFF', '#FFD98A'], cote: 90, haut: 120, poids: 220, duree: 0.8 });
+          break;
+        case 'lingettePartie':
+          p.jeter(x, y - 4, { nombre: 12, couleurs: ['#F4F7F2', '#C5D3CC'], cote: 90, haut: 110, duree: 0.5, taille: 3 });
+          break;
+        case 'raoulPercute': {
+          const raoul = partie.raoul!;
+          const mur = raoul.sens < 0 ? raoul.x + reglages.raoul.largeur : raoul.x;
+          p.jeter(mur, partie.arene!.sol - 26, { nombre: 30, couleurs: ['#B75B4E', '#8C3234', '#E8DCC8'], cote: 120, haut: 150, duree: 0.8, taille: 3, etendue: [6, 46] });
+          this.tremblement = 6;
+          break;
+        }
+        case 'dent':
+          p.jeter(x, y, { nombre: 1, couleurs: [''], cote: 70, haut: 0, poids: 420, duree: 1.6, image: dentVolante() });
+          p.jeter(x, y, { nombre: 12, couleurs: ['#FFF6CF', '#FFFFFF', '#D8C98E'], cote: 110, haut: 150, duree: 0.6 });
+          this.tremblement = 4;
+          break;
+        case 'sortieOuverte': {
+          const { droite, sol } = partie.arene!;
+          p.jeter(droite + 8, sol - 50, { nombre: 60, couleurs: ['#2B2A33', '#77757F', '#D9D2C8', '#FFD27A'], cote: 170, haut: 170, duree: 1.1, taille: 4, etendue: [14, 110] });
+          this.tremblement = 8;
+          break;
+        }
+      }
+    }
+
+    // Entrer dans l'eau éclabousse, y rester fait des bulles brunes.
+    const { monde, etat } = partie;
+    const sousLesPieds = profondeur(tuileEn(monde, Math.floor(x / TUILE), Math.floor((y - 1) / TUILE)), reglages);
+    const mouille = etat === 'jeu' && sousLesPieds > 0;
+    if (mouille && !this.dansLeau) {
+      p.jeter(x, y - Math.min(12, sousLesPieds), { nombre: sousLesPieds > 8 ? 22 : 8, couleurs: ECUME, cote: 62, haut: sousLesPieds > 8 ? 150 : 70, duree: 0.5, etendue: [16, 2] });
+      bruits.push('eau');
+    }
+    this.dansLeau = mouille;
+    if (mouille && ++this.bulles % 7 === 0) {
+      p.jeter(x, y - 4, { nombre: 2, couleurs: BRUN, cote: 16, haut: 36, poids: -30, duree: 0.7, etendue: [16, 6] });
+    }
+    // Raoul soulève la poussière quand il charge.
+    if (partie.raoul?.phase === 'charge' && this.bulles++ % 3 === 0) {
+      const { x: rx, sens } = partie.raoul;
+      p.jeter(sens > 0 ? rx + 12 : rx + reglages.raoul.largeur - 12, partie.arene!.sol - 2, { nombre: 2, couleurs: ['#B75B4E', '#8C3234'], cote: 30, haut: 60, poids: 100, duree: 0.5, taille: 4 });
+      this.tremblement = Math.max(this.tremblement, 1);
+    }
+    const phase = partie.raoul?.phase;
+    if (phase && phase !== avant.raoul?.phase && BRUIT_DE_RAOUL[phase]) bruits.push(BRUIT_DE_RAOUL[phase]);
+    const touches = impacts(avant, partie, reglages);
+    for (const { x: gx, y: gy } of touches) p.jeter(gx, gy - 1, { nombre: 7, couleurs: JAVEL, cote: 50, haut: 70, duree: 0.35, etendue: [6, 1] });
+    if (touches.length > 0) bruits.push('goutte');
+    return bruits;
+  }
+
+  avancer(partie: Partie, ecoule: number): void {
+    this.particules.avancer(ecoule);
+    this.tremblement = Math.max(0, this.tremblement - ecoule * 14);
+    const ouverte = partie.raoul?.phase === 'vaincu' || zoneEn(partie.monde, partie.kaka)?.numero === 6;
+    this.lumiere = ouverte ? this.lumiere + ecoule : 0;
+  }
+
+  /** Décalage de l'image, en px entiers. */
+  decalage(): readonly [number, number] {
+    const f = this.tremblement;
+    if (f < 0.5) return [0, 0];
+    return [Math.round((Math.random() * 2 - 1) * f), Math.round((Math.random() * 2 - 1) * f * 0.6)];
+  }
+
+  vider(): void {
+    this.particules.vider();
+    this.tremblement = 0;
+    this.lumiere = 0;
+    this.dansLeau = false;
+  }
+}
+
+let dent: HTMLCanvasElement | undefined;
+function dentVolante(): HTMLCanvasElement {
+  dent ??= versToile(new Calque(8, 13).rect(1, 1, 6, 11, '#FFF6CF').rect(5, 1, 2, 11, '#D8C98E').rect(1, 1, 6, 2, '#C2404A').contour('#1B2118'));
+  return dent;
+}

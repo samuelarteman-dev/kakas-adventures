@@ -1,6 +1,10 @@
 // Textes du jeu, repris mot pour mot de la section 9 du document.
-// Le titre, le record, l'ouverture et le bouton du son arrivent à l'étape 3.
 export const TEXTES = {
+  titre: "KAKA'S ADVENTURES",
+  sousTitre: "L'amour, ça coule de source.",
+  depart: 'Tirer la chasse',
+  record: 'Record : {score}',
+  passer: 'Passer',
   aideAvance: "Avance. Elle t'attend.",
   aideSaut: 'Saute.',
   aideEau: "L'eau te ronge. Ne traîne pas.",
@@ -31,9 +35,12 @@ export const TEXTES = {
     },
   },
   score: 'Score : {score}',
+  nouveauRecord: 'Nouveau record !',
   rejouer: 'Tirer encore la chasse',
   pause: 'Pause',
   reprendre: 'Reprendre',
+  sonOui: 'Son : oui',
+  sonNon: 'Son : non',
   portrait: 'Tourne ton téléphone. Kaka a besoin de place.',
 } as const;
 
