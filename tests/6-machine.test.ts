@@ -131,7 +131,7 @@ describe("Décor d'essai", () => {
 
   it('un fichier de niveau abîmé est refusé avec un message clair', () => {
     expect(() => lireNiveau('D..\n##')).toThrow('Rangée 2');
-    expect(() => lireNiveau('D.x\n###')).toThrow('Caractère inconnu « x »');
+    expect(() => lireNiveau('D.X\n###')).toThrow('Caractère inconnu « X »');
     expect(() => lireNiveau('...\n###')).toThrow('départ');
   });
 });

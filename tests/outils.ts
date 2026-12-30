@@ -2,7 +2,7 @@
 import texteEssai from '../src/niveau/essai.txt?raw';
 import { REGLAGES_ORIGINE, TUILE, type Categorie } from '../src/reglages';
 import { avancerKaka, creerKaka, type Commandes, type Kaka } from '../src/regles/kaka';
-import { copierMonde, lireNiveau, type Monde } from '../src/regles/monde';
+import { lireNiveau, type Monde } from '../src/regles/monde';
 
 export const R = REGLAGES_ORIGINE;
 export const RIEN: Commandes = { gauche: false, droite: false, saut: false };
@@ -31,7 +31,7 @@ export function arriveADroite(
 ): boolean {
   const { sauter = true, dureeMax = 240 } = options;
   for (let premierSaut = 0; premierSaut < (sauter ? 90 : 1); premierSaut++) {
-    const terrain = copierMonde(monde);
+    const terrain = { ...monde };
     const kaka = kakaEn(categorie, depart.col, depart.lig);
     for (let pas = 0; pas < dureeMax; pas++) {
       const tenir = sauter && pas >= premierSaut && !(kaka.auSol && kaka.sautTenu);

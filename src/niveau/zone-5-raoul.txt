@@ -1,0 +1,28 @@
+// ZONE 5, L'ANTRE DE RAOUL : 24 tuiles, un seul écran.
+// Une tuile = 16 × 16 px, un caractère par tuile. Les lignes // sont ignorées.
+//
+//   .  vide                      #  mur ou sol              =  plateforme (on la traverse par en dessous)
+//   T  paroi du tuyau            G  grille (Petit)          B  bouchon de papier (Gros le casse)
+//   ~  flaque                    E  eau profonde
+//   )  (  flaque avec courant    >  <  eau profonde avec courant, vers la droite ou la gauche
+//   /  marche qui bascule (antre de Raoul)      F  porte qui se ferme      S  grille de sortie
+//   D  départ   P  point de passage   g  grain de maïs   K  Kakette   A  arrivée
+//   R  petit rat   x  limite où les rats font demi-tour   L  lingette   J  source de gouttes de javel
+//   a s e p r  aides à l'écran : avancer, sauter, eau, feuille, rat
+//   Un objet posé dans l'eau garde l'eau de la case à sa gauche.
+//
+// Un vieux tuyau au centre : deux marches à 32 px du sol, le sommet à 64 px. Raoul attend à droite.
+########################
+########################
+........................
+........................
+........................
+........................
+..........====..........
+........................
+........//....//........
+.P......................
+########################
+########################
+########################
+########################

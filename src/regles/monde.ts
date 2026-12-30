@@ -1,37 +1,94 @@
-// Le monde : une grille de tuiles lue dans un fichier texte.
+// Le monde : une grille de tuiles et des objets, lus dans des fichiers texte.
 import { TUILE, type Categorie } from '../reglages';
 
-/** Ce que chaque caractère d'un fichier de niveau veut dire. */
+/** Ce que chaque caractère de décor veut dire. */
 export const TUILES = {
   VIDE: '.',
   MUR: '#',
   TUYAU: 'T',
   GRILLE: 'G',
   BOUCHON: 'B',
+  PLATEFORME: '=',
+  MARCHE: '/',
+  MARCHE_BASCULEE: '_',
   FLAQUE: '~',
   EAU: 'E',
+  COURANT_DROITE: '>',
+  COURANT_GAUCHE: '<',
+  FLAQUE_DROITE: ')',
+  FLAQUE_GAUCHE: '(',
+  SORTIE: 'S',
+  PORTE_OUVERTE: 'F',
 } as const;
-
 export type Tuile = (typeof TUILES)[keyof typeof TUILES];
-const DEPART = 'D';
-const CONNUES = new Set<string>(Object.values(TUILES));
+
+/** Ce qui est posé dans le décor. La case garde l'eau de sa voisine de gauche, s'il y en a. */
+export const OBJETS = {
+  D: 'depart',
+  P: 'passage',
+  g: 'grain',
+  R: 'rat',
+  x: 'limiteRat',
+  L: 'lingette',
+  J: 'source',
+  K: 'kakette',
+  A: 'arrivee',
+  a: 'aideAvance',
+  s: 'aideSaut',
+  e: 'aideEau',
+  p: 'aideFeuille',
+  r: 'aideRat',
+} as const;
+export type TypeObjet = (typeof OBJETS)[keyof typeof OBJETS];
+
+export interface Objet extends Point {
+  type: TypeObjet;
+  col: number;
+  lig: number;
+  /** Numéro de sa zone. `x` et `y` sont le milieu du bas de sa case, en px. */
+  zone: number;
+}
 
 export interface Point {
   x: number;
   y: number;
 }
 
+/** Une zone du niveau : son numéro et sa place dans le monde, en tuiles. */
+export interface Zone {
+  numero: number;
+  col: number;
+  lig: number;
+  colonnes: number;
+  lignes: number;
+}
+
 export interface Monde {
   /** Largeur et hauteur en tuiles. */
   colonnes: number;
   lignes: number;
-  tuiles: Tuile[][];
+  /** Jamais modifié sur place : on remplace la rangée touchée. */
+  tuiles: readonly (readonly Tuile[])[];
   /** Position des pieds de Kaka au départ, en px. */
   depart: Point;
+  objets: readonly Objet[];
+  zones: readonly Zone[];
 }
 
-/** Transforme le texte d'un fichier de niveau en monde. Refuse un fichier bancal. */
-export function lireNiveau(texte: string): Monde {
+const CONNUES = new Set<string>(Object.values(TUILES));
+const EAUX = new Set<Tuile>(['~', 'E', '>', '<', ')', '(']);
+
+/** Milieu du bas d'une tuile, en px : là où se posent des pieds. */
+export function piedsEn(col: number, lig: number): Point {
+  return { x: (col + 0.5) * TUILE, y: (lig + 1) * TUILE };
+}
+
+/** Lit un fichier de décor. Refuse un fichier bancal, avec un message clair. */
+function lireGrille(texte: string): {
+  tuiles: Tuile[][];
+  objets: Pick<Objet, 'type' | 'col' | 'lig'>[];
+  colonnes: number;
+} {
   const rangees = texte
     .split(/\r?\n/)
     .map((ligne) => ligne.trimEnd())
@@ -39,42 +96,102 @@ export function lireNiveau(texte: string): Monde {
   const colonnes = rangees[0]?.length ?? 0;
   if (colonnes === 0) throw new Error('Niveau vide.');
 
-  let depart: Point | undefined;
+  const objets: Pick<Objet, 'type' | 'col' | 'lig'>[] = [];
   const tuiles = rangees.map((rangee, lig) => {
     if (rangee.length !== colonnes) {
       throw new Error(`Rangée ${lig + 1} : ${rangee.length} tuiles au lieu de ${colonnes}.`);
     }
-    return [...rangee].map((caractere, col): Tuile => {
-      if (caractere === DEPART) {
-        depart = { x: (col + 0.5) * TUILE, y: (lig + 1) * TUILE };
-        return TUILES.VIDE;
-      }
-      if (!CONNUES.has(caractere)) {
+    const lues: Tuile[] = [];
+    for (let col = 0; col < colonnes; col++) {
+      const caractere = rangee[col]!;
+      if (caractere in OBJETS) {
+        objets.push({ type: OBJETS[caractere as keyof typeof OBJETS], col, lig });
+        const voisine = lues[col - 1];
+        lues.push(voisine && EAUX.has(voisine) ? voisine : TUILES.VIDE);
+      } else if (CONNUES.has(caractere)) {
+        lues.push(caractere as Tuile);
+      } else {
         throw new Error(`Caractère inconnu « ${caractere} », rangée ${lig + 1}, colonne ${col + 1}.`);
       }
-      return caractere as Tuile;
-    });
+    }
+    return lues;
   });
-  if (!depart) throw new Error('Il manque le départ (D).');
-  return { colonnes, lignes: tuiles.length, tuiles, depart };
+  return { tuiles, objets, colonnes };
 }
 
-export function copierMonde(monde: Monde): Monde {
-  return { ...monde, tuiles: monde.tuiles.map((rangee) => [...rangee]) };
+export interface MorceauDeNiveau {
+  numero: number;
+  texte: string;
+  /** Place du coin supérieur gauche dans le monde, en tuiles. */
+  col: number;
+  lig: number;
+}
+
+/** Colle les zones dans un seul grand monde. Autour d'elles, tout est mur. */
+export function assembler(morceaux: readonly MorceauDeNiveau[]): Monde {
+  const lus = morceaux.map((m) => ({ ...m, ...lireGrille(m.texte) }));
+  const colonnes = Math.max(...lus.map((m) => m.col + m.colonnes));
+  const lignes = Math.max(...lus.map((m) => m.lig + m.tuiles.length));
+  const tuiles = Array.from({ length: lignes }, () => Array<Tuile>(colonnes).fill(TUILES.MUR));
+  const objets: Objet[] = [];
+  for (const m of lus) {
+    m.tuiles.forEach((rangee, lig) => tuiles[m.lig + lig]!.splice(m.col, m.colonnes, ...rangee));
+    for (const o of m.objets) {
+      const [col, lig] = [o.col + m.col, o.lig + m.lig];
+      objets.push({ type: o.type, col, lig, ...piedsEn(col, lig), zone: m.numero });
+    }
+  }
+  const depart = objets.find((o) => o.type === 'depart');
+  if (!depart) throw new Error('Il manque le départ (D).');
+  return {
+    colonnes,
+    lignes,
+    tuiles,
+    depart: { x: depart.x, y: depart.y },
+    objets,
+    zones: lus.map((m) => ({
+      numero: m.numero,
+      col: m.col,
+      lig: m.lig,
+      colonnes: m.colonnes,
+      lignes: m.tuiles.length,
+    })),
+  };
+}
+
+/** Un monde fait d'un seul fichier : décors d'essai et de test. */
+export function lireNiveau(texte: string): Monde {
+  return assembler([{ numero: 0, texte, col: 0, lig: 0 }]);
 }
 
 /** Hors du décor : murs à gauche, à droite et en bas, ciel ouvert en haut. */
 export function tuileEn(monde: Monde, col: number, lig: number): Tuile {
   if (col < 0 || col >= monde.colonnes || lig >= monde.lignes) return TUILES.MUR;
   if (lig < 0) return TUILES.VIDE;
-  return monde.tuiles[lig]?.[col] ?? TUILES.VIDE;
+  return monde.tuiles[lig]![col]!;
 }
 
-/** Cette tuile arrête-t-elle Kaka, compte tenu de sa taille ? */
+export function poserTuile(monde: Monde, col: number, lig: number, tuile: Tuile): void {
+  const rangee = [...monde.tuiles[lig]!];
+  rangee[col] = tuile;
+  const tuiles = [...monde.tuiles];
+  tuiles[lig] = rangee;
+  monde.tuiles = tuiles;
+}
+
+/** Remplace partout une tuile par une autre : portes, sortie. */
+export function remplacerTuiles(monde: Monde, avant: Tuile, apres: Tuile): void {
+  monde.tuiles = monde.tuiles.map((rangee) =>
+    rangee.includes(avant) ? rangee.map((t) => (t === avant ? apres : t)) : rangee,
+  );
+}
+
+/** Cette tuile arrête-t-elle Kaka de tous les côtés, compte tenu de sa taille ? */
 export function arrete(tuile: Tuile, categorie: Categorie): boolean {
   switch (tuile) {
     case TUILES.MUR:
     case TUILES.TUYAU:
+    case TUILES.SORTIE:
       return true;
     case TUILES.GRILLE:
       return categorie !== 'petit';
@@ -85,13 +202,34 @@ export function arrete(tuile: Tuile, categorie: Categorie): boolean {
   }
 }
 
+/** Plateforme qu'on traverse par en dessous et qui porte par-dessus. */
+export function porteSeulement(tuile: Tuile): boolean {
+  return tuile === TUILES.PLATEFORME || tuile === TUILES.MARCHE;
+}
+
 /** Casse le bouchon touché, et tous les blocs de papier collés à lui. */
 export function casserBouchon(monde: Monde, col: number, lig: number): void {
   const aVoir: [number, number][] = [[col, lig]];
   for (let suivant = aVoir.pop(); suivant; suivant = aVoir.pop()) {
     const [c, l] = suivant;
     if (tuileEn(monde, c, l) !== TUILES.BOUCHON) continue;
-    monde.tuiles[l]![c] = TUILES.VIDE;
+    poserTuile(monde, c, l, TUILES.VIDE);
     aVoir.push([c - 1, l], [c + 1, l], [c, l - 1], [c, l + 1]);
   }
+}
+
+/** Zone qui contient ce point, ou rien. */
+export function zoneEn(monde: Monde, { x, y }: Point): Zone | undefined {
+  const [col, lig] = [Math.floor(x / TUILE), Math.floor((y - 1) / TUILE)];
+  for (const z of monde.zones) {
+    if (col >= z.col && col < z.col + z.colonnes && lig >= z.lig && lig < z.lig + z.lignes) return z;
+  }
+  return undefined;
+}
+
+/** Première surface qui arrête une goutte sous ce point, en px. */
+export function solSous(monde: Monde, col: number, lig: number): number {
+  let l = lig;
+  while (!arrete(tuileEn(monde, col, l), 'gros') && !porteSeulement(tuileEn(monde, col, l))) l++;
+  return l * TUILE;
 }

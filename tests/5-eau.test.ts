@@ -9,6 +9,7 @@ import { essai, kakaEn, R, RIEN, TAILLES } from './outils';
 function partieEn(categorie: 'gros' | 'moyen' | 'petit', col: number, lig: number): Partie {
   const partie = creerPartie(essai(), R);
   partie.kaka = kakaEn(categorie, col, lig);
+  partie.lancee = true;
   return partie;
 }
 function attendre(partie: Partie, pas: number): Evenement[] {
@@ -20,7 +21,7 @@ describe('Vitesse de dissolution', () => {
     it(`${categorie} : 5 points par seconde dans la flaque, 12 au fond du bassin, 0 au sec`, () => {
       for (const [col, lig, perte, contact] of [[51, 10, 5, 'pieds'], [41, 13, 12, 'corps'], [7, 10, 0, 'aucun']] as const) {
         const partie = partieEn(categorie, col, lig);
-        expect(contactEau(partie.kaka, partie.monde, R)).toBe(contact);
+        expect(contactEau(partie.kaka, partie.monde, R).niveau).toBe(contact);
         attendre(partie, 60);
         expect(TAILLES[categorie] - partie.kaka.taille).toBeCloseTo(perte, 6);
       }

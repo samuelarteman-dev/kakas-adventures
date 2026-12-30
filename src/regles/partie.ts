@@ -1,65 +1,431 @@
-// Une partie : Kaka dans son monde, l'eau qui le ronge, la mort et le retour.
+// Une partie entière : Kaka, l'eau, les ennemis, les points de passage, le chrono, les fins.
 import { PAS, type Reglages } from '../reglages';
 import { contactEau, pertePar } from './eau';
-import { avancerKaka, categorieDe, creerKaka, type Commandes, type EvenementKaka, type Kaka } from './kaka';
-import { copierMonde, type Monde, type Point } from './monde';
+import {
+  avancerRat,
+  boiteGoutte,
+  boiteKaka,
+  boiteLingette,
+  boiteRat,
+  creerLingettes,
+  creerRats,
+  creerSources,
+  goutteDe,
+  seTouchent,
+  tombeSur,
+  type Boite,
+  type Lingette,
+  type Rat,
+  type Source,
+} from './ennemis';
+import {
+  avancerKaka,
+  categorieDe,
+  creerKaka,
+  rebondir,
+  tailleAffichee,
+  type Commandes,
+  type EvenementKaka,
+  type Kaka,
+  type Milieu,
+} from './kaka';
+import { piedsEn, remplacerTuiles, TUILES, zoneEn, type Monde, type Point, type TypeObjet } from './monde';
+import {
+  avancerRaoul,
+  commencerCombat,
+  creerRaoul,
+  lireArene,
+  type Arene,
+  type EvenementRaoul,
+  type Raoul,
+} from './raoul';
 
-export type Evenement = EvenementKaka | 'passageMoyen' | 'passagePetit' | 'mortEau' | 'retour';
+export type Aide = 'aideAvance' | 'aideSaut' | 'aideEau' | 'aideFeuille' | 'aideRat' | 'aideLingette';
+export type Evenement =
+  | EvenementKaka
+  | EvenementRaoul
+  | Aide
+  | 'passageMoyen'
+  | 'passagePetit'
+  | 'mortEau'
+  | 'mortChoc'
+  | 'retour'
+  | 'choc'
+  | 'grain'
+  | 'rat'
+  | 'lingette'
+  | 'lingettePartie'
+  | 'passage'
+  | 'pluieFaiblit'
+  | 'raoulArrive'
+  | 'fin';
+
+export type TypeFin = 'entier' | 'grain' | 'epuration';
+
+export interface Fin {
+  type: TypeFin;
+  score: number;
+  /** De quoi refaire le calcul du score. */
+  grains: number;
+  secondes: number;
+  taille: number;
+}
+
+/** Zones à part : la colonne où l'on tombe, et l'antre de Raoul. */
+const ZONE_COLONNE = 2;
+const ZONE_RAOUL = 5;
+const AIDES: readonly TypeObjet[] = ['aideAvance', 'aideSaut', 'aideEau', 'aideFeuille', 'aideRat'];
 
 export interface Partie {
-  /** Le décor tel qu'il est écrit dans le fichier, jamais modifié. */
+  /** Le décor tel qu'il est écrit dans les fichiers, jamais modifié. */
   modele: Monde;
   monde: Monde;
   kaka: Kaka;
   /** Dernier point de passage, et la taille de Kaka à son premier passage. */
   passage: { position: Point; taille: number };
-  etat: 'jeu' | 'mort';
+  etat: 'jeu' | 'mort' | 'fin';
   attenteRetour: number;
-  /** Temps de jeu écoulé, en s. */
+  /** Faux jusqu'au premier appui : le chrono n'attend pas un joueur absent. */
+  lancee: boolean;
+  /** Temps de jeu écoulé, et temps restant au chrono, en s. */
   temps: number;
+  chrono: number;
+  /** Places déjà traitées dans `modele.objets` : grains pris, aides lues, points passés. */
+  faits: ReadonlySet<number>;
+  grains: number;
+  rats: Rat[];
+  lingettes: Lingette[];
+  sources: Source[];
+  arene: Arene | undefined;
+  raoul: Raoul | undefined;
+  fin?: Fin | undefined;
 }
 
-export function creerPartie(modele: Monde, reglages: Reglages): Partie {
+function peupler(partie: Pick<Partie, 'modele'>, reglages: Reglages): Pick<Partie, 'monde' | 'rats' | 'lingettes' | 'sources'> {
+  const { modele } = partie;
+  return {
+    monde: { ...modele },
+    rats: creerRats(modele, reglages),
+    lingettes: creerLingettes(modele, reglages),
+    sources: creerSources(modele, reglages),
+  };
+}
+
+export function creerPartie(modele: Monde, reglages: Reglages, taille = reglages.tailleDepart): Partie {
+  const zoneRaoul = modele.zones.find((z) => z.numero === ZONE_RAOUL);
+  const arene = zoneRaoul && lireArene(modele, zoneRaoul);
   return {
     modele,
-    monde: copierMonde(modele),
-    kaka: creerKaka(modele.depart, reglages.tailleDepart),
-    passage: { position: modele.depart, taille: reglages.tailleDepart },
+    ...peupler({ modele }, reglages),
+    kaka: creerKaka(modele.depart, taille),
+    passage: { position: modele.depart, taille },
     etat: 'jeu',
     attenteRetour: 0,
+    lancee: false,
     temps: 0,
+    chrono: reglages.chrono.duree,
+    faits: new Set(),
+    grains: 0,
+    arene,
+    raoul: arene && creerRaoul(arene, reglages),
   };
+}
+
+/** Copie indépendante, pour le joueur robot des tests qui essaie plusieurs suites. */
+export function copierPartie(p: Partie): Partie {
+  return {
+    ...p,
+    monde: { ...p.monde },
+    kaka: { ...p.kaka },
+    rats: p.rats.map((r) => ({ ...r })),
+    lingettes: p.lingettes.map((l) => ({ ...l })),
+    sources: p.sources.map((s) => ({ ...s })),
+    raoul: p.raoul && { ...p.raoul, gouttes: p.raoul.gouttes.map((g) => ({ ...g })) },
+  };
+}
+
+/** Commence directement au début d'une zone, avec la taille voulue. Pour les essais. */
+export function commencerZone(modele: Monde, reglages: Reglages, numero: number, taille: number): Partie {
+  const partie = creerPartie(modele, reglages, taille);
+  const zone = modele.zones.find((z) => z.numero === numero);
+  if (!zone || numero === 1) return partie;
+  const entree = modele.objets.find((o) => o.zone === numero && (o.type === 'passage' || o.type === 'aideFeuille'));
+  const { x, y } = entree ?? piedsEn(zone.col + 1, zone.lig + 9);
+  const position = { x, y };
+  partie.kaka = creerKaka(position, taille);
+  partie.passage = { position, taille };
+  if (numero > ZONE_RAOUL && partie.raoul) {
+    partie.raoul.phase = 'vaincu';
+    partie.raoul.dents = 0;
+    remplacerTuiles(partie.monde, TUILES.SORTIE, TUILES.VIDE);
+  }
+  return partie;
+}
+
+/** Une ligne de score par source, comme en section 8. */
+export function calculerScore(grains: number, secondes: number, taille: number, reglages: Reglages): number {
+  return grains * reglages.score.grain + secondes * reglages.score.seconde + taille * reglages.score.point;
+}
+
+/** Secondes affichées : la dernière seconde entamée compte encore. */
+export function secondesRestantes(partie: Partie): number {
+  return Math.max(0, Math.ceil(partie.chrono - 1e-6));
+}
+
+function finir(partie: Partie, type: TypeFin, reglages: Reglages): Evenement {
+  const secondes = secondesRestantes(partie);
+  // À l'épuration, Kaka n'est jamais arrivé : sa taille ne rapporte rien.
+  const taille = type === 'epuration' ? 0 : tailleAffichee(partie.kaka.taille);
+  partie.etat = 'fin';
+  partie.fin = {
+    type,
+    grains: partie.grains,
+    secondes,
+    taille,
+    score: calculerScore(partie.grains, secondes, taille, reglages),
+  };
+  return 'fin';
 }
 
 /** Avance la partie d'un pas de 1/60 s et raconte ce qui vient de se passer. */
 export function avancerPartie(partie: Partie, commandes: Commandes, reglages: Reglages): Evenement[] {
+  if (partie.etat === 'fin') return [];
+  const evenements: Evenement[] = [];
+
+  if (!partie.lancee) {
+    evenements.push(...declencherAides(partie));
+    if (!commandes.gauche && !commandes.droite && !commandes.saut) return evenements;
+    partie.lancee = true;
+  }
   partie.temps += PAS;
+
+  // Le chrono tourne même pendant la mort. Il s'arrête à la troisième dent.
+  const raoulVaincu = partie.raoul !== undefined && partie.raoul.dents === 0;
+  if (!raoulVaincu) {
+    const avant = partie.chrono;
+    partie.chrono = Math.max(0, avant - PAS);
+    const { alerte } = reglages.chrono;
+    if (avant > alerte && partie.chrono <= alerte) evenements.push('pluieFaiblit');
+    if (partie.chrono <= 1e-6) {
+      evenements.push(finir(partie, 'epuration', reglages));
+      return evenements;
+    }
+  }
 
   if (partie.etat === 'mort') {
     partie.attenteRetour -= PAS;
-    if (partie.attenteRetour > 0) return [];
-    const taille = Math.max(partie.passage.taille, reglages.tailleMinRetour);
-    partie.monde = copierMonde(partie.modele);
-    partie.kaka = creerKaka(partie.passage.position, taille);
-    // Un bouton gardé appuyé pendant la mort ne fait pas sauter Kaka au retour.
-    partie.kaka.sautTenu = commandes.saut;
-    partie.etat = 'jeu';
-    return ['retour'];
+    if (partie.attenteRetour > 0) return evenements;
+    revenir(partie, commandes, reglages);
+    evenements.push('retour');
+    return evenements;
   }
 
   const { kaka, monde } = partie;
-  const evenements: Evenement[] = avancerKaka(kaka, monde, commandes, reglages);
+  const categorieAvant = categorieDe(kaka.taille, reglages);
+  const piedsAvant = kaka.y;
+  kaka.invincible = Math.max(0, kaka.invincible - PAS);
 
-  const avant = categorieDe(kaka.taille, reglages);
+  // 1. Kaka bouge, selon l'endroit où il est.
+  secouerLingette(partie, commandes, evenements);
+  evenements.push(...avancerKaka(kaka, monde, commandes, reglages, milieuDe(partie, commandes, reglages)));
+
+  // 2. L'eau le ronge.
   kaka.taille -= pertePar(contactEau(kaka, monde, reglages), reglages) * PAS;
   if (kaka.taille <= 1e-6) {
-    kaka.taille = 0;
-    partie.etat = 'mort';
-    partie.attenteRetour = reglages.dureeMort;
+    mourir(partie, reglages);
     evenements.push('mortEau');
     return evenements;
   }
-  const apres = categorieDe(kaka.taille, reglages);
-  if (apres !== avant) evenements.push(apres === 'moyen' ? 'passageMoyen' : 'passagePetit');
+
+  // 3. Ce qu'il ramasse et déclenche.
+  evenements.push(...declencherAides(partie), ...ramasser(partie, reglages));
+
+  // 4. Ce qui le blesse.
+  const blesser = (perte: number): boolean => {
+    if (kaka.invincible > 0 || partie.etat !== 'jeu') return false;
+    if (categorieDe(kaka.taille, reglages) === 'petit' || kaka.taille <= perte) {
+      mourir(partie, reglages);
+      evenements.push('mortChoc');
+    } else {
+      kaka.taille -= perte;
+      kaka.invincible = reglages.choc.invincible;
+      evenements.push('choc');
+    }
+    return true;
+  };
+  affronter(partie, piedsAvant, commandes, reglages, blesser, evenements);
+  if (partie.etat !== 'jeu') return evenements;
+
+  const categorie = categorieDe(kaka.taille, reglages);
+  if (categorie !== categorieAvant) evenements.push(categorie === 'moyen' ? 'passageMoyen' : 'passagePetit');
+
+  // 5. L'arrivée.
+  const arrivee = partie.modele.objets.find((o) => o.type === 'arrivee');
+  if (arrivee && kaka.x >= arrivee.x && zoneEn(monde, kaka)?.numero === arrivee.zone) {
+    const entier = tailleAffichee(kaka.taille) >= reglages.tailleFinEntier;
+    evenements.push(finir(partie, entier ? 'entier' : 'grain', reglages));
+  }
   return evenements;
+}
+
+function mourir(partie: Partie, reglages: Reglages): void {
+  partie.kaka.taille = 0;
+  partie.etat = 'mort';
+  partie.attenteRetour = reglages.dureeMort;
+}
+
+/** Retour au dernier point de passage. Les grains pris et les dents tombées le restent. */
+function revenir(partie: Partie, commandes: Commandes, reglages: Reglages): void {
+  const taille = Math.max(partie.passage.taille, reglages.tailleMinRetour);
+  Object.assign(partie, peupler(partie, reglages));
+  partie.kaka = creerKaka(partie.passage.position, taille);
+  // Un bouton gardé appuyé pendant la mort ne fait pas sauter Kaka au retour.
+  partie.kaka.sautTenu = commandes.saut;
+  partie.etat = 'jeu';
+  if (partie.raoul && partie.raoul.phase !== 'absent') ouvrirCombat(partie, reglages);
+}
+
+/** La porte se ferme derrière Kaka, et Raoul se présente. */
+function ouvrirCombat(partie: Partie, reglages: Reglages): void {
+  remplacerTuiles(partie.monde, TUILES.PORTE_OUVERTE, TUILES.MUR);
+  commencerCombat(partie.raoul!, partie.arene!, reglages);
+}
+
+const lingetteAccrochee = (partie: Partie): Lingette | undefined =>
+  partie.lingettes.find((l) => l.etat === 'accrochee');
+
+function milieuDe(partie: Partie, commandes: Commandes, reglages: Reglages): Milieu {
+  const { kaka, monde } = partie;
+  const { colonne, courant, lingette } = reglages;
+  const dansLaColonne = zoneEn(monde, kaka)?.numero === ZONE_COLONNE;
+  const feuille = commandes.saut && kaka.vy > 0;
+  return {
+    chuteMax: !dansLaColonne ? reglages.chuteMax : feuille ? colonne.chuteFeuille : colonne.chuteLibre,
+    courant: contactEau(kaka, monde, reglages).sens * courant,
+    allure: lingetteAccrochee(partie) ? lingette.ralenti : 1,
+  };
+}
+
+/** Kaka a-t-il sa feuille de papier ouverte ? Pour l'affichage. */
+export function feuilleOuverte(partie: Partie): boolean {
+  const { kaka, monde } = partie;
+  return !kaka.auSol && kaka.vy > 0 && kaka.sautTenu && zoneEn(monde, kaka)?.numero === ZONE_COLONNE;
+}
+
+/** Trois appuis sur le saut, ou deux secondes, et la lingette lâche prise. */
+function secouerLingette(partie: Partie, commandes: Commandes, evenements: Evenement[]): void {
+  const lingette = lingetteAccrochee(partie);
+  if (!lingette) return;
+  lingette.reste -= PAS;
+  if (commandes.saut && !partie.kaka.sautTenu) lingette.appuis--;
+  if (lingette.appuis > 0 && lingette.reste > 1e-6) return;
+  lingette.etat = 'partie';
+  evenements.push('lingettePartie');
+}
+
+/** Les aides se lisent une fois, quand Kaka arrive à leur hauteur. */
+function declencherAides(partie: Partie): Evenement[] {
+  const { kaka, modele, faits } = partie;
+  const evenements: Evenement[] = [];
+  const zone = zoneEn(modele, kaka)?.numero;
+  modele.objets.forEach((o, i) => {
+    if (o.zone !== zone || !AIDES.includes(o.type) || faits.has(i)) return;
+    if (zone === ZONE_COLONNE ? kaka.y < o.y : kaka.x < o.x) return;
+    marquer(partie, i);
+    evenements.push(o.type as Aide);
+  });
+  return evenements;
+}
+
+function marquer(partie: Partie, i: number): void {
+  partie.faits = new Set(partie.faits).add(i);
+}
+
+/** Un grain fait 8 × 10 px, au milieu de sa case. */
+function boiteGrain({ x, y }: Point): Boite {
+  return { gauche: x - 4, droite: x + 4, haut: y - 13, bas: y - 3 };
+}
+
+function ramasser(partie: Partie, reglages: Reglages): Evenement[] {
+  const { kaka, modele } = partie;
+  const evenements: Evenement[] = [];
+  const boite = boiteKaka(kaka, reglages);
+  modele.objets.forEach((o, i) => {
+    if (Math.abs(o.x - kaka.x) > 40 || Math.abs(o.y - kaka.y) > 60 || partie.faits.has(i)) return;
+    if (o.type === 'grain' && seTouchent(boite, boiteGrain(o))) {
+      marquer(partie, i);
+      partie.grains++;
+      evenements.push('grain');
+    } else if (o.type === 'passage' && kaka.x >= o.x - 2 && zoneEn(modele, kaka)?.numero === o.zone) {
+      marquer(partie, i);
+      partie.passage = { position: { x: o.x, y: o.y }, taille: tailleAffichee(kaka.taille) };
+      evenements.push('passage');
+    }
+  });
+  return evenements;
+}
+
+/** Rats, lingettes, gouttes et Raoul. */
+function affronter(
+  partie: Partie,
+  piedsAvant: number,
+  commandes: Commandes,
+  reglages: Reglages,
+  blesser: (perte: number) => boolean,
+  evenements: Evenement[],
+): void {
+  const { kaka, monde, raoul, arene } = partie;
+  const boite = boiteKaka(kaka, reglages);
+
+  let ecrase = false;
+  const contacts: Rat[] = [];
+  for (const rat of partie.rats) {
+    if (!rat.vivant) continue;
+    avancerRat(rat, reglages);
+    if (Math.abs(rat.x - kaka.x) > 60) continue;
+    const corps = boiteRat(rat, reglages);
+    if (tombeSur(kaka, boite, corps, piedsAvant, reglages.rat.marge)) {
+      rat.vivant = false;
+      ecrase = true;
+      evenements.push('rat');
+    } else if (seTouchent(boite, corps)) {
+      contacts.push(rat);
+    }
+  }
+  if (ecrase) {
+    const { vitesseSaut } = reglages.categories[categorieDe(kaka.taille, reglages)];
+    rebondir(kaka, vitesseSaut * (commandes.saut ? 1 : reglages.rat.rebond));
+  } else if (contacts.length > 0) {
+    blesser(reglages.choc.perte);
+  }
+
+  if (!lingetteAccrochee(partie)) {
+    const lingette = partie.lingettes.find(
+      (l) => l.etat === 'flotte' && seTouchent(boite, boiteLingette(l, reglages)),
+    );
+    if (lingette) {
+      lingette.etat = 'accrochee';
+      evenements.push('lingette', 'aideLingette');
+    }
+  }
+
+  for (const source of partie.sources) {
+    if (Math.abs(source.x - kaka.x) > 40) continue;
+    const { numero, goutte } = goutteDe(source, partie.temps, reglages);
+    if (goutte?.y === undefined) continue;
+    if (seTouchent(boite, boiteGoutte(goutte.x, goutte.y, reglages)) && blesser(reglages.choc.perte)) {
+      source.touchee = numero;
+    }
+  }
+
+  if (!raoul || !arene || partie.etat !== 'jeu') return;
+  if (raoul.phase === 'absent') {
+    // Il attend que Kaka ait franchi le point de passage : la porte se ferme alors derrière lui.
+    if (zoneEn(monde, kaka)?.numero === ZONE_RAOUL && zoneEn(monde, partie.passage.position)?.numero === ZONE_RAOUL) {
+      ouvrirCombat(partie, reglages);
+      evenements.push('raoulArrive');
+    }
+    return;
+  }
+  evenements.push(...avancerRaoul(raoul, arene, monde, kaka, boite, piedsAvant, reglages, blesser));
 }

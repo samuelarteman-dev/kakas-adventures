@@ -1,16 +1,35 @@
-// L'eau ronge Kaka. Deux niveaux : les pieds dedans, ou le corps dessous.
+// L'eau ronge Kaka. Deux niveaux : les pieds dedans, ou le corps dessous. Un courant pousse.
 import { TUILE, type Reglages } from '../reglages';
 import { categorieDe, type Kaka } from './kaka';
-import { tuileEn, TUILES, type Monde } from './monde';
+import { tuileEn, TUILES, type Monde, type Tuile } from './monde';
 
-export type Contact = 'aucun' | 'pieds' | 'corps';
+export interface Contact {
+  niveau: 'aucun' | 'pieds' | 'corps';
+  /** Sens du courant : -1 vers la gauche, 1 vers la droite, 0 eau calme ou pas d'eau. */
+  sens: -1 | 0 | 1;
+}
+const SEC: Contact = { niveau: 'aucun', sens: 0 };
 
-/** Hauteur de la surface de l'eau dans cette tuile, en px, ou rien s'il n'y a pas d'eau. */
-function surface(monde: Monde, col: number, lig: number, reglages: Reglages): number | undefined {
-  const tuile = tuileEn(monde, col, lig);
-  if (tuile === TUILES.EAU) return lig * TUILE;
-  if (tuile === TUILES.FLAQUE) return (lig + 1) * TUILE - reglages.profondeurFlaque;
-  return undefined;
+export function sensDuCourant(tuile: Tuile): -1 | 0 | 1 {
+  if (tuile === TUILES.COURANT_DROITE || tuile === TUILES.FLAQUE_DROITE) return 1;
+  if (tuile === TUILES.COURANT_GAUCHE || tuile === TUILES.FLAQUE_GAUCHE) return -1;
+  return 0;
+}
+
+/** Hauteur d'eau dans cette tuile, en px. Zéro s'il n'y en a pas. */
+export function profondeur(tuile: Tuile, reglages: Reglages): number {
+  switch (tuile) {
+    case TUILES.EAU:
+    case TUILES.COURANT_DROITE:
+    case TUILES.COURANT_GAUCHE:
+      return TUILE;
+    case TUILES.FLAQUE:
+    case TUILES.FLAQUE_DROITE:
+    case TUILES.FLAQUE_GAUCHE:
+      return reglages.profondeurFlaque;
+    default:
+      return 0;
+  }
 }
 
 export function contactEau(kaka: Kaka, monde: Monde, reglages: Reglages): Contact {
@@ -18,23 +37,26 @@ export function contactEau(kaka: Kaka, monde: Monde, reglages: Reglages): Contac
 
   // Corps sous l'eau : le milieu du corps est sous la surface.
   const milieu = kaka.y - c.hauteur / 2;
-  const auMilieu = surface(monde, Math.floor(kaka.x / TUILE), Math.floor(milieu / TUILE), reglages);
-  if (auMilieu !== undefined && milieu > auMilieu) return 'corps';
+  const lig = Math.floor(milieu / TUILE);
+  const tuile = tuileEn(monde, Math.floor(kaka.x / TUILE), lig);
+  const eau = profondeur(tuile, reglages);
+  if (eau > 0 && milieu > (lig + 1) * TUILE - eau) return { niveau: 'corps', sens: sensDuCourant(tuile) };
 
   // Pieds dans l'eau : une partie du corps, même petite, trempe.
   const [col1, col2] = [kaka.x - c.largeur / 2, kaka.x + c.largeur / 2 - 1e-6];
-  for (let lig = Math.floor((kaka.y - c.hauteur) / TUILE); lig <= Math.floor(kaka.y / TUILE); lig++) {
+  for (let l = Math.floor((kaka.y - c.hauteur) / TUILE); l <= Math.floor(kaka.y / TUILE); l++) {
     for (let col = Math.floor(col1 / TUILE); col <= Math.floor(col2 / TUILE); col++) {
-      const eau = surface(monde, col, lig, reglages);
-      if (eau !== undefined && kaka.y > eau) return 'pieds';
+      const t = tuileEn(monde, col, l);
+      const p = profondeur(t, reglages);
+      if (p > 0 && kaka.y > (l + 1) * TUILE - p) return { niveau: 'pieds', sens: sensDuCourant(t) };
     }
   }
-  return 'aucun';
+  return SEC;
 }
 
 /** Points de taille perdus par seconde. Les deux pertes ne s'additionnent pas. */
 export function pertePar(contact: Contact, reglages: Reglages): number {
-  if (contact === 'corps') return reglages.perteCorps;
-  if (contact === 'pieds') return reglages.pertePieds;
+  if (contact.niveau === 'corps') return reglages.perteCorps;
+  if (contact.niveau === 'pieds') return reglages.pertePieds;
   return 0;
 }

@@ -39,6 +39,43 @@ export interface Reglages {
   tailleMinRetour: number;
   dureeMort: number;
   dureeMessage: number;
+  dureeMessageMin: number;
+
+  chrono: { duree: number; alerte: number };
+  choc: { perte: number; perteRaoul: number; invincible: number };
+  colonne: { chuteLibre: number; chuteFeuille: number; freinage: number };
+  courant: number;
+  rat: { largeur: number; hauteur: number; vitesse: number; marge: number; rebond: number };
+  lingette: { largeur: number; hauteur: number; ralenti: number; duree: number; appuis: number };
+  goutte: { periode: number; annonce: number; vitesse: number; largeur: number; hauteur: number };
+  raoul: ReglagesRaoul;
+  score: { grain: number; seconde: number; point: number };
+  tailleFinEntier: number;
+}
+
+/** Une valeur par dent encore à prendre : 1re, 2e, 3e. */
+type ParDent = readonly [number, number, number];
+
+export interface ReglagesRaoul {
+  largeur: number;
+  hauteur: number;
+  hauteurCharge: number;
+  teteHauteur: number;
+  teteLargeur: number;
+  avertissement: ParDent;
+  vitesse: ParDent;
+  charges: ParDent;
+  sonne: ParDent;
+  gouttes: ParDent;
+  entree: number;
+  percute: number;
+  releve: number;
+  bascule: number;
+  rebond: number;
+  rebondCote: number;
+  rebondDuree: number;
+  vacille: number;
+  decalageGouttes: number;
 }
 
 export const REGLAGES_ORIGINE: Reglages = {
@@ -87,6 +124,71 @@ export const REGLAGES_ORIGINE: Reglages = {
   tailleMinRetour: 40, // taille minimale au retour à un point de passage
   dureeMort: 1, // temps entre la mort et le retour, s
   dureeMessage: 2.5, // temps d'affichage d'un message, s
+  dureeMessageMin: 1.3, // temps d'affichage quand un autre message attend, s
+
+  chrono: {
+    duree: 180, // temps donné pour tout le niveau, s
+    alerte: 30, // temps restant qui déclenche « La pluie faiblit ! », s
+  },
+  choc: {
+    perte: 15, // points de taille perdus : petit rat ou goutte de javel
+    perteRaoul: 25, // points de taille perdus : Raoul
+    invincible: 1.5, // temps d'invincibilité après un choc, s
+  },
+  colonne: {
+    chuteLibre: 200, // vitesse de chute dans la colonne (zone 2), px/s
+    chuteFeuille: 80, // vitesse de chute, feuille de papier ouverte, px/s
+    freinage: 2400, // force de freinage quand la feuille s'ouvre, px/s²
+  },
+  courant: 40, // poussée d'un courant d'eau, px/s
+  rat: {
+    largeur: 16, // px
+    hauteur: 12, // px
+    vitesse: 40, // px/s
+    marge: 4, // tolérance autour du dessus de la tête pour réussir un saut, px
+    rebond: 0.7, // rebond sur la tête, en part du saut normal (saut complet si le bouton est tenu)
+  },
+  lingette: {
+    largeur: 20, // px
+    hauteur: 6, // px
+    ralenti: 0.5, // vitesse gardée quand elle est accrochée (0,5 = divisée par 2)
+    duree: 2, // elle part toute seule après ce temps, s
+    appuis: 3, // ou après ce nombre d'appuis sur le saut
+  },
+  goutte: {
+    periode: 1.5, // une goutte toutes les…, s
+    annonce: 0.7, // l'ombre apparaît ce temps avant la chute, s
+    vitesse: 220, // vitesse de chute, px/s
+    largeur: 6, // px
+    hauteur: 8, // px
+  },
+  raoul: {
+    largeur: 96, // px
+    hauteur: 64, // debout, px
+    hauteurCharge: 48, // corps baissé, px
+    teteHauteur: 28, // dessus de la tête quand il est sonné, px au-dessus du sol
+    teteLargeur: 40, // px
+    avertissement: [0.8, 0.7, 0.6], // il gratte le sol avant de charger, s
+    vitesse: [170, 200, 230], // vitesse de charge, px/s
+    charges: [1, 1, 2], // charges à la suite avant d'être sonné
+    sonne: [2.8, 2.5, 2.2], // temps sonné, s
+    gouttes: [0, 2, 3], // gouttes de javel sur le sommet par charge
+    entree: 2.6, // temps d'arrivée, avec sa réplique, s
+    percute: 0.4, // temps entre le choc contre le mur et la suite, s
+    releve: 1.5, // temps pour se relever, invincible et sans danger, s
+    bascule: 1, // les marches reviennent en place ce temps après son passage, s
+    rebond: 280, // rebond de Kaka vers le haut après une dent, px/s
+    rebondCote: 120, // rebond de Kaka vers le centre, px/s
+    rebondDuree: 0.4, // durée de ce rebond vers le centre, s
+    vacille: 1.2, // temps qu'il met à tomber sur la grille de sortie, s
+    decalageGouttes: 0.15, // écart entre deux gouttes d'une même charge, s
+  },
+  score: {
+    grain: 100, // points par grain de maïs
+    seconde: 50, // points par seconde restante
+    point: 20, // points par point de taille à l'arrivée
+  },
+  tailleFinEntier: 34, // taille minimale à l'arrivée pour la fin « Entier »
 };
 
 /** Copie indépendante : le panneau de réglages modifie la copie, jamais l'original. */
