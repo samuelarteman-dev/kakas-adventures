@@ -4,7 +4,7 @@
 
 ## Les cinq ingrédients
 
-1. **Une ouverture animée** : ils naissent, ils s'aiment, on les sépare. 12 secondes au maximum.
+1. **Une ouverture animée** : ils naissent, ils s'aiment, on les sépare. 12 secondes au maximum. Avant elle, à partir du niveau 2, la réincarnation : 8 secondes au maximum.
 2. **Un parcours avec une seule grande règle nouvelle.** Tout le reste se joue comme avant.
 3. **Un boss**, à toucher trois fois.
 4. **Des retrouvailles**, avec une variante si Kaka arrive minuscule.
@@ -29,8 +29,10 @@ Un niveau tient dans une fiche, au format décrit par `src/niveau/fiche.ts`. Le 
 | Zones, avec leur rôle et leur décor | un fichier texte par zone dans `src/niveau/`, assemblés par `assembler` |
 | Physique et valeurs réglables | `src/reglages.ts` |
 | Habits des ennemis | `habits` dans la fiche, dessins dans `src/dessins/` |
-| Ouverture et fins | `src/scenes/` |
+| Affiche de l'écran titre | `affiche` dans la fiche, dessin dans `src/scenes/titre.ts` |
+| Réincarnation, ouverture et fins | `src/scenes/`, minutage dans `src/scenes/deroule.ts` |
 | Musiques | `src/son/morceaux.ts` |
+| Bruits propres au lieu | `src/son/bruitages.ts`, puis `bruits` dans la fiche |
 | Case du record | `caseRecord`, jamais renommée ensuite |
 
 Les rôles de zone : `course` (on court et on saute), `chute` (on tombe), `conduit` (sans gravité, on avance par poussées), `antre` (le combat, un seul écran), `arrivee` (les retrouvailles). La caméra et les règles ne regardent que le rôle. L'antre est toujours l'avant-dernière zone, l'arrivée la dernière.

@@ -247,7 +247,7 @@ Une ligne par choix que le document ne tranche pas.
 - Les décors d'un seul niveau à la fois sont en mémoire. En changer efface les précédents.
 - Un seul ancien test a été adapté : le 19 appelait les décors par leur numéro, il les appelle par leur nom. Il vérifie toujours la même chose.
 
-## Niveau 2, « La station » : étape 2, sans habillage
+## Niveau 2, « La station »
 
 **Le parcours**
 
@@ -264,12 +264,36 @@ Une ligne par choix que le document ne tranche pas.
 - Les bulles de la salle flottent à 132 et 252 px du bord, à 72 px du sol, donc entre les lingettes. 81 combats joués avec elles, dans les trois tailles : tous gagnés.
 - Elle entre par le fond de la salle, et ses messages passent sous le plancher. En haut de l'écran, ils cachaient sa tête et ses trois voyants.
 
-**L'affichage provisoire**
+**Les décors**
 
-- L'ouverture et les trois fins sont des écrans de texte de 3,5 s.
-- Les musiques et les bruits sont empruntés aux égouts. Le compteur montre déjà le petit cargo et sa flamme, et la lumière vire à l'orange.
-- « Vie suivante » mène tout droit à la station. La scène de la réincarnation est pour l'étape 3.
-- Rien ne tombe du ciel dans la station : la pluie reste dans les égouts.
+- Chaque zone a ses détails qui vivent : bulles de savon et papier dans la cabine, câbles lumineux dans le conduit, fioles et centrifugeuse dans le labo. Dans la serre, les plantes se penchent vers Kaka et lui lancent des cœurs. Pour elles, c'est un repas de fête.
+- Un hublot sur deux montre la Terre qui tourne, l'autre les étoiles et un panneau solaire. Deux Terres côte à côte, ça faisait une de trop.
+- Un sas sépare deux zones, là où les égouts ont un gros pilier. Rien ne tombe du ciel : la pluie reste dans les égouts.
+- Le seul mot qu'on lit dans le décor est « biodégradable », sur la première lingette. Il est à toi.
+
+**Le chrono**
+
+- Un bip par tour de gyrophare : l'œil et l'oreille suivent la même horloge. On part d'un bip toutes les 3 secondes, doux. Sous 30 secondes, deux bips par tour, et pour finir un bip tous les quarts de seconde.
+- Tout se tait et se calme dès qu'ODILE est vaincue, comme la pluie du niveau 1.
+
+**La réincarnation, l'ouverture et les fins**
+
+- La réincarnation dure 8 s, l'ouverture 11,6 s, chaque fin 10 s. « Passer » agit après 0,7 s, comme partout.
+- La réincarnation garde la ballade du niveau 1, la musique de la vie d'avant. Elle s'éteint quand le cœur éclate, et la valse commence avec l'ouverture. « Vie suivante » est le seul chemin vers cette scène : lancé depuis l'écran titre, le niveau 2 commence à son ouverture.
+- Les décors du niveau se peignent pendant le carton de titre, quand l'image ne bouge plus. Aucun à-coup ne se voit.
+- Étoile filante : la musique du moment joue jusqu'à l'ouverture du sas, puis tout est coupé d'un seul coup, bruits en cours compris. Le silence dure 4,8 s, jusqu'au village. En bas il y a de l'air, donc du son : la ballade revient, au ralenti, puis une note quand la fenêtre s'allume. Une seule fenêtre.
+- Dernière vie perdue : la même fin se joue avec un Kaka troué, les yeux fermés.
+- La lumière orange du sas bat lentement. Un clignotement rapide sur tout l'écran peut faire du mal à certains yeux.
+
+**L'écran titre**
+
+- Quand « 2. La station » est choisie, l'affiche change : la Terre remplace le soleil, une sangle remplace la chaîne, le couple flotte. La phrase du niveau remplace « L'amour, ça coule de source. ». Quand « 1. Les égouts » est choisi, rien ne bouge d'un pixel.
+
+**Le son**
+
+- La valse : chaque phrase glisse d'un demi-ton et se rattrape, et le troisième temps arrive toujours un rien en retard. C'est ça, l'ivresse. L'instrument est une scie musicale.
+- ODILE redit la même politesse trois fois, chaque fois un demi-ton plus haut. Puis elle insiste.
+- Les poussées tirent au hasard entre trois petits bruits. Ce hasard ne touche pas au niveau 1.
 
 **Le panneau de la page d'essai**
 

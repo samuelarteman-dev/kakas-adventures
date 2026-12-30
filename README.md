@@ -33,7 +33,7 @@ Ensuite, chaque changement envoyé sur cette branche met le jeu à jour tout seu
 - `src/niveau/` : une fiche par niveau et ses zones, un caractère par tuile. Pour en ajouter un : `NIVEAUX.md`.
 - `src/regles/` : les règles du jeu, sans aucun lien avec le navigateur.
 - `src/dessins/` : les personnages, les décors et l'alphabet, pixel par pixel. `details.ts` habille les zones des égouts.
-- `src/affichage/vie.ts` : ce qui bouge dans les fonds. `rendu-station.ts` : ce qui n'existe que dans la station, ODILE comprise.
-- `src/scenes/` : l'écran titre, l'ouverture et les fins.
+- `src/affichage/vie.ts` : ce qui bouge dans les fonds. `vie-station.ts` et `rendu-station.ts` : la même chose pour la station, ODILE comprise.
+- `src/scenes/` : l'écran titre, la réincarnation, les ouvertures et les fins. Leur minutage est dans `deroule.ts`.
 - `src/son/` : les musiques, note par note, et les bruitages.
 - `DECISIONS.md` : les choix faits en route.
