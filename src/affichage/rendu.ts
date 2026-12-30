@@ -13,7 +13,7 @@ import { TUILE, VUE_HAUTEUR, VUE_LARGEUR, type Reglages } from '../reglages';
 import { goutteDe, type Goutte } from '../regles/ennemis';
 import { categorieDe } from '../regles/kaka';
 import type { Point } from '../regles/monde';
-import { bullesEn, combatGagne, etatDuBoss, feuilleOuverte, secondesRestantes, type Partie } from '../regles/partie';
+import { bullesEn, combatGagne, feuilleOuverte, plusDeBoss, secondesRestantes, type Partie } from '../regles/partie';
 import { gouttesDeRaoul } from '../regles/raoul';
 import { ETIQUETTE_LINGETTE } from '../textes';
 import { AnimationKaka, clignement, collerCaca } from './animation';
@@ -49,7 +49,7 @@ export function dessinerJeu(ctx: Ctx, scene: Scene): void {
     p.x > camera.x - 70 && p.x < camera.x + VUE_LARGEUR + 70 && p.y > camera.y - 40 && p.y < camera.y + VUE_HAUTEUR + 60;
 
   const reste = partie.chrono / reglages.chrono.duree;
-  const alerte = chrono === 'cargo' && etatDuBoss(partie) !== 'vaincu';
+  const alerte = chrono === 'cargo' && !plusDeBoss(partie);
   const phase = battements(temps, reglages);
   decor.dessinerFonds(ctx, camera, horloge, chrono === 'pluie' ? reste : 0, { alerte: alerte ? 1 - reste : 0, phase: alerte ? phase : horloge, kaka: kaka.x - camera.x });
   if (arene) dessinerVieuxTuyau(ctx, arene.sommetGauche - camera.x, arene.sommet - camera.y);
@@ -261,9 +261,10 @@ function dessinerNuage(ctx: Ctx, x: number, y: number, horloge: number, force: n
 }
 
 /** Le message du moment, sous les compteurs. Le boss a droit à son nom en grand. */
-export function dessinerMessage(ctx: Ctx, texte: string, boss: Fiche['boss'], enBas: boolean): void {
+export function dessinerMessage(ctx: Ctx, texte: string, tous: Fiche['boss'], enBas: boolean): void {
   const milieu = VUE_LARGEUR / 2;
-  if (texte.startsWith(boss.nom)) {
+  const boss = tous.find(({ nom }) => texte.startsWith(nom));
+  if (boss) {
     const nom = image(`nom ${boss.nom}`, () => blocDeTexte(boss.nom, 300, '#FFCB7A', '#14040A'));
     const haut = enBas ? BAS : 22;
     fondSombre(ctx, milieu - nom.width - 6, haut, nom.width * 2 + 12, nom.height * 2 + 4);

@@ -2,7 +2,7 @@
 import { PAS, TUILE, type ParCoup, type Reglages } from '../reglages';
 import { tombeSur, type Boite } from './ennemis';
 import { rebondir, type Kaka } from './kaka';
-import { remplacerTuiles, TUILES, type Monde, type Point, type Zone } from './monde';
+import { ouvrirLaSortie, TUILES, type Monde, type Point, type Zone } from './monde';
 import { flottement } from './station';
 
 export type PhaseOdile =
@@ -186,7 +186,7 @@ export function avancerOdile(
     case 's’éteint':
       if (!fini) break;
       entrer(odile, 'eteinte');
-      remplacerTuiles(monde, TUILES.SORTIE, TUILES.VIDE);
+      ouvrirLaSortie(monde, salle.droite);
       evenements.push('sortieOuverte');
       break;
   }

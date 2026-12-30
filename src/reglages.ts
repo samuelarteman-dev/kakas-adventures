@@ -60,6 +60,8 @@ export interface Reglages {
   bulle: { rayon: number; course: number; periode: number; chute: number };
   souffle: { cote: number; haut: number; prise: number };
   odile: ReglagesOdile;
+  battement: { duree: number; mesure: number };
+  montee: { vitesse: number; delai: number; marge: number };
   score: { grain: number; seconde: number; point: number };
   tailleFinEntier: number;
 }
@@ -285,6 +287,16 @@ export const REGLAGES_ORIGINE: Reglages = {
     entree: 3.2, // temps d'arrivée, avec sa réplique, s
     extinction: 1.5, // temps entre le troisième coup et l'ouverture du sas, s
   },
+  // Le niveau 3, « Le festival ». Rien de tout ça n'existe dans les deux premiers.
+  battement: {
+    duree: 0.5, // l'horloge du jeu bat la mesure, son coupé ou pas, s
+    mesure: 4, // battements par mesure
+  },
+  montee: {
+    vitesse: 14, // le liquide monte derrière Kaka, px/s
+    delai: 4, // il attend ce temps après son arrivée, s
+    marge: 3, // il s'arrête ce nombre de tuiles sous la sortie
+  },
   score: {
     grain: 100, // points par grain de maïs
     seconde: 50, // points par seconde restante
@@ -304,6 +316,7 @@ export function copierReglages(source: Reglages = REGLAGES_ORIGINE): Reglages {
     },
     conduit: { ...source.conduit },
     odile: { ...source.odile },
+    montee: { ...source.montee },
   };
 }
 

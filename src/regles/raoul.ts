@@ -2,7 +2,7 @@
 import { PAS, TUILE, type Reglages } from '../reglages';
 import { boiteGoutte, goutteA, seTouchent, tombeSur, type Boite, type Goutte } from './ennemis';
 import { rebondir, type Kaka } from './kaka';
-import { poserTuile, remplacerTuiles, TUILES, type Monde, type Zone } from './monde';
+import { ouvrirLaSortie, poserTuile, TUILES, type Monde, type Zone } from './monde';
 
 export type Phase =
   | 'absent' // Kaka n'est pas encore entré
@@ -225,7 +225,7 @@ export function avancerRaoul(
         raoul.reste = r.vacille;
       } else if (fini) {
         entrer(raoul, 'vaincu');
-        remplacerTuiles(monde, TUILES.SORTIE, TUILES.VIDE);
+        ouvrirLaSortie(monde, arene.droite);
         evenements.push('sortieOuverte');
       }
       break;

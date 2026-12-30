@@ -54,6 +54,13 @@ export interface Habits {
   kakette: 'sur un nénuphar' | 'en apesanteur';
 }
 
+/** Son nom s'affiche en grand, et sa réplique dans une bulle. */
+export interface Boss {
+  nom: string;
+  replique: string;
+  musique: NomMorceau;
+}
+
 export interface Fiche {
   /** Le bouton du choix ajoute son rang devant : « 1. Les égouts ». */
   nom: string;
@@ -63,7 +70,8 @@ export interface Fiche {
   /** La physique, le chrono et tout ce qui se règle. */
   reglages: Reglages;
   habits: Habits;
-  boss: { nom: string; replique: string };
+  /** Un boss par antre, dans l'ordre. */
+  boss: readonly Boss[];
   /** Comment on voit le temps passer. */
   chrono: 'pluie' | 'cargo';
   /** Jouée avant l'ouverture, quand on arrive d'une vie précédente. */
@@ -72,7 +80,7 @@ export interface Fiche {
   fins: Readonly<Partial<Record<TypeFin, SceneDeFin>>>;
   /** Les messages à l'écran, événement par événement. */
   messages: Readonly<Partial<Record<Evenement, string>>>;
-  musiques: Readonly<Record<'ouverture' | 'parcours' | 'boss' | 'victoire', NomMorceau>>;
+  musiques: Readonly<Record<'ouverture' | 'parcours' | 'victoire', NomMorceau>>;
   /** Les événements qui sonnent autrement ici. */
   bruits?: BruitsDe;
   /** La case du record dans la mémoire du navigateur. On ne la renomme jamais. */

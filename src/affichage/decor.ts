@@ -61,7 +61,7 @@ export class Decor {
       ctx.beginPath();
       ctx.rect(zone.col * TUILE - camera.x, zone.lig * TUILE - camera.y, zone.colonnes * TUILE, zone.lignes * TUILE);
       ctx.clip();
-      const descend = zone.role === 'chute';
+      const descend = zone.role === 'chute' || zone.role === 'montee';
       this.fond(zone.decor).forEach((plan, i) => {
         const vitesse = VITESSES[i]!;
         const x = -modulo(caler((camera.x - zone.col * TUILE) * vitesse), FOND_L);

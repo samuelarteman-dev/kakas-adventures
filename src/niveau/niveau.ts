@@ -17,5 +17,5 @@ export const NIVEAU = assembler(
     { numero: 5, nom: 'Raoul', role: 'antre', decor: 'antre', texte: raoul, col: 552, lig: 60 },
     { numero: 6, nom: 'Rivière', role: 'arrivee', decor: 'riviere', texte: riviere, col: 576, lig: 60 },
   ],
-  { boss: 'raoul', rate: { chrono: 'epuration', vies: 'gameover' } },
+  { boss: ['raoul'], rate: { chrono: 'epuration', vies: 'gameover' } },
 );

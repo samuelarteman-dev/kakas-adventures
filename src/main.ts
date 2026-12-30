@@ -22,9 +22,10 @@ import { NIVEAUX } from './niveau/niveaux';
 import { creerPanneau, type Panneau } from './panneau/panneau';
 import { CURSEURS, CURSEURS_STATION } from './panneau/valeurs';
 import { copierReglages, PAS, type Categorie } from './reglages';
+import { nouvelleGraine } from './regles/hasard';
 import { Horloge } from './regles/horloge';
 import { categorieDe, imposerTaille, tailleAffichee } from './regles/kaka';
-import { avancerPartie, changerVies, commencerZone, copierPartie, creerPartie, etatDuBoss, type Fin, type Partie } from './regles/partie';
+import { avancerPartie, changerVies, commencerZone, copierPartie, creerPartie, etatDuBoss, plusDeBoss, type Fin, type Partie } from './regles/partie';
 import type { Repere } from './scenes/deroule';
 import { rideau } from './scenes/outils';
 import { dessinerTitre } from './scenes/titre';
@@ -76,7 +77,10 @@ let record = records[rang]!;
 let messages = new Messages(fiche.messages);
 /** Les décors d'un seul niveau à la fois : ceux des autres ne prennent ni temps ni mémoire. */
 let decor = new Decor(fiche.monde);
-let partie = creerPartie(fiche.monde, reglages);
+/** Une partie neuve. Dans un niveau qui tire au sort, chacune a sa graine. Ailleurs, on ne dérange pas le hasard. */
+const neuve = (): Partie => creerPartie(fiche.monde, reglages, undefined, graine());
+const graine = (): number | undefined => (fiche.monde.regles.hasard ? nouvelleGraine(Math.random()) : undefined);
+let partie = neuve();
 /** La partie au pas de calcul précédent, pour un mouvement fluide à l'écran. */
 let precedente = partie;
 const horloge = new Horloge();
@@ -159,7 +163,7 @@ function choisirNiveau(nouveau: number): void {
   messages = new Messages(fiche.messages);
   effets.habits = fiche.habits;
   decor = new Decor(fiche.monde);
-  partie = creerPartie(fiche.monde, reglages);
+  partie = neuve();
   couper();
   panneau?.montrerNiveau(rang);
 }
@@ -213,7 +217,7 @@ function commencer(nouvelle: Partie): void {
 
 /** Une nouvelle partie passe toujours par l'affiche, avec sa musique. */
 function revenirAuTitre(): void {
-  partie = creerPartie(fiche.monde, reglages);
+  partie = neuve();
   messages.vider();
   effets.vider();
   changerEtape('titre');
@@ -244,7 +248,7 @@ function vieSuivante(): void {
 function passer(): void {
   if (!pretAObeir()) return;
   if (etape === 'reincarnation') ouvrir();
-  else if (etape === 'ouverture') commencer(creerPartie(fiche.monde, reglages));
+  else if (etape === 'ouverture') commencer(neuve());
   else if (etape === 'fin') montrerScore();
 }
 
@@ -366,7 +370,7 @@ if (ESSAI) {
     choisirNiveau(nouveau) {
       choisirNiveau(nouveau);
       son.demarrer();
-      commencer(creerPartie(fiche.monde, reglages));
+      commencer(neuve());
     },
     imposerTaille(categorie) {
       if (!enJeu()) return;
@@ -380,11 +384,11 @@ if (ESSAI) {
       // Kaka garde sa taille du moment, et le chrono repart de 4 minutes.
       const taille = enJeu() ? partie.kaka.taille : partie.passage.taille;
       son.demarrer();
-      commencer(commencerZone(fiche.monde, reglages, numero, taille));
+      commencer(commencerZone(fiche.monde, reglages, numero, taille, graine()));
     },
     recommencer() {
       son.demarrer();
-      commencer(creerPartie(fiche.monde, reglages));
+      commencer(neuve());
     },
   });
 }
@@ -401,7 +405,7 @@ function avancerJeu(): void {
     else if (bruit) son.bruit(bruit[Math.floor(Math.random() * bruit.length)]!);
   }
   // Le chrono de la station s'entend : ses bips se rapprochent, et montent un peu.
-  if (fiche.chrono === 'cargo' && etatDuBoss(partie) !== 'vaincu' && unBipEntre(precedente.chrono, partie.chrono, reglages)) {
+  if (fiche.chrono === 'cargo' && !plusDeBoss(partie) && unBipEntre(precedente.chrono, partie.chrono, reglages)) {
     son.bruit('bip', 1 - 0.6 * (partie.chrono / reglages.chrono.duree));
   }
   for (const bruit of effets.reagir(evenements, precedente, partie, reglages)) son.bruit(bruit);
@@ -431,7 +435,7 @@ function musiqueVoulue(): NomMorceau | 'la même' | undefined {
   if (etape !== 'jeu') return sceneDeFin().musique(etape === 'score' ? Infinity : age);
   switch (etatDuBoss(partie)) {
     case 'absent': return fiche.musiques.parcours;
-    case 'combat': return fiche.musiques.boss;
+    case 'combat': return fiche.boss[partie.rang]!.musique;
     case 'à terre': return undefined;
     case 'vaincu': return fiche.musiques.victoire;
   }
@@ -440,7 +444,7 @@ function musiqueVoulue(): NomMorceau | 'la même' | undefined {
 /** Force de la pluie, de 0 à 1 : dans les égouts, l'orage est le chrono. */
 function pluieVoulue(): number {
   if (etape === 'fin') return sceneDeFin().pluie?.(age) ?? 0;
-  if (etape !== 'jeu' || fiche.chrono !== 'pluie' || etatDuBoss(partie) === 'vaincu') return 0;
+  if (etape !== 'jeu' || fiche.chrono !== 'pluie' || plusDeBoss(partie)) return 0;
   return partie.chrono / reglages.chrono.duree;
 }
 
@@ -487,7 +491,7 @@ function image(instant: number): void {
     if (age >= duree) ouvrir();
   } else if (etape === 'ouverture') {
     jouerReperes(fiche.ouverture.reperes, avant);
-    if (age >= fiche.ouverture.duree) commencer(creerPartie(fiche.monde, reglages));
+    if (age >= fiche.ouverture.duree) commencer(neuve());
   } else if (etape === 'fin') {
     const { silence = Infinity } = sceneDeFin();
     if (avant < silence && age >= silence) son.couper();

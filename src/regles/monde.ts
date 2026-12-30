@@ -66,9 +66,9 @@ export interface Point {
 /**
  * Ce qu'on fait dans une zone. Les règles et la caméra ne connaissent que le rôle, jamais le numéro.
  * course : on court et on saute. chute : on tombe, feuille ouverte ou non. conduit : sans gravité, on se pousse.
- * antre : le combat. arrivee : les retrouvailles.
+ * montee : on grimpe, et un liquide monte derrière. antre : le combat. arrivee : les retrouvailles.
  */
-export type Role = 'course' | 'chute' | 'conduit' | 'antre' | 'arrivee';
+export type Role = 'course' | 'chute' | 'conduit' | 'montee' | 'antre' | 'arrivee';
 
 /** Le nom du décor d'une zone : ses couleurs et ses fonds sont peints dans « dessins ». */
 export type NomDecor = 'siphon' | 'colonne' | 'grandEgout' | 'vieuxReseau' | 'antre' | 'riviere' | 'cabine' | 'conduit' | 'labo' | 'serre' | 'salleOdile' | 'cargo';
@@ -93,9 +93,14 @@ export interface Zone extends Habillage {
 
 export type TypeFin = 'entier' | 'grain' | 'epuration' | 'gameover' | 'etoile';
 
-/** Ce qu'un niveau change aux règles : qui garde l'antre, et comment finit une partie ratée. */
+export type NomBoss = 'raoul' | 'odile';
+
+/** Ce qu'un niveau change aux règles : qui garde chaque antre, et comment finit une partie ratée. */
 export interface ReglesDuNiveau {
-  boss: 'raoul' | 'odile';
+  /** Un boss par antre, dans l'ordre où Kaka les rencontre. */
+  boss: readonly NomBoss[];
+  /** Une part de hasard : chaque nouvelle partie tire sa graine. */
+  hasard?: true;
   /** Le chrono arrive à zéro, ou la dernière vie est perdue. */
   rate: { chrono: TypeFin; vies: TypeFin };
 }
@@ -206,7 +211,7 @@ export function assembler(morceaux: readonly MorceauDeNiveau[], regles: ReglesDu
 
 /** Un monde fait d'un seul fichier : décors d'essai et de test. */
 export function lireNiveau(texte: string): Monde {
-  return assembler([{ numero: 0, nom: 'Essai', role: 'course', decor: 'siphon', texte, col: 0, lig: 0 }], { boss: 'raoul', rate: { chrono: 'epuration', vies: 'gameover' } });
+  return assembler([{ numero: 0, nom: 'Essai', role: 'course', decor: 'siphon', texte, col: 0, lig: 0 }], { boss: ['raoul'], rate: { chrono: 'epuration', vies: 'gameover' } });
 }
 
 /** Hors du décor : murs à gauche, à droite et en bas, ciel ouvert en haut. */
@@ -224,11 +229,22 @@ export function poserTuile(monde: Monde, col: number, lig: number, tuile: Tuile)
   monde.tuiles = tuiles;
 }
 
-/** Remplace partout une tuile par une autre : portes, sortie. */
-export function remplacerTuiles(monde: Monde, avant: Tuile, apres: Tuile): void {
+/** Remplace une tuile par une autre, partout, ou seulement dans deux colonnes voisines : `col` et celle de gauche. */
+export function remplacerTuiles(monde: Monde, avant: Tuile, apres: Tuile, col?: number): void {
+  const ici = (c: number): boolean => col === undefined || c === col || c === col - 1;
   monde.tuiles = monde.tuiles.map((rangee) =>
-    rangee.includes(avant) ? rangee.map((t) => (t === avant ? apres : t)) : rangee,
+    rangee.includes(avant) ? rangee.map((t, c) => (t === avant && ici(c) ? apres : t)) : rangee,
   );
+}
+
+/** La porte d'entrée d'une zone se ferme derrière Kaka. Celles des autres zones ne bougent pas. */
+export function fermerLaPorte(monde: Monde, zone: Zone): void {
+  remplacerTuiles(monde, TUILES.PORTE_OUVERTE, TUILES.MUR, zone.col);
+}
+
+/** La sortie d'un antre s'ouvre. `droite` : le bord droit de l'antre, en px. */
+export function ouvrirLaSortie(monde: Monde, droite: number): void {
+  remplacerTuiles(monde, TUILES.SORTIE, TUILES.VIDE, droite / TUILE);
 }
 
 /** Cette tuile arrête-t-elle Kaka de tous les côtés, compte tenu de sa taille ? */

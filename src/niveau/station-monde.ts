@@ -19,5 +19,5 @@ export const STATION_MONDE = assembler(
     zone(5, 'ODILE', 'antre', 'salleOdile', 544, odile),
     zone(6, 'Le cargo', 'arrivee', 'cargo', 568, cargo),
   ],
-  { boss: 'odile', rate: { chrono: 'etoile', vies: 'etoile' } },
+  { boss: ['odile'], rate: { chrono: 'etoile', vies: 'etoile' } },
 );

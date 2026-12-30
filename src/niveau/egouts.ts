@@ -22,7 +22,7 @@ export const EGOUTS: Fiche = {
   monde: NIVEAU,
   reglages: REGLAGES_ORIGINE,
   habits: { rat: 'rat', goutte: 'javel', lingette: 'dans l’eau', passage: 'bouée', kakette: 'sur un nénuphar' },
-  boss: { nom: TEXTES.raoulArrive, replique: TEXTES.raoulReplique },
+  boss: [{ nom: TEXTES.raoulArrive, replique: TEXTES.raoulReplique, musique: 'raoul' }],
   chrono: 'pluie',
   ouverture: { duree: OUVERTURE.duree, reperes: REPERES_OUVERTURE, dessiner: dessinerOuverture },
   fins: {
@@ -33,6 +33,6 @@ export const EGOUTS: Fiche = {
     gameover: fin('gameover', 'adieu'),
   },
   messages: MESSAGES_EGOUTS,
-  musiques: { ouverture: 'ballade', parcours: 'egouts', boss: 'raoul', victoire: 'ballade' },
+  musiques: { ouverture: 'ballade', parcours: 'egouts', victoire: 'ballade' },
   caseRecord: 'kaka-record',
 };
