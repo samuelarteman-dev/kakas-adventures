@@ -142,6 +142,20 @@ button {
   min-height: 0;
   padding: calc(var(--px) * 3) calc(var(--px) * 6);
 }
+/* Le rebord est bas de plafond : au doigt, la zone sensible déborde du dessin pour garder ses 64 px. */
+@media (pointer: coarse) {
+  #choix-niveau .bouton {
+    position: relative;
+  }
+  #choix-niveau .bouton::after {
+    content: '';
+    position: absolute;
+    right: calc(var(--px) * -2.5);
+    bottom: calc(var(--px) * -5);
+    left: calc(var(--px) * -2.5);
+    height: 64px;
+  }
+}
 #choix-niveau [aria-pressed='true'] {
   border-color: #3b1f0e;
   background: #ffd84a;

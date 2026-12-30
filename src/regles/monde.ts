@@ -19,10 +19,13 @@ export const TUILES = {
   FLAQUE_GAUCHE: '(',
   SORTIE: 'S',
   PORTE_OUVERTE: 'F',
+  SOUFFLE_HAUT: '^',
+  SOUFFLE_DROITE: '}',
+  SOUFFLE_GAUCHE: '{',
 } as const;
 export type Tuile = (typeof TUILES)[keyof typeof TUILES];
 
-/** Ce qui est posé dans le décor. La case garde l'eau de sa voisine de gauche, s'il y en a. */
+/** Ce qui est posé dans le décor. La case garde l'eau ou le souffle de sa voisine de gauche, s'il y en a. */
 export const OBJETS = {
   D: 'depart',
   P: 'passage',
@@ -40,6 +43,10 @@ export const OBJETS = {
   e: 'aideEau',
   p: 'aideFeuille',
   r: 'aideRat',
+  q: 'aidePoussee',
+  b: 'bulle',
+  i: 'jetDroite',
+  j: 'jetGauche',
 } as const;
 export type TypeObjet = (typeof OBJETS)[keyof typeof OBJETS];
 
@@ -58,12 +65,13 @@ export interface Point {
 
 /**
  * Ce qu'on fait dans une zone. Les règles et la caméra ne connaissent que le rôle, jamais le numéro.
- * course : on court et on saute. chute : on tombe, feuille ouverte ou non. antre : le combat. arrivee : les retrouvailles.
+ * course : on court et on saute. chute : on tombe, feuille ouverte ou non. conduit : sans gravité, on se pousse.
+ * antre : le combat. arrivee : les retrouvailles.
  */
-export type Role = 'course' | 'chute' | 'antre' | 'arrivee';
+export type Role = 'course' | 'chute' | 'conduit' | 'antre' | 'arrivee';
 
 /** Le nom du décor d'une zone : ses couleurs et ses fonds sont peints dans « dessins ». */
-export type NomDecor = 'siphon' | 'colonne' | 'grandEgout' | 'vieuxReseau' | 'antre' | 'riviere';
+export type NomDecor = 'siphon' | 'colonne' | 'grandEgout' | 'vieuxReseau' | 'antre' | 'riviere' | 'cabine' | 'conduit' | 'labo' | 'serre' | 'salleOdile' | 'cargo';
 
 export interface Habillage {
   /** Pour s'y retrouver : le joueur ne le voit que dans le panneau de la page d'essai. */
@@ -83,11 +91,11 @@ export interface Zone extends Habillage {
   lignes: number;
 }
 
-export type TypeFin = 'entier' | 'grain' | 'epuration' | 'gameover';
+export type TypeFin = 'entier' | 'grain' | 'epuration' | 'gameover' | 'etoile';
 
 /** Ce qu'un niveau change aux règles : qui garde l'antre, et comment finit une partie ratée. */
 export interface ReglesDuNiveau {
-  boss: 'raoul';
+  boss: 'raoul' | 'odile';
   /** Le chrono arrive à zéro, ou la dernière vie est perdue. */
   rate: { chrono: TypeFin; vies: TypeFin };
 }
@@ -106,7 +114,7 @@ export interface Monde {
 }
 
 const CONNUES = new Set<string>(Object.values(TUILES));
-const EAUX = new Set<Tuile>(['~', 'E', '>', '<', ')', '(']);
+const FLUIDES = new Set<Tuile>(['~', 'E', '>', '<', ')', '(', '^', '}', '{']);
 
 /** Milieu du bas d'une tuile, en px : là où se posent des pieds. */
 export function piedsEn(col: number, lig: number): Point {
@@ -137,7 +145,9 @@ function lireGrille(texte: string): {
       if (caractere in OBJETS) {
         objets.push({ type: OBJETS[caractere as keyof typeof OBJETS], col, lig });
         const voisine = lues[col - 1];
-        lues.push(voisine && EAUX.has(voisine) ? voisine : TUILES.VIDE);
+        // Une buse collée au mur de gauche prend le souffle de sa voisine de droite.
+        const suivante = caractere === 'i' ? (rangee[col + 1] as Tuile) : voisine;
+        lues.push(suivante && FLUIDES.has(suivante) ? suivante : TUILES.VIDE);
       } else if (CONNUES.has(caractere)) {
         lues.push(caractere as Tuile);
       } else {

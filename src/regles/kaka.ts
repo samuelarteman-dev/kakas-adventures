@@ -41,9 +41,15 @@ export interface Milieu {
   courant: number;
   /** Part de la vitesse normale : 1, ou moins si Kaka est freiné. */
   allure: number;
+  /** Plus de gravité : chaque appui sur le saut éjecte un petit morceau de Kaka et le pousse vers le haut. */
+  conduit?: boolean;
+  /** Il baigne dans une bulle d'eau : il peut y ressauter. */
+  bulle?: boolean;
+  /** Un souffle le porte vers le haut. */
+  porte?: boolean;
 }
 
-export type EvenementKaka = 'saut' | 'atterrissage' | 'bouchon';
+export type EvenementKaka = 'saut' | 'atterrissage' | 'bouchon' | 'poussee';
 
 /** Marge contre les erreurs d'arrondi de l'ordinateur. */
 const EPS = 1e-6;
@@ -109,7 +115,10 @@ export function avancerKaka(
   } else {
     const sens = Number(commandes.droite) - Number(commandes.gauche);
     // Changer de sens, c'est freiner fort puis repartir : Kaka répond tout de suite.
-    const duree = sens === 0 ? reglages.tempsArret : sens * kaka.vx < 0 ? reglages.tempsDemiTour : reglages.tempsElan;
+    const { conduit } = reglages;
+    const duree = milieu.conduit
+      ? sens === 0 ? conduit.tempsArret : conduit.tempsElan
+      : sens === 0 ? reglages.tempsArret : sens * kaka.vx < 0 ? reglages.tempsDemiTour : reglages.tempsElan;
     kaka.vx = vers(kaka.vx, sens * c.vitesse * milieu.allure, (c.vitesse / duree) * PAS);
   }
 
@@ -118,8 +127,18 @@ export function avancerKaka(
   const relachement = !commandes.saut && kaka.sautTenu;
   kaka.sautTenu = commandes.saut;
   if (appui) kaka.sautEnMemoire = reglages.memoireSaut;
+  if (milieu.bulle) kaka.tempsEnLair = 0;
   const appuiValable = appui || kaka.sautEnMemoire > EPS;
-  if (appuiValable && kaka.tempsEnLair <= reglages.delaiBord + EPS) {
+  if (milieu.conduit) {
+    kaka.sautEnMemoire = 0;
+    kaka.monteeCoupable = false;
+    if (appui) {
+      kaka.vy = Math.min(kaka.vy, -reglages.conduit.poussee);
+      // Une poussée ne tue jamais : au dernier point de taille, elle est gratuite.
+      if (kaka.taille > 1) kaka.taille = Math.max(1, kaka.taille - reglages.conduit.cout);
+      evenements.push('poussee');
+    }
+  } else if (appuiValable && kaka.tempsEnLair <= reglages.delaiBord + EPS) {
     kaka.vy = -c.vitesseSaut;
     kaka.auSol = false;
     kaka.tempsEnLair = Infinity;
@@ -141,11 +160,12 @@ export function avancerKaka(
   }
 
   // Gravité, puis déplacement : dans cet ordre, comme dans la simulation du document.
-  const gravite = kaka.vy < 0 ? reglages.graviteMontee : reglages.graviteDescente;
-  const chute = kaka.vy + gravite * PAS;
+  const gravite = milieu.conduit ? reglages.conduit.gravite : kaka.vy < 0 ? reglages.graviteMontee : reglages.graviteDescente;
+  const porte = milieu.porte && kaka.vy > -reglages.souffle.haut;
+  const chute = porte ? Math.max(kaka.vy - reglages.souffle.prise * PAS, -reglages.souffle.haut) : kaka.vy + gravite * PAS;
   // Trop vite pour l'endroit (feuille qui s'ouvre) : Kaka freine au lieu de s'arrêter net.
   kaka.vy =
-    kaka.vy > milieu.chuteMax
+    kaka.vy > milieu.chuteMax && !porte
       ? Math.max(kaka.vy - reglages.colonne.freinage * PAS, milieu.chuteMax)
       : Math.min(chute, milieu.chuteMax);
   if (kaka.vy >= 0) kaka.monteeCoupable = false;

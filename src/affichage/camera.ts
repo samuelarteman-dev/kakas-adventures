@@ -31,17 +31,20 @@ export function cadrer(partie: Partie, devant = 0): Cadrage {
     x: borner(kaka.x + devant - VUE_LARGEUR / 2, gauche * TUILE, (fin.col + fin.colonnes) * TUILE - VUE_LARGEUR),
     y: bas(fin),
   });
+  /** On les parcourt de gauche à droite, sur la hauteur d'un écran. */
+  const enLong = (z?: Zone): boolean => z?.role === 'course' || z?.role === 'conduit';
   /** Les zones de course qui se suivent partagent un cadre. Au pied d'une chute, il commence sous la chute. */
   const course = (n: number): Cadrage => {
     let [debut, fin] = [n, n];
-    while (zones[debut - 1]?.role === 'course') debut--;
-    while (zones[fin + 1]?.role === 'course') fin++;
+    while (enLong(zones[debut - 1])) debut--;
+    while (enLong(zones[fin + 1])) fin++;
     const avant = zones[debut - 1];
     return suivre(zones[debut]!, zones[fin]!, avant?.role === 'chute' ? avant.col : undefined);
   };
 
   switch (zone.role) {
     case 'course':
+    case 'conduit':
       return course(ici);
     case 'chute': {
       const y = kaka.y - KAKA_EN_CHUTE;

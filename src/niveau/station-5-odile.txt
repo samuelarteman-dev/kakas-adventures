@@ -1,0 +1,30 @@
+// ZONE 5, LA SALLE D'ODILE : 24 tuiles de long.
+// Une tuile = 16 × 16 px, un caractère par tuile. Les lignes // sont ignorées.
+//
+//   .  vide                      #  mur ou sol              =  plateforme (on la traverse par en dessous)
+//   T  paroi du tuyau            G  grille (Petit)          B  bouchon de papier (Gros le casse)
+//   ^  souffle vers le haut      }  souffle vers la droite  {  souffle vers la gauche
+//   b  bulle d'eau, posée sur son point milieu              L  lingette qui flotte dans l'air
+//   F  porte qui se ferme        S  sas de sortie
+//   D  départ   P  point de passage   g  grain de maïs   K  Kakette   A  arrivée
+//   t  trognon de pomme   v  graine de vie
+//   R  aspirobot   x  limite où les aspirobots font demi-tour
+//   J  jet de désinfectant qui tombe   i j  jets de côté, vers la droite et vers la gauche
+//   a s e p q r  aides à l'écran : départ, saut, bulle d'eau, conduit, poussée, aspirobot
+//   Un objet posé dans un souffle garde le souffle de la case à sa gauche.
+//
+// 384 px de large, 128 px sous plafond, sol plat. Les lingettes, les bulles et ODILE viennent des règles.
+########################
+########################
+........................
+........................
+........................
+........................
+........................
+........................
+........................
+.P......................
+########################
+########################
+########################
+########################

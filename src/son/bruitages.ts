@@ -157,4 +157,14 @@ export const BRUIT_DE: Partial<Record<Evenement, NomBruit>> = {
   raoulPercute: 'percute',
   dent: 'dent',
   sortieOuverte: 'grille',
+  // La station emprunte ces bruits aux égouts, en attendant les siens (étape 3).
+  poussee: 'pop',
+  bulle: 'eau',
+  odileArrive: 'porte',
+  odileVise: 'alerte',
+  odileAspire: 'gratte',
+  odileEtouffe: 'lingette',
+  odileTombe: 'percute',
+  odileRecrache: 'lingettePartie',
+  bouton: 'dent',
 };

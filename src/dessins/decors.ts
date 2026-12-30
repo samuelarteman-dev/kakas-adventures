@@ -80,6 +80,67 @@ export const THEMES: Record<NomDecor, Theme> = {
     pluie: '#FFE0C0',
     metal: ['#3C1D3E', '#985468', '#FFD27A'],
   },
+  // La station : une couleur dominante par zone.
+  cabine: {
+    graine: 7,
+    mur: ['#B9B3A2', '#CFC9B8', '#E6E1D2', '#F3EFE3', '#FFFFFF'],
+    dessus: ['#FFFFFF', '#9CCBE6'],
+    contour: '#4E6E86',
+    brique: [32, 16, 16],
+    eau: { fond: '#3E9BDC', clair: '#7CC6F2', surface: '#E8FAFF' },
+    pluie: '#9CCBE6',
+    metal: ['#5B7C94', '#9CCBE6', '#E6F5FC'],
+  },
+  conduit: {
+    graine: 8,
+    mur: ['#0C1230', '#141C44', '#1E2A5A', '#32427C', '#5668A8'],
+    dessus: ['#8FA6E0', '#3C4E8C'],
+    contour: '#060A1C',
+    brique: [32, 16, 16],
+    eau: { fond: '#3E9BDC', clair: '#7CC6F2', surface: '#E8FAFF' },
+    pluie: '#5668A8',
+    metal: ['#141C44', '#5668A8', '#B4C4F0'],
+  },
+  labo: {
+    graine: 9,
+    mur: ['#76988A', '#8FB1A3', '#A9C9BC', '#C6DED4', '#F0F7F3'],
+    dessus: ['#FFFFFF', '#5FC8A0'],
+    contour: '#35554A',
+    brique: [32, 16, 16],
+    eau: { fond: '#3E9BDC', clair: '#7CC6F2', surface: '#E8FAFF' },
+    pluie: '#5FC8A0',
+    metal: ['#4E7264', '#8FB8A8', '#E4F4EC'],
+  },
+  serre: {
+    graine: 10,
+    mur: ['#3F6B34', '#558544', '#7FB069', '#9CCB84', '#C8E8AC'],
+    dessus: ['#E4F7C4', '#4E9A3A'],
+    contour: '#1E3A18',
+    brique: [32, 16, 16],
+    eau: { fond: '#3E9BDC', clair: '#7CC6F2', surface: '#E8FAFF' },
+    pluie: '#F2A0C8',
+    metal: ['#3E5A34', '#8FB07A', '#E0F0D0'],
+  },
+  salleOdile: {
+    graine: 11,
+    mur: ['#5A8CA8', '#74A8C4', '#8FC4DE', '#B4DCEE', '#E8F8FF'],
+    dessus: ['#FFFFFF', '#5A9CC0'],
+    contour: '#274C60',
+    brique: [32, 16, 16],
+    eau: { fond: '#3E9BDC', clair: '#7CC6F2', surface: '#E8FAFF' },
+    pluie: '#D8323A',
+    metal: ['#3A5A6C', '#8FB4C8', '#E8F8FF'],
+  },
+  cargo: {
+    graine: 12,
+    mur: ['#0E0C08', '#1A1610', '#2A2620', '#40382A', '#665636'],
+    dessus: ['#FFD84A', '#A87C1E'],
+    contour: '#050402',
+    brique: [32, 16, 16],
+    eau: { fond: '#3E9BDC', clair: '#7CC6F2', surface: '#E8FAFF' },
+    pluie: '#FFD84A',
+    metal: ['#2A2620', '#A87C1E', '#FFE9A0'],
+  },
 };
 
 const solide = (monde: Monde, col: number, lig: number): boolean => {
@@ -249,6 +310,28 @@ function tuyauCouche(c: Calque, y: number, h: number, [sombre, moyen, clair]: re
   }
 }
 
+/** Station, étape 2 : un dégradé, puis des panneaux, des hublots ou des lampes, sans détail. */
+const PLANS_SIMPLES = {
+  cabine: { ciel: ['#F7F3E8', '#E9E4D4'], panneau: '#CDE6F4', lueur: '#A9D3EC', forme: 'hublot' },
+  conduit: { ciel: ['#0B1130', '#182252'], panneau: '#24336C', lueur: '#3E7FC4', forme: 'hublot' },
+  labo: { ciel: ['#E6EEEA', '#CBDAD4'], panneau: '#B2DCCB', lueur: '#8FD0B6', forme: 'panneau' },
+  serre: { ciel: ['#DCF0C4', '#BCE09E'], panneau: '#9CCF7C', lueur: '#F2A0C8', forme: 'lampe' },
+  salleOdile: { ciel: ['#DCF0F9', '#B4DAEC'], panneau: '#9CCBE2', lueur: '#D8323A', forme: 'lampe' },
+  cargo: { ciel: ['#120F0A', '#241D10'], panneau: '#3A2F18', lueur: '#A87C1E', forme: 'panneau' },
+} as const;
+
+function fondsSimples(decor: keyof typeof PLANS_SIMPLES, loin: Calque, milieu: Calque, pres: Calque): void {
+  const { ciel, panneau, lueur, forme } = PLANS_SIMPLES[decor];
+  degrade(loin, ciel);
+  for (let x = 24; x < FOND_L; x += 128) {
+    if (forme === 'hublot') milieu.ovale(x + 40, 84, 30, 30, panneau).ovale(x + 40, 84, 24, 24, lueur);
+    else milieu.rect(x, 40, 80, 88, panneau).rect(x + 6, 46, 68, 76, ciel[1]);
+    if (forme === 'lampe') milieu.rect(x + 16, 28, 48, 6, lueur);
+    if (forme === 'panneau') milieu.rect(x + 6, 46, 68, 6, lueur);
+  }
+  for (let x = 0; x < FOND_L; x += 256) pres.rect(x + 8, 0, 6, FOND_H, panneau);
+}
+
 type Fonds = readonly [Calque, Calque, Calque];
 const neuf = (): Calque => new Calque(FOND_L, FOND_H);
 
@@ -256,6 +339,14 @@ const neuf = (): Calque => new Calque(FOND_L, FOND_H);
 export function peindreFonds(decor: NomDecor, soleil = true): Fonds {
   const [loin, milieu, pres] = [neuf(), neuf(), neuf()];
   switch (decor) {
+    case 'cabine':
+    case 'conduit':
+    case 'labo':
+    case 'serre':
+    case 'salleOdile':
+    case 'cargo':
+      fondsSimples(decor, loin, milieu, pres);
+      break;
     case 'colonne': {
       degrade(loin, ['#2B3850', '#31405B', '#374865', '#31405B', '#2B3850']);
       brique(loin, '#26324A', 24, 12, 0.7, 2);

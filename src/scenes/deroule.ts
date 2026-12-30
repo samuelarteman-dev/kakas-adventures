@@ -36,7 +36,8 @@ export const EPURATION = { arret: 1.3, vanne: 1.9, station: 3.3, champ: 6.3, cli
 
 export const GAMEOVER = { couchant: 0.6, nuit: 3.4, coeur: 4, duree: 6 } as const;
 
-export const FINS: Record<TypeFin, { duree: number; reperes: readonly Repere[] }> = {
+/** Les fins du niveau 1. */
+export const FINS: Record<Exclude<TypeFin, 'etoile'>, { duree: number; reperes: readonly Repere[] }> = {
   entier: {
     duree: ENTIER.duree,
     reperes: [

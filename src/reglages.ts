@@ -54,12 +54,47 @@ export interface Reglages {
   lingette: { largeur: number; hauteur: number; ralenti: number; duree: number; appuis: number };
   goutte: { periode: number; annonce: number; vitesse: number; largeur: number; hauteur: number };
   raoul: ReglagesRaoul;
+  /** Un point de passage compte encore quand Kaka le survole à cette hauteur, en px. */
+  hauteurPassage: number;
+  conduit: { poussee: number; cout: number; gravite: number; chuteMax: number; tempsElan: number; tempsArret: number };
+  bulle: { rayon: number; course: number; periode: number; chute: number };
+  souffle: { cote: number; haut: number; prise: number };
+  odile: ReglagesOdile;
   score: { grain: number; seconde: number; point: number };
   tailleFinEntier: number;
 }
 
-/** Une valeur par dent encore à prendre : 1re, 2e, 3e. */
-type ParDent = readonly [number, number, number];
+/** Une valeur par coup encore à porter au boss : 1er, 2e, 3e. */
+export type ParCoup = readonly [number, number, number];
+
+export interface ReglagesOdile {
+  largeur: number;
+  hauteurBouton: number;
+  largeurBouton: number;
+  vitesse: ParCoup;
+  visee: ParCoup;
+  sonnee: ParCoup;
+  bulles: ParCoup;
+  placesBulles: readonly number[];
+  hauteurBulles: number;
+  lingettes: readonly number[];
+  dessus: number;
+  tolerance: number;
+  chercheMax: number;
+  cone: number;
+  prise: number;
+  aspire: number;
+  perte: number;
+  recrache: number;
+  recracheCote: number;
+  recracheDuree: number;
+  tombe: number;
+  remonte: number;
+  rate: number;
+  rebond: number;
+  entree: number;
+  extinction: number;
+}
 
 export interface ReglagesRaoul {
   largeur: number;
@@ -67,11 +102,11 @@ export interface ReglagesRaoul {
   hauteurCharge: number;
   teteHauteur: number;
   teteLargeur: number;
-  avertissement: ParDent;
-  vitesse: ParDent;
-  charges: ParDent;
-  sonne: ParDent;
-  gouttes: ParDent;
+  avertissement: ParCoup;
+  vitesse: ParCoup;
+  charges: ParCoup;
+  sonne: ParCoup;
+  gouttes: ParCoup;
   entree: number;
   percute: number;
   releve: number;
@@ -201,6 +236,55 @@ export const REGLAGES_ORIGINE: Reglages = {
     vacille: 1.2, // temps qu'il met à tomber sur la grille de sortie, s
     decalageGouttes: 0.15, // écart entre deux gouttes d'une même charge, s
   },
+  hauteurPassage: 60,
+  // Le niveau 2, « La station ». Rien de tout ça n'existe dans les égouts.
+  conduit: {
+    poussee: 90, // vitesse donnée par une poussée dans le conduit sans gravité, px/s vers le haut
+    cout: 1, // points de taille éjectés à chaque poussée
+    gravite: 110, // ce qui ramène Kaka vers le bas dans le conduit, px/s²
+    chuteMax: 70, // vitesse de chute à ne jamais dépasser dans le conduit, px/s
+    tempsElan: 0.5, // temps pour atteindre sa vitesse dans le conduit, s
+    tempsArret: 0.6, // temps pour s'arrêter dans le conduit, s
+  },
+  bulle: {
+    rayon: 20, // rayon d'une bulle d'eau, px
+    course: 24, // elle monte puis descend de cette hauteur, px
+    periode: 4, // durée d'un aller-retour, s
+    chute: 60, // vitesse de chute de Kaka dans une bulle, px/s
+  },
+  souffle: {
+    cote: 60, // poussée d'un souffle vers la gauche ou la droite, px/s
+    haut: 90, // vitesse à laquelle un souffle vers le haut porte Kaka, px/s
+    prise: 900, // force avec laquelle il l'attrape, px/s²
+  },
+  odile: {
+    largeur: 64, // largeur de la tête d'aspiration, px
+    hauteurBouton: 36, // le bouton rouge quand la tête est au sol, px au-dessus du sol
+    largeurBouton: 32, // px
+    vitesse: [80, 95, 110], // vitesse de la tête au plafond, px/s
+    visee: [0.9, 0.75, 0.6], // temps de visée, s
+    sonnee: [3, 2.6, 2.2], // temps sonnée, bouton à portée, s
+    bulles: [0, 1, 2], // bulles d'eau dans la salle
+    placesBulles: [132, 252], // leur place, entre les lingettes, px depuis le bord gauche
+    hauteurBulles: 72, // leur hauteur moyenne au-dessus du sol, px
+    lingettes: [72, 192, 312], // les trois lingettes au sol, px depuis le bord gauche
+    dessus: 0.3, // elle s'arrête quand elle est au-dessus de Kaka depuis ce temps, s
+    tolerance: 8, // écart qui compte encore comme « au-dessus », px
+    chercheMax: 4, // elle s'arrête de toute façon après ce temps, s
+    cone: 48, // largeur du cône de lumière au sol, px
+    prise: 24, // elle avale une lingette à moins de cette distance du milieu du cône, px
+    aspire: 1, // temps d'aspiration, s
+    perte: 25, // points de taille perdus dans le cône
+    recrache: 150, // Kaka recraché vers le haut, px/s
+    recracheCote: 130, // et sur le côté, px/s
+    recracheDuree: 0.45, // durée de cette poussée sur le côté, s
+    tombe: 0.5, // temps de chute de la tête bouchée, s
+    remonte: 1.5, // temps pour remonter après un coup, invincible, s
+    rate: 1, // temps pour recracher la lingette et remonter après un raté, s
+    rebond: 200, // rebond de Kaka sur le bouton, px/s
+    entree: 3.2, // temps d'arrivée, avec sa réplique, s
+    extinction: 1.5, // temps entre le troisième coup et l'ouverture du sas, s
+  },
   score: {
     grain: 100, // points par grain de maïs
     seconde: 50, // points par seconde restante
@@ -218,5 +302,21 @@ export function copierReglages(source: Reglages = REGLAGES_ORIGINE): Reglages {
       moyen: { ...source.categories.moyen },
       petit: { ...source.categories.petit },
     },
+    conduit: { ...source.conduit },
+    odile: { ...source.odile },
   };
 }
+
+/** Le niveau 2 : Kaka pèse trois fois rien. Vitesse au sol, zones de collision et confort du saut ne bougent pas. */
+export const REGLAGES_STATION: Reglages = {
+  ...REGLAGES_ORIGINE,
+  categories: {
+    gros: { ...REGLAGES_ORIGINE.categories.gros, vitesseSaut: 221 }, // donne 66 px de haut
+    moyen: { ...REGLAGES_ORIGINE.categories.moyen, vitesseSaut: 260 }, // donne 92 px de haut
+    petit: { ...REGLAGES_ORIGINE.categories.petit, vitesseSaut: 294 }, // donne 118 px de haut
+  },
+  graviteMontee: 360,
+  graviteDescente: 420,
+  chuteMax: 160,
+  hauteurPassage: 200, // on saute trop haut ici : passer au-dessus compte, quelle que soit la hauteur
+};

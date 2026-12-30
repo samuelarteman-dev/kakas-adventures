@@ -33,7 +33,11 @@ Un niveau tient dans une fiche, au format décrit par `src/niveau/fiche.ts`. Le 
 | Musiques | `src/son/morceaux.ts` |
 | Case du record | `caseRecord`, jamais renommée ensuite |
 
-Les rôles de zone : `course` (on court et on saute), `chute` (on tombe), `antre` (le combat, un seul écran), `arrivee` (les retrouvailles). La caméra et les règles ne regardent que le rôle. L'antre est toujours l'avant-dernière zone, l'arrivée la dernière.
+Les rôles de zone : `course` (on court et on saute), `chute` (on tombe), `conduit` (sans gravité, on avance par poussées), `antre` (le combat, un seul écran), `arrivee` (les retrouvailles). La caméra et les règles ne regardent que le rôle. L'antre est toujours l'avant-dernière zone, l'arrivée la dernière.
+
+## Ce qu'une zone peut déjà contenir
+
+Un niveau futur peut reprendre ces éléments sans écrire une ligne de règle : l'eau et ses feuilles, les rats, les gouttes, les lingettes, et depuis la station les bulles d'eau, les souffles (vers le haut, la droite, la gauche) et les jets de côté. Leurs habits changent, leurs règles non.
 
 ## Ajouter un niveau, pas à pas
 
@@ -41,7 +45,7 @@ Les rôles de zone : `course` (on court et on saute), `chute` (on tombe), `antre
 2. **Assemble-les** avec `assembler` : pour chacune, un numéro, un nom, un rôle, un décor et une place. Ajoute le boss et les fins ratées.
 3. **Donne un nom à chaque décor** dans `NomDecor`. TypeScript réclame alors ses couleurs (`THEMES`) et ses fonds (`peindreFonds`) : il ne laisse rien oublier.
 4. **Pose la grande règle nouvelle** dans `src/regles/`, avec ses valeurs dans `src/reglages.ts`. Elle doit rester inactive dans les autres niveaux.
-5. **Écris la fiche**, puis ajoute-la à la fin de `NIVEAUX` dans `src/niveau/niveaux.ts`. Le choix du niveau, « Vie suivante », le record et le panneau de la page d'essai suivent tout seuls.
+5. **Écris la fiche**, puis ajoute-la à la fin de `NIVEAUX` dans `src/niveau/niveaux.ts`. Le choix du niveau, « Vie suivante » et le record suivent tout seuls. Pour la page d'essai, ajoute ses curseurs dans `src/panneau/valeurs.ts` et une ligne dans `propres`, à la fin de `src/main.ts`.
 6. **Prouve que rien d'autre n'a bougé** : `npm test` rejoue les parties témoins du niveau 1 (`tests/26-temoins.test.ts`).
 7. **Prouve que le niveau se termine** : un robot en Gros, en Moyen, en Petit, comme dans `tests/robot.ts`.
 

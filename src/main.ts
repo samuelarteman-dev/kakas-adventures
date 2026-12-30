@@ -10,7 +10,7 @@ import { Effets } from './affichage/effets';
 import { entreDeux } from './affichage/fluide';
 import { versToile } from './affichage/images';
 import { Messages } from './affichage/messages';
-import { dessinerCompteurs, dessinerJeu, dessinerMessage } from './affichage/rendu';
+import { dessinerCompteurs, dessinerJeu, dessinerMessage, messageEnBas } from './affichage/rendu';
 import { brancherClavier } from './commandes/clavier';
 import { Manette } from './commandes/commandes';
 import { brancherTactile } from './commandes/tactile';
@@ -19,6 +19,7 @@ import { lireSon, MeilleurScore, NiveauxOuverts, retenirSon } from './memoire';
 import type { SceneDeFin } from './niveau/fiche';
 import { NIVEAUX } from './niveau/niveaux';
 import { creerPanneau, type Panneau } from './panneau/panneau';
+import { CURSEURS, CURSEURS_STATION } from './panneau/valeurs';
 import { copierReglages, PAS, type Categorie } from './reglages';
 import { Horloge } from './regles/horloge';
 import { categorieDe, imposerTaille, tailleAffichee } from './regles/kaka';
@@ -84,6 +85,7 @@ const ecran = new Ecran(element<HTMLCanvasElement>('#jeu'), scene);
 const allure = new Allure();
 const camera = new Camera();
 const effets = new Effets();
+effets.habits = fiche.habits;
 const animation = new AnimationKaka();
 const son = new Son(lireSon());
 
@@ -144,6 +146,9 @@ function changerEtape(nouvelle: Etape): void {
   }, nouvelle === 'titre' ? 0 : ATTENTE);
 }
 
+/** Le panneau de réglages de la page d'essai, tout en bas de ce fichier. Absent du jeu normal. */
+let panneau: Panneau | undefined;
+
 /** Change de niveau. Ses décors se préparent ensuite, une zone par image. */
 function choisirNiveau(nouveau: number): void {
   if (nouveau === rang) return;
@@ -152,9 +157,11 @@ function choisirNiveau(nouveau: number): void {
   reglages = reglagesDe[rang]!;
   record = records[rang]!;
   messages = new Messages(fiche.messages);
+  effets.habits = fiche.habits;
   decor = new Decor(fiche.monde);
   partie = creerPartie(fiche.monde, reglages);
   couper();
+  panneau?.montrerNiveau(rang);
 }
 
 function montrerLeChoix(): void {
@@ -337,10 +344,20 @@ for (const geste of ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click']
 // Panneau de réglages : dans la page d'essai, et sur l'ordinateur de développement avec ?reglages=1.
 // Le jeu normal ne le contient pas : cette partie disparaît de sa construction.
 const ESSAI = import.meta.env.DEV ? new URLSearchParams(location.search).get('reglages') === '1' : import.meta.env.MODE === 'essai';
-let panneau: Panneau | undefined;
 if (ESSAI) {
   const enJeu = (): boolean => etape === 'jeu' && partie.etat === 'jeu';
-  panneau = creerPanneau(scene, reglages, fiche.monde.zones, {
+  /** Un jeu de curseurs par niveau, dans l'ordre de `NIVEAUX`. */
+  const propres = [
+    { curseurs: CURSEURS, titre: 'étape 3', caseMemoire: 'kaka-reglages-etape-3' },
+    { curseurs: CURSEURS_STATION, titre: 'niveau 2, La station', caseMemoire: 'kaka-reglages-station' },
+  ];
+  const niveaux = NIVEAUX.map((n, i) => ({ nom: n.nom, zones: n.monde.zones, reglages: reglagesDe[i]!, origine: n.reglages, ...propres[i]! }));
+  panneau = creerPanneau(scene, niveaux, rang, {
+    choisirNiveau(nouveau) {
+      choisirNiveau(nouveau);
+      son.demarrer();
+      commencer(creerPartie(fiche.monde, reglages));
+    },
     imposerTaille(categorie) {
       if (!enJeu()) return;
       imposerTaille(partie.kaka, partie.monde, reglages.categories[categorie].tailleMax, reglages);
@@ -417,9 +434,9 @@ function dessiner(ecoule: number): void {
   if (etape !== 'jeu') return sceneDeFin().dessiner(ctx, etape === 'score' ? sceneDeFin().duree + age : age, categorieFinale, decor);
   const vue = entreDeux(precedente, partie, horloge.fraction);
   const place = camera.avancer(vue, ecoule);
-  dessinerJeu(ctx, { partie: vue, camera: place, reglages, decor, effets, animation, horloge: anime });
-  dessinerCompteurs(ctx, vue, reglages, anime, effets);
-  if (messages.actuel !== undefined) dessinerMessage(ctx, messages.actuel, fiche.boss);
+  dessinerJeu(ctx, { partie: vue, camera: place, reglages, decor, effets, animation, fiche, horloge: anime });
+  dessinerCompteurs(ctx, vue, reglages, anime, effets, fiche.chrono);
+  if (messages.actuel !== undefined) dessinerMessage(ctx, messages.actuel, fiche.boss, messageEnBas(vue));
   rideau(ctx, vue.kaka.x - place.x, vue.kaka.y - 10 - place.y, 0.05 + age / RIDEAU);
 }
 

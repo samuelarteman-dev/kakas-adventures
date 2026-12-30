@@ -1,6 +1,6 @@
 # Kaka's Adventures
 
-Jeu de plateforme 2D dans le navigateur, sur ordinateur et sur téléphone. Six zones, trois vies, 4 minutes au chrono, quatre fins, musique et record.
+Jeu de plateforme 2D dans le navigateur, sur ordinateur et sur téléphone. Deux niveaux de six zones, trois vies, 4 minutes au chrono, plusieurs fins, musique et records.
 
 ## Lancer le jeu sur ton ordinateur
 
@@ -23,7 +23,7 @@ Ensuite, chaque changement envoyé sur cette branche met le jeu à jour tout seu
 ## Vérifier
 
 - `npm run build` fabrique le jeu dans le dossier `dist`.
-- `npm test` lance les tests automatiques, joueur robot compris (moins d'une minute).
+- `npm test` lance les tests automatiques, joueur robot compris (environ une minute).
 - `npm run page` fabrique deux pages à ouvrir d'un clic : `page/index.html`, le jeu normal, et `page/essai.html`, le même jeu avec le bouton « Réglages ».
 
 ## Se repérer
@@ -32,8 +32,8 @@ Ensuite, chaque changement envoyé sur cette branche met le jeu à jour tout seu
 - `src/textes.ts` : tous les textes.
 - `src/niveau/` : une fiche par niveau et ses zones, un caractère par tuile. Pour en ajouter un : `NIVEAUX.md`.
 - `src/regles/` : les règles du jeu, sans aucun lien avec le navigateur.
-- `src/dessins/` : les personnages, les décors et l'alphabet, pixel par pixel. `details.ts` habille les six zones.
-- `src/affichage/vie.ts` : ce qui bouge dans les fonds.
-- `src/scenes/` : l'écran titre, l'ouverture et les quatre fins.
+- `src/dessins/` : les personnages, les décors et l'alphabet, pixel par pixel. `details.ts` habille les zones des égouts.
+- `src/affichage/vie.ts` : ce qui bouge dans les fonds. `rendu-station.ts` : ce qui n'existe que dans la station, ODILE comprise.
+- `src/scenes/` : l'écran titre, l'ouverture et les fins.
 - `src/son/` : les musiques, note par note, et les bruitages.
 - `DECISIONS.md` : les choix faits en route.

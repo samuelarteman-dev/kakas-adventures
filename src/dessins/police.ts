@@ -88,6 +88,17 @@ for (const [lettre, { base, dessin }] of Object.entries(ACCENTS)) {
 }
 // La cédille, et l'espace fine des grands nombres.
 GLYPHES.set('ç', [...GLYPHES.get('c')!.slice(0, 7), '..#..', '.#...']);
+// Quatre lettres de plus, pour la station.
+for (const [lettre, dessin] of [
+  ['É', '...#. ..#.. ##### #.... ####. #.... #####'],
+  ['À', '.#... ..#.. .###. #...# ##### #...# #...#'],
+  ['Ç', '.#### #.... #.... #.... #.... #.... .#### ..#.. .#...'],
+  ['œ', '......... ......... .###.###. #...#...# #...##### #...#.... .###.####'],
+] as const) {
+  const rangees = dessin.split(' ');
+  while (rangees.length < 9) rangees.push('.'.repeat(rangees[0]!.length));
+  GLYPHES.set(lettre, rangees);
+}
 const ESPACES: Record<string, number> = { ' ': 3, '\u00a0': 3, '\u202f': 2 };
 
 /** Hauteur d'une ligne de texte, en px. */

@@ -4,6 +4,7 @@ export const TEXTES = {
   sousTitre: "L'amour, ça coule de source.",
   depart: 'Tirer la chasse',
   egouts: 'Les égouts',
+  station: 'La station',
   record: 'Record : {score}',
   passer: 'Passer',
   aideAvance: "Avance. Elle t'attend.",
@@ -51,6 +52,38 @@ export const TEXTES = {
   sonOui: 'Son : oui',
   sonNon: 'Son : non',
   portrait: 'Tourne ton téléphone. Kaka a besoin de place.',
+} as const;
+
+/** Les textes du niveau 2, mot pour mot. */
+export const TEXTES_STATION = {
+  phrase: "Dans l'espace, personne ne t'entend pousser.",
+  aideDepart: 'Elle est tout au bout de la station.',
+  aideSaut: 'Ici, tu pèses trois fois rien.',
+  aideBulle: "L'eau flotte. Elle ronge toujours.",
+  aideConduit: 'Plus de sol. Saute, saute encore.',
+  aidePoussee: "Chaque poussée t'arrache un bout de toi.",
+  aideAspirobot: 'Vise le dessus.',
+  passage: 'Bien arrimé.',
+  cargo: 'Le cargo va partir !',
+  odileArrive: 'ODILE, service hygiène',
+  odileReplique: '« Déchet non conforme. »',
+  odileCombat: 'Attire-la sur une lingette.',
+  odileTombe: 'Ça bouche ! Vite, le bouton rouge !',
+  odileVaincue: 'ODILE redémarre. Mise à jour 1 sur 4\u202f812.',
+  fins: {
+    entier: {
+      titre: 'Même vaisseau',
+      texte: 'Même vaisseau, même hublot, même odeur. La Terre peut attendre.',
+    },
+    grain: {
+      titre: 'Un grain à bord',
+      texte: 'Il flotte dans la cabine. Kakette ne le quitte pas des yeux.',
+    },
+    etoile: {
+      titre: 'Étoile filante',
+      texte: "Kaka a traversé le ciel en trois secondes. En bas, quelqu'un a fait un vœu.",
+    },
+  },
 } as const;
 
 /** Inscription dessinée sur les lingettes, demandée en section 6. */

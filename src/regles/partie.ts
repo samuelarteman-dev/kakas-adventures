@@ -4,17 +4,21 @@ import { contactEau, pertePar } from './eau';
 import {
   avancerRats,
   boiteGoutte,
+  boiteJet,
   boiteKaka,
   boiteLingette,
   boiteRat,
   corpsRat,
+  creerJets,
   creerLingettes,
   creerRats,
   creerSources,
   goutteDe,
+  jetDe,
   seTouchent,
   tombeSur,
   type Boite,
+  type Jet,
   type Lingette,
   type Rat,
   type Source,
@@ -41,11 +45,14 @@ import {
   type EvenementRaoul,
   type Raoul,
 } from './raoul';
+import { avancerOdile, bullesOdile, commencerOdile, creerOdile, lireSalle, type EvenementOdile, type Odile, type Salle } from './odile';
+import { centreBulle, dansUneBulle, milieuDuCorps, souffleEn } from './station';
 
-export type Aide = 'aideAvance' | 'aideSaut' | 'aideEau' | 'aideFeuille' | 'aideRat' | 'aideLingette';
+export type Aide = 'aideAvance' | 'aideSaut' | 'aideEau' | 'aideFeuille' | 'aidePoussee' | 'aideRat' | 'aideLingette';
 export type Evenement =
   | EvenementKaka
   | EvenementRaoul
+  | EvenementOdile
   | Aide
   | 'passageMoyen'
   | 'passagePetit'
@@ -63,6 +70,8 @@ export type Evenement =
   | 'passage'
   | 'pluieFaiblit'
   | 'raoulArrive'
+  | 'odileArrive'
+  | 'bulle'
   | 'fin';
 
 export type { TypeFin } from './monde';
@@ -78,7 +87,7 @@ export interface Fin {
 
 /** L'antre du boss, s'il y en a un dans ce niveau. */
 const antreDe = (monde: Monde): Zone | undefined => monde.zones.find((z) => z.role === 'antre');
-const AIDES: readonly TypeObjet[] = ['aideAvance', 'aideSaut', 'aideEau', 'aideFeuille', 'aideRat'];
+const AIDES: readonly TypeObjet[] = ['aideAvance', 'aideSaut', 'aideEau', 'aideFeuille', 'aidePoussee', 'aideRat'];
 const TRESORS: readonly TypeObjet[] = ['grain', 'trognon', 'graineVie', 'passage'];
 
 /** Les objets d'un niveau, triés une fois pour toutes, avec leur place dans `objets`. */
@@ -86,6 +95,7 @@ interface Rayons {
   aides: (readonly [number, Objet])[];
   /** Par tranche de 4 tuiles : Kaka ne regarde que ceux qui sont près de lui. */
   tresors: Map<number, (readonly [number, Objet])[]>;
+  bulles: readonly Objet[];
   arrivee: Objet | undefined;
 }
 const TRANCHE = 64;
@@ -103,6 +113,7 @@ function rayonsDe(modele: Monde): Rayons {
     r = {
       aides: tous.filter(([, o]) => AIDES.includes(o.type)),
       tresors,
+      bulles: modele.objets.filter((o) => o.type === 'bulle'),
       arrivee: modele.objets.find((o) => o.type === 'arrivee'),
     };
     rayons.set(modele, r);
@@ -136,23 +147,29 @@ export interface Partie {
   rats: Rat[];
   lingettes: Lingette[];
   sources: Source[];
+  jets: Jet[];
+  /** La salle du boss, quel qu'il soit. */
+  salle: Salle | undefined;
   arene: Arene | undefined;
   raoul: Raoul | undefined;
+  odile: Odile | undefined;
   fin?: Fin | undefined;
 }
 
-function peupler(partie: Pick<Partie, 'modele'>, reglages: Reglages): Pick<Partie, 'monde' | 'rats' | 'lingettes' | 'sources'> {
+function peupler(partie: Pick<Partie, 'modele'>, reglages: Reglages): Pick<Partie, 'monde' | 'rats' | 'lingettes' | 'sources' | 'jets'> {
   const { modele } = partie;
   return {
     monde: { ...modele },
     rats: creerRats(modele, reglages),
     lingettes: creerLingettes(modele, reglages),
     sources: creerSources(modele, reglages),
+    jets: creerJets(modele, reglages),
   };
 }
 
 /** Où en est le combat. « à terre » : il a perdu, mais la sortie n'est pas encore ouverte. */
-export function etatDuBoss({ raoul }: Partie): 'absent' | 'combat' | 'à terre' | 'vaincu' {
+export function etatDuBoss({ raoul, odile }: Partie): 'absent' | 'combat' | 'à terre' | 'vaincu' {
+  if (odile && odile.phase !== 'absente') return odile.phase === 'eteinte' ? 'vaincu' : odile.voyants > 0 ? 'combat' : 'à terre';
   if (!raoul || raoul.phase === 'absent') return 'absent';
   if (raoul.phase === 'vaincu') return 'vaincu';
   return raoul.dents > 0 ? 'combat' : 'à terre';
@@ -166,7 +183,9 @@ export function combatGagne(partie: Partie): boolean {
 
 export function creerPartie(modele: Monde, reglages: Reglages, taille = reglages.tailleDepart): Partie {
   const antre = antreDe(modele);
-  const arene = antre && lireArene(modele, antre);
+  const { boss } = modele.regles;
+  const arene = antre && boss === 'raoul' ? lireArene(modele, antre) : undefined;
+  const salle = antre && boss === 'odile' ? lireSalle(modele, antre) : arene;
   return {
     modele,
     ...peupler({ modele }, reglages),
@@ -182,8 +201,10 @@ export function creerPartie(modele: Monde, reglages: Reglages, taille = reglages
     grains: 0,
     vies: reglages.vies.depart,
     coeurs: reglages.vies.depart,
+    salle,
     arene,
     raoul: arene && creerRaoul(arene, reglages),
+    odile: salle && boss === 'odile' ? creerOdile(salle, reglages) : undefined,
   };
 }
 
@@ -196,7 +217,9 @@ export function copierPartie(p: Partie): Partie {
     rats: p.rats.map((r) => ({ ...r })),
     lingettes: p.lingettes.map((l) => ({ ...l })),
     sources: p.sources.map((s) => ({ ...s })),
+    jets: p.jets.map((j) => ({ ...j })),
     raoul: p.raoul && { ...p.raoul, gouttes: p.raoul.gouttes.map((g) => ({ ...g })) },
+    odile: p.odile && { ...p.odile, lingettes: [...p.odile.lingettes] },
   };
 }
 
@@ -212,9 +235,9 @@ export function commencerZone(modele: Monde, reglages: Reglages, numero: number,
   const position = { x, y };
   partie.kaka = creerKaka(position, taille);
   partie.passage = { position, taille };
-  if (zone.role === 'arrivee' && partie.raoul) {
-    partie.raoul.phase = 'vaincu';
-    partie.raoul.dents = 0;
+  if (zone.role === 'arrivee') {
+    if (partie.raoul) Object.assign(partie.raoul, { phase: 'vaincu', dents: 0 });
+    if (partie.odile) Object.assign(partie.odile, { phase: 'eteinte', voyants: 0, lingettes: [] });
     remplacerTuiles(partie.monde, TUILES.SORTIE, TUILES.VIDE);
   }
   return partie;
@@ -285,6 +308,7 @@ export function avancerPartie(partie: Partie, commandes: Commandes, reglages: Re
   }
 
   const { kaka, monde } = partie;
+  const trempait = dansUneBulle(milieuDuCorps(kaka, reglages), bullesEn(partie, reglages), reglages);
   const categorieAvant = categorieDe(kaka.taille, reglages);
   const piedsAvant = kaka.y;
   kaka.invincible = Math.max(0, kaka.invincible - PAS);
@@ -293,8 +317,10 @@ export function avancerPartie(partie: Partie, commandes: Commandes, reglages: Re
   secouerLingette(partie, commandes, evenements);
   evenements.push(...avancerKaka(kaka, monde, commandes, reglages, milieuDe(partie, commandes, reglages)));
 
-  // 2. L'eau le ronge.
-  kaka.taille -= pertePar(contactEau(kaka, monde, reglages), reglages) * PAS;
+  // 2. L'eau le ronge. Une bulle, comme un bassin quand il a le corps dessous.
+  const trempe = dansUneBulle(milieuDuCorps(kaka, reglages), bullesEn(partie, reglages), reglages);
+  if (trempe && !trempait) evenements.push('bulle');
+  kaka.taille -= (trempe ? reglages.perteCorps : pertePar(contactEau(kaka, monde, reglages), reglages)) * PAS;
   if (kaka.taille <= 1e-6) {
     mourir(partie, reglages);
     evenements.push('mortEau');
@@ -350,27 +376,47 @@ function revenir(partie: Partie, commandes: Commandes, reglages: Reglages): void
   // Un bouton gardé appuyé pendant la mort ne fait pas sauter Kaka au retour.
   partie.kaka.sautTenu = commandes.saut;
   partie.etat = 'jeu';
-  if (partie.raoul && partie.raoul.phase !== 'absent') ouvrirCombat(partie, reglages);
+  if (etatDuBoss(partie) !== 'absent') ouvrirCombat(partie, reglages);
 }
 
-/** La porte se ferme derrière Kaka, et Raoul se présente. */
+/** La porte se ferme derrière Kaka, et le boss se présente. */
 function ouvrirCombat(partie: Partie, reglages: Reglages): void {
   remplacerTuiles(partie.monde, TUILES.PORTE_OUVERTE, TUILES.MUR);
-  commencerCombat(partie.raoul!, partie.arene!, reglages);
+  if (partie.raoul) commencerCombat(partie.raoul, partie.arene!, reglages);
+  if (partie.odile) commencerOdile(partie.odile, partie.salle!, reglages);
 }
 
 const lingetteAccrochee = (partie: Partie): Lingette | undefined =>
   partie.lingettes.find((l) => l.etat === 'accrochee');
 
+/** Les bulles d'eau autour de Kaka, à cet instant : celles du décor, et celles de la salle d'ODILE. */
+export function bullesEn(partie: Partie, reglages: Reglages, portee = 60): Point[] {
+  const { kaka, modele, odile, salle, temps } = partie;
+  const { bulles } = rayonsDe(modele);
+  if (bulles.length === 0 && !odile) return [];
+  const proches = bulles.filter((o) => Math.abs(o.x - kaka.x) < portee).map((o) => centreBulle(o, temps, reglages));
+  return odile && salle ? [...proches, ...bullesOdile(odile, salle, temps, reglages)] : proches;
+}
+
 function milieuDe(partie: Partie, commandes: Commandes, reglages: Reglages): Milieu {
   const { kaka, monde } = partie;
   const { colonne, courant, lingette } = reglages;
-  const enChute = zoneEn(monde, kaka)?.role === 'chute';
+  const role = zoneEn(monde, kaka)?.role;
   const feuille = commandes.saut && kaka.vy > 0;
+  const corps = milieuDuCorps(kaka, reglages);
+  const souffle = souffleEn(corps, monde, reglages);
+  const bulle = dansUneBulle(corps, bullesEn(partie, reglages), reglages);
   return {
-    chuteMax: !enChute ? reglages.chuteMax : feuille ? colonne.chuteFeuille : colonne.chuteLibre,
-    courant: contactEau(kaka, monde, reglages).sens * courant,
+    chuteMax:
+      role === 'chute' ? (feuille ? colonne.chuteFeuille : colonne.chuteLibre)
+      : bulle ? reglages.bulle.chute
+      : role === 'conduit' ? reglages.conduit.chuteMax
+      : reglages.chuteMax,
+    courant: contactEau(kaka, monde, reglages).sens * courant + souffle.cote,
     allure: lingetteAccrochee(partie) ? lingette.ralenti : 1,
+    conduit: role === 'conduit',
+    bulle,
+    porte: souffle.porte,
   };
 }
 
@@ -432,7 +478,7 @@ function ramasser(partie: Partie, reglages: Reglages): Evenement[] {
   if (!proches) return evenements;
   const boite = boiteKaka(kaka, reglages);
   for (const [i, o] of proches) {
-    if (Math.abs(o.x - kaka.x) > 40 || Math.abs(o.y - kaka.y) > 60 || partie.faits.has(i)) continue;
+    if (Math.abs(o.x - kaka.x) > 40 || Math.abs(o.y - kaka.y) > (o.type === 'passage' ? reglages.hauteurPassage : 60) || partie.faits.has(i)) continue;
     if (o.type === 'grain' && seTouchent(boite, boiteGrain(o))) {
       marquer(partie, i);
       partie.grains++;
@@ -456,7 +502,7 @@ function ramasser(partie: Partie, reglages: Reglages): Evenement[] {
   return evenements;
 }
 
-/** Rats, lingettes, gouttes et Raoul. */
+/** Rats, lingettes, gouttes, jets et boss. */
 function affronter(
   partie: Partie,
   piedsAvant: number,
@@ -465,7 +511,7 @@ function affronter(
   blesser: (perte: number) => boolean,
   evenements: Evenement[],
 ): void {
-  const { kaka, monde, raoul, arene } = partie;
+  const { kaka, monde, raoul, arene, odile, salle } = partie;
   const boite = boiteKaka(kaka, reglages);
 
   let ecrase = false;
@@ -513,14 +559,21 @@ function affronter(
     }
   }
 
-  if (!raoul || !arene || partie.etat !== 'jeu') return;
-  if (raoul.phase === 'absent') {
+  for (const jet of partie.jets) {
+    if (Math.abs(jet.y - kaka.y) > 40 || (jet.x - kaka.x) * (jet.mur - kaka.x) > 0) continue;
+    const { numero, x } = jetDe(jet, partie.temps, reglages);
+    if (x !== undefined && seTouchent(boite, boiteJet(jet, x, reglages)) && blesser(reglages.choc.perte)) jet.touchee = numero;
+  }
+
+  if (!salle || partie.etat !== 'jeu') return;
+  if (etatDuBoss(partie) === 'absent') {
     // Il attend que Kaka ait franchi le point de passage : la porte se ferme alors derrière lui.
     if (zoneEn(monde, kaka)?.role === 'antre' && zoneEn(monde, partie.passage.position)?.role === 'antre') {
       ouvrirCombat(partie, reglages);
-      evenements.push('raoulArrive');
+      evenements.push(odile ? 'odileArrive' : 'raoulArrive');
     }
     return;
   }
-  evenements.push(...avancerRaoul(raoul, arene, monde, kaka, boite, piedsAvant, reglages, blesser));
+  if (raoul && arene) evenements.push(...avancerRaoul(raoul, arene, monde, kaka, boite, piedsAvant, reglages, blesser));
+  if (odile) evenements.push(...avancerOdile(odile, salle, monde, kaka, boite, piedsAvant, reglages, blesser));
 }

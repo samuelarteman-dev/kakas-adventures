@@ -1,7 +1,6 @@
 // Niveau 1, « Les égouts ».
 import { MESSAGES_EGOUTS } from '../affichage/messages';
 import { REGLAGES_ORIGINE } from '../reglages';
-import type { TypeFin } from '../regles/monde';
 import { EPURATION, FINS, OUVERTURE, REPERES_OUVERTURE } from '../scenes/deroule';
 import { dessinerFin } from '../scenes/fins';
 import { dessinerOuverture } from '../scenes/ouverture';
@@ -10,7 +9,7 @@ import { TEXTES } from '../textes';
 import type { Fiche, SceneDeFin } from './fiche';
 import { NIVEAU } from './niveau';
 
-const fin = (type: TypeFin, musique: NomMorceau): SceneDeFin => ({
+const fin = (type: keyof typeof FINS, musique: NomMorceau): SceneDeFin => ({
   ...FINS[type],
   ...TEXTES.fins[type],
   musique,
@@ -21,7 +20,7 @@ export const EGOUTS: Fiche = {
   nom: TEXTES.egouts,
   monde: NIVEAU,
   reglages: REGLAGES_ORIGINE,
-  habits: { rat: 'rat', goutte: 'javel', lingette: 'dans l’eau', passage: 'bouée' },
+  habits: { rat: 'rat', goutte: 'javel', lingette: 'dans l’eau', passage: 'bouée', kakette: 'sur un nénuphar' },
   boss: { nom: TEXTES.raoulArrive, replique: TEXTES.raoulReplique },
   chrono: 'pluie',
   ouverture: { duree: OUVERTURE.duree, reperes: REPERES_OUVERTURE, dessiner: dessinerOuverture },

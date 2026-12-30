@@ -29,10 +29,11 @@ export interface SceneDeFin extends Scene {
 
 /** De quoi les mêmes dangers ont l'air ici. Leurs règles ne changent jamais. */
 export interface Habits {
-  rat: 'rat';
-  goutte: 'javel';
-  lingette: 'dans l’eau';
-  passage: 'bouée';
+  rat: 'rat' | 'aspirobot';
+  goutte: 'javel' | 'désinfectant';
+  lingette: 'dans l’eau' | 'dans l’air';
+  passage: 'bouée' | 'débouche-toilettes';
+  kakette: 'sur un nénuphar' | 'en apesanteur';
 }
 
 export interface Fiche {
@@ -45,7 +46,7 @@ export interface Fiche {
   habits: Habits;
   boss: { nom: string; replique: string };
   /** Comment on voit le temps passer. */
-  chrono: 'pluie';
+  chrono: 'pluie' | 'cargo';
   ouverture: Ouverture;
   fins: Readonly<Partial<Record<TypeFin, SceneDeFin>>>;
   /** Les messages à l'écran, événement par événement. */

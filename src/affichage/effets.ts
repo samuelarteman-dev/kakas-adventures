@@ -1,5 +1,6 @@
 // Ce que chaque événement du jeu fait voler, trembler ou briller.
 import { dessinerRat } from '../dessins/bestiaire';
+import type { Habits } from '../niveau/fiche';
 import { Calque } from '../dessins/calque';
 import { TUILE } from '../reglages';
 import { profondeur } from '../regles/eau';
@@ -12,10 +13,12 @@ import { gouttesDeRaoul, type Phase } from '../regles/raoul';
 import type { NomBruit } from '../son/bruitages';
 import { versToile } from './images';
 import { Particules } from './particules';
+import { dessinerAspirobot } from './rendu-station';
 
 const BRUN = ['#8A4B20', '#B86C34', '#6B3716', '#3B1F0E'];
 const ECUME = ['#FFFFFF', '#CFEFFF', '#7CC6F2'];
 const JAVEL = ['#EEFF2E', '#B8CC00', '#FFFFFF'];
+const DESINFECTANT = ['#5AF0F0', '#12B8C8', '#FFFFFF'];
 const VERT = ['#5FAE3A', '#9CDB6A', '#E4F7C4', '#3E7F2A'];
 const POUSSIERE = ['#E8DCC8', '#BFB09C', '#94867A'];
 
@@ -39,13 +42,15 @@ export function impacts(avant: Partie, partie: Partie, reglages: Reglages): Poin
 }
 
 /** Un coup qui porte fige l'image un instant, en s. Le joueur le sent dans les doigts. */
-const ARRETS: Partial<Record<Evenement, number>> = { rat: 0.05, choc: 0.07, bouchon: 0.05, dent: 0.12, raoulVaincu: 0.2 };
+const ARRETS: Partial<Record<Evenement, number>> = { rat: 0.05, choc: 0.07, bouchon: 0.05, dent: 0.12, raoulVaincu: 0.2, bouton: 0.12, odileVaincue: 0.2 };
 
 /** Temps que met Kaka à regrossir à l'image, et sa barre à se remplir, en s. */
 const CROISSANCE = 0.5;
 
 export class Effets {
   readonly particules = new Particules();
+  /** De quoi les ennemis du niveau ont l'air. */
+  habits: Pick<Habits, 'rat' | 'goutte'> = { rat: 'rat', goutte: 'javel' };
   /** Force du tremblement, en px. */
   tremblement = 0;
   /** Temps écoulé depuis que la sortie est ouverte : la lumière entre. */
@@ -127,11 +132,26 @@ export class Effets {
           this.tremblement = 4;
           break;
         case 'sortieOuverte': {
-          const { droite, sol } = partie.arene!;
+          const { droite, sol } = partie.salle!;
           p.jeter(droite + 8, sol - 50, { nombre: 60, couleurs: ['#2B2A33', '#77757F', '#D9D2C8', '#FFD27A'], cote: 170, haut: 170, duree: 1.1, taille: 4, etendue: [14, 110] });
           this.tremblement = 8;
           break;
         }
+        case 'poussee':
+          // Le morceau éjecté part vers le bas, et pousse Kaka vers le haut.
+          p.jeter(x, y, { nombre: 6, couleurs: BRUN, cote: 22, haut: -70, poids: 60, duree: 0.6, taille: 3, etendue: [8, 2] });
+          break;
+        case 'bulle':
+          p.jeter(x, y - 8, { nombre: 10, couleurs: ECUME, cote: 60, haut: 60, poids: 60, duree: 0.45, etendue: [16, 10] });
+          break;
+        case 'odileTombe':
+          p.jeter(partie.odile!.x, partie.salle!.sol - 2, { nombre: 26, couleurs: POUSSIERE, cote: 130, haut: 60, poids: 160, duree: 0.6, taille: 3, etendue: [60, 2] });
+          this.tremblement = 5;
+          break;
+        case 'bouton':
+          p.jeter(x, y, { nombre: 18, couleurs: ['#FF6A5A', '#D8202A', '#FFFFFF', '#3AF07A'], cote: 120, haut: 140, duree: 0.6 });
+          this.tremblement = 5;
+          break;
       }
     }
 
@@ -139,7 +159,7 @@ export class Effets {
     partie.rats.forEach((r, i) => {
       if (r.vivant || !avant.rats[i]?.vivant) return;
       const cote = r.x === x ? r.sens : Math.sign(r.x - x);
-      p.jeter(r.x + cote * 4, r.y - 8, { nombre: 1, couleurs: [''], cote: 0, haut: 0, elan: [cote * 62, -140], poids: 620, duree: 1.4, etendue: [0, 0], image: ratAssomme() });
+      p.jeter(r.x + cote * 4, r.y - 8, { nombre: 1, couleurs: [''], cote: 0, haut: 0, elan: [cote * 62, -140], poids: 620, duree: 1.4, etendue: [0, 0], image: ratAssomme(this.habits.rat) });
     });
 
     // Un demi-tour en pleine course, ou une longue course, soulève la poussière.
@@ -175,7 +195,7 @@ export class Effets {
     const phase = partie.raoul?.phase;
     if (phase && phase !== avant.raoul?.phase && BRUIT_DE_RAOUL[phase]) bruits.push(BRUIT_DE_RAOUL[phase]);
     const touches = impacts(avant, partie, reglages);
-    for (const { x: gx, y: gy } of touches) p.jeter(gx, gy - 1, { nombre: 7, couleurs: JAVEL, cote: 50, haut: 70, duree: 0.35, etendue: [6, 1] });
+    for (const { x: gx, y: gy } of touches) p.jeter(gx, gy - 1, { nombre: 7, couleurs: this.habits.goutte === 'javel' ? JAVEL : DESINFECTANT, cote: 50, haut: 70, duree: 0.35, etendue: [6, 1] });
     if (touches.length > 0) bruits.push('goutte');
     return bruits;
   }
@@ -225,15 +245,16 @@ export class Effets {
   }
 }
 
-let rat: HTMLCanvasElement | undefined;
-function ratAssomme(): HTMLCanvasElement {
-  if (!rat) {
-    const debout = dessinerRat(0);
+const assommes = new Map<Habits['rat'], HTMLCanvasElement>();
+function ratAssomme(habit: Habits['rat']): HTMLCanvasElement {
+  let toile = assommes.get(habit);
+  if (!toile) {
+    const debout = habit === 'rat' ? dessinerRat(0) : dessinerAspirobot(0);
     const retourne = new Calque(debout.l, debout.h);
     for (let j = 0; j < debout.h; j++) for (let i = 0; i < debout.l; i++) retourne.point(i, debout.h - 1 - j, debout.lire(i, j));
-    rat = versToile(retourne);
+    assommes.set(habit, (toile = versToile(retourne)));
   }
-  return rat;
+  return toile;
 }
 
 let dent: HTMLCanvasElement | undefined;

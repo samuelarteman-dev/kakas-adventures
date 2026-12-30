@@ -204,6 +204,51 @@ export function goutteDe(source: Source, temps: number, reglages: Reglages): { n
   return { numero, goutte: goutteA(source.x, source.haut, source.sol, age, reglages) };
 }
 
+/** Un jet qui part d'un mur et traverse jusqu'au mur d'en face. Même cadence et même annonce qu'une goutte. */
+export interface Jet {
+  /** Sortie du jet et mur d'en face, en px. */
+  x: number;
+  mur: number;
+  y: number;
+  decalage: number;
+  touchee: number;
+}
+
+export function creerJets(monde: Monde, reglages: Reglages): Jet[] {
+  return monde.objets.flatMap((o) => {
+    if (o.type !== 'jetDroite' && o.type !== 'jetGauche') return [];
+    const sens = o.type === 'jetDroite' ? 1 : -1;
+    let col = o.col;
+    while (!arrete(tuileEn(monde, col + sens, o.lig), 'gros')) col += sens;
+    return [{
+      x: (o.col + (sens > 0 ? 0 : 1)) * TUILE,
+      mur: (col + (sens > 0 ? 1 : 0)) * TUILE,
+      y: o.y - TUILE / 2,
+      // Les jets d'une même cheminée se suivent de bas en haut, à un rythme régulier.
+      decalage: ((o.lig % 3) * reglages.goutte.periode) / 3,
+      touchee: -1,
+    }];
+  });
+}
+
+/** Le jet de cette buse à cet instant, et son numéro. Sans `x`, il n'y a encore que l'ombre. */
+export function jetDe(jet: Jet, temps: number, reglages: Reglages): { numero: number; annonce: number; x?: number } {
+  const { periode, annonce, vitesse } = reglages.goutte;
+  const t = temps + jet.decalage;
+  const numero = Math.floor(t / periode);
+  if (numero === jet.touchee) return { numero, annonce: 0 };
+  const age = t - numero * periode;
+  if (age < annonce) return { numero, annonce: age / annonce };
+  const sens = Math.sign(jet.mur - jet.x);
+  const x = jet.x + sens * (age - annonce) * vitesse;
+  return sens * (jet.mur - x) > 0 ? { numero, annonce: 1, x } : { numero, annonce: 0 };
+}
+
+export function boiteJet(jet: Jet, x: number, reglages: Reglages): Boite {
+  const { largeur, hauteur } = reglages.goutte;
+  return { gauche: x - hauteur / 2, droite: x + hauteur / 2, haut: jet.y - largeur / 2, bas: jet.y + largeur / 2 };
+}
+
 export function boiteGoutte(x: number, y: number, reglages: Reglages): Boite {
   const { largeur, hauteur } = reglages.goutte;
   return { gauche: x - largeur / 2, droite: x + largeur / 2, haut: y - hauteur, bas: y };

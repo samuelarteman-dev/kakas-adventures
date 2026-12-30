@@ -1,7 +1,7 @@
 // Les messages à l'écran, chacun son tour. Sans navigateur, donc testable.
 import type { Reglages } from '../reglages';
 import type { Evenement } from '../regles/partie';
-import { TEXTES } from '../textes';
+import { TEXTES, TEXTES_STATION } from '../textes';
 
 type Table = Readonly<Partial<Record<Evenement, string>>>;
 
@@ -28,8 +28,23 @@ export const MESSAGES_EGOUTS: Table = {
   raoulArrive: `${TEXTES.raoulArrive}\n${TEXTES.raoulReplique}`,
   raoulVaincu: TEXTES.raoulVaincu,
 };
+export const MESSAGES_STATION: Table = {
+  ...MESSAGES_COMMUNS,
+  aideAvance: TEXTES_STATION.aideDepart,
+  aideSaut: TEXTES_STATION.aideSaut,
+  aideEau: TEXTES_STATION.aideBulle,
+  aideFeuille: TEXTES_STATION.aideConduit,
+  aidePoussee: TEXTES_STATION.aidePoussee,
+  aideRat: TEXTES_STATION.aideAspirobot,
+  passage: TEXTES_STATION.passage,
+  pluieFaiblit: TEXTES_STATION.cargo,
+  odileArrive: `${TEXTES_STATION.odileArrive}\n${TEXTES_STATION.odileReplique}`,
+  odileCombat: TEXTES_STATION.odileCombat,
+  odileTombe: TEXTES_STATION.odileTombe,
+  odileVaincue: TEXTES_STATION.odileVaincue,
+};
 /** Ceux-là n'attendent pas : ils effacent tout le reste. */
-const URGENTS: readonly Evenement[] = ['mortEau', 'mortChoc', 'derniereChance', 'aideLingette', 'raoulVaincu'];
+const URGENTS: readonly Evenement[] = ['mortEau', 'mortChoc', 'derniereChance', 'aideLingette', 'raoulVaincu', 'odileTombe', 'odileVaincue'];
 /** Kaka a regrossi : ces deux-là ne sont plus vrais. */
 const PERIMES: readonly (string | undefined)[] = [TEXTES.passageMoyen, TEXTES.passagePetit];
 

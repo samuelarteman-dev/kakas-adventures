@@ -2,7 +2,7 @@
 // Zones 1 à 4 : il essaie plusieurs suites d'appuis et garde les meilleures.
 // Zone 5 : il suit la tactique du document (refuge au sommet, puis saut sur la tête).
 import { NIVEAU } from '../src/niveau/niveau';
-import { PAS, TUILE } from '../src/reglages';
+import { PAS, TUILE, type Reglages } from '../src/reglages';
 import { categorieDe, type Commandes } from '../src/regles/kaka';
 import type { Zone } from '../src/regles/monde';
 import { avancerPartie, copierPartie, creerPartie, type Evenement, type Partie } from '../src/regles/partie';
@@ -42,6 +42,9 @@ export interface OptionsRobot {
   prixTaille?: number;
   largeur?: number;
   dureeMax?: number;
+  /** Le chemin parcouru et les réglages : ceux du niveau 1 si on ne dit rien. */
+  progres?: (p: Partie) => number;
+  reglages?: Reglages;
   /** Écarte une suite interdite. */
   refuser?: (p: Partie, evenements: Evenement[]) => boolean;
 }
@@ -50,7 +53,7 @@ export interface OptionsRobot {
 export function chercher(
   depart: Partie,
   but: (p: Partie) => boolean,
-  { prixTaille = 12, largeur = 48, dureeMax = 160, refuser = () => false }: OptionsRobot = {},
+  { prixTaille = 12, largeur = 48, dureeMax = 160, refuser = () => false, progres: chemin = progres, reglages = R }: OptionsRobot = {},
 ): { commandes: Commandes[]; partie: Partie } | undefined {
   const TENUE = 6;
   let suites: Suite[] = [{ partie: copierPartie(depart), note: 0, commandes: RIEN, pas: 0 }];
@@ -64,12 +67,12 @@ export function chercher(
         let pas = 0;
         while (pas < TENUE && !perdu && !arrive) {
           pas++;
-          const evenements = avancerPartie(partie, commandes, R);
+          const evenements = avancerPartie(partie, commandes, reglages);
           perdu = partie.etat === 'mort' || refuser(partie, evenements);
           arrive = !perdu && but(partie);
         }
         if (perdu) continue;
-        const suite: Suite = { partie, avant, commandes, pas, note: progres(partie) + partie.kaka.taille * prixTaille };
+        const suite: Suite = { partie, avant, commandes, pas, note: chemin(partie) + partie.kaka.taille * prixTaille };
         if (arrive) return { commandes: derouler(suite), partie };
         const { x, y, vy, auSol } = partie.kaka;
         const cle = `${Math.round(x / 4)},${Math.round(y / 6)},${Math.round(vy / 80)},${auSol},${commandes.saut}`;

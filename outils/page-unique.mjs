@@ -5,8 +5,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const DESCRIPTION =
-  "Jeu de plateforme 2D en pixel art, au clavier ou au doigt. Kaka fond dans l'eau et traverse six zones d'égout en " +
-  "4 minutes pour retrouver Kakette : rats, javel, un rat géant à vaincre, quatre fins, musique et record.";
+  "Jeu de plateforme 2D en pixel art, au clavier ou au doigt. Kaka fond dans l'eau et a 4 minutes " +
+  "pour retrouver Kakette : les égouts et leur rat géant, puis une station spatiale presque sans gravité.";
 
 function reunir(dossier, sortie, attendu) {
   const lire = (chemin) => readFileSync(new URL(`../${dossier}/${chemin}`, import.meta.url), 'utf8');

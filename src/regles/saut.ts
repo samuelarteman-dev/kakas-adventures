@@ -34,7 +34,7 @@ export function vitessePourHauteur(hauteur: number, graviteMontee: number): numb
   return demiPas + Math.sqrt(demiPas ** 2 + 2 * graviteMontee * hauteur);
 }
 
-/** Hauteur de saut d'origine, arrondie au px : 40, 56 et 72. */
-export function hauteurOrigine(categorie: Categorie): number {
-  return Math.round(mesurerSaut(categorie, REGLAGES_ORIGINE).hauteur);
+/** Hauteur de saut d'origine, arrondie au px : 40, 56 et 72 dans les égouts, 66, 92 et 118 dans la station. */
+export function hauteurOrigine(categorie: Categorie, origine: Reglages = REGLAGES_ORIGINE): number {
+  return Math.round(mesurerSaut(categorie, origine).hauteur);
 }

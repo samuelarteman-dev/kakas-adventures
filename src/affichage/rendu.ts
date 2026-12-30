@@ -11,7 +11,7 @@ import { TUILE, VUE_HAUTEUR, VUE_LARGEUR, type Reglages } from '../reglages';
 import { goutteDe, type Goutte } from '../regles/ennemis';
 import { categorieDe } from '../regles/kaka';
 import type { Point } from '../regles/monde';
-import { combatGagne, feuilleOuverte, secondesRestantes, type Partie } from '../regles/partie';
+import { bullesEn, combatGagne, etatDuBoss, feuilleOuverte, secondesRestantes, type Partie } from '../regles/partie';
 import { gouttesDeRaoul } from '../regles/raoul';
 import { ETIQUETTE_LINGETTE } from '../textes';
 import { AnimationKaka, clignement, collerCaca } from './animation';
@@ -19,6 +19,9 @@ import { Decor, dessinerEau, dessinerTuilesVives } from './decor';
 import type { Effets } from './effets';
 import { caler, coller, image, rect, type Ctx } from './images';
 import { dessinerRaoul } from './rendu-raoul';
+import {
+  dessinerAlerte, dessinerAspirobot, dessinerBulles, dessinerCargo, dessinerDebouche, dessinerDesinfectant, dessinerJets, dessinerOdile, dessinerSouffles,
+} from './rendu-station';
 
 /** Temps d'un clignotement de Kaka invincible, en s. */
 const CLIGNOTEMENT = 0.08;
@@ -31,24 +34,28 @@ export interface Scene {
   decor: Decor;
   effets: Effets;
   animation: AnimationKaka;
+  fiche: Pick<Fiche, 'habits' | 'chrono'>;
   /** Horloge des petites animations : elle tourne même avant le premier appui. */
   horloge: number;
 }
 
 export function dessinerJeu(ctx: Ctx, scene: Scene): void {
   const { partie, reglages, decor, effets, animation, horloge } = scene;
+  const { habits, chrono } = scene.fiche;
   const camera = { x: caler(scene.camera.x), y: caler(scene.camera.y) };
-  const { monde, modele, kaka, temps, raoul, arene } = partie;
+  const { monde, modele, kaka, temps, raoul, arene, odile, salle } = partie;
   const place = (p: Point): readonly [number, number] => [p.x - camera.x, p.y - camera.y];
   const visible = (p: Point): boolean =>
     p.x > camera.x - 70 && p.x < camera.x + VUE_LARGEUR + 70 && p.y > camera.y - 40 && p.y < camera.y + VUE_HAUTEUR + 60;
 
-  decor.dessinerFonds(ctx, camera, horloge, partie.chrono / reglages.chrono.duree);
+  const reste = partie.chrono / reglages.chrono.duree;
+  decor.dessinerFonds(ctx, camera, horloge, chrono === 'pluie' ? reste : 0);
   if (arene) dessinerVieuxTuyau(ctx, arene.sommetGauche - camera.x, arene.sommet - camera.y);
   dessinerEau(ctx, monde, camera, horloge, reglages, false);
   decor.dessinerMurs(ctx, camera);
   dessinerTuilesVives(ctx, monde, modele, camera, horloge);
-  if (arene && effets.lumiere > 0) dessinerLumiere(ctx, arene.droite - camera.x, arene.sol - camera.y, effets.lumiere);
+  dessinerSouffles(ctx, monde, camera, horloge, reglages);
+  if (salle && effets.lumiere > 0) dessinerLumiere(ctx, salle.droite - camera.x, salle.sol - camera.y, effets.lumiere);
 
   modele.objets.forEach((o, i) => {
     if (!visible(o)) return;
@@ -72,17 +79,18 @@ export function dessinerJeu(ctx: Ctx, scene: Scene): void {
         break;
       }
       case 'passage':
-        coller(ctx, image(`bouée ${fait}`, () => dessinerBouee(fait)), x - 12, y - 42);
+        coller(ctx, image(`${habits.passage} ${fait}`, () => (habits.passage === 'bouée' ? dessinerBouee(fait) : dessinerDebouche(fait))), x - 12, y - 42);
         break;
       case 'source':
         rect(ctx, x - 6, y - TUILE, 12, 4, '#120B22');
         rect(ctx, x - 5, y - TUILE, 10, 3, '#7C6D9E');
         rect(ctx, x - 3, y - TUILE + 3, 6, 3, '#120B22');
-        rect(ctx, x - 2, y - TUILE + 3, 4, 2, '#EEFF2E');
+        rect(ctx, x - 2, y - TUILE + 3, 4, 2, habits.goutte === 'javel' ? '#EEFF2E' : '#5AF0F0');
         break;
       case 'kakette': {
-        const flotte = Math.sin(horloge * 1.8);
-        coller(ctx, image('nénuphar', dessinerNenuphar), x - 23, y - 5 + flotte);
+        const apesanteur = habits.kakette === 'en apesanteur';
+        const flotte = Math.sin(horloge * 1.8) * (apesanteur ? 4 : 1) - (apesanteur ? 12 : 0);
+        if (!apesanteur) coller(ctx, image('nénuphar', dessinerNenuphar), x - 23, y - 5 + flotte);
         collerCaca(ctx, { categorie: 'gros', noeud: true, yeux: clignement(horloge, 1.2) ? 'fermes' : 'ouverts' }, x, y - 1 + flotte, true);
         break;
       }
@@ -90,20 +98,23 @@ export function dessinerJeu(ctx: Ctx, scene: Scene): void {
   });
 
   if (raoul && arene) dessinerRaoul(ctx, raoul, arene, camera, horloge, reglages);
+  if (odile && salle) dessinerOdile(ctx, odile, salle, camera, horloge, reglages);
+  const bulles = bullesEn(partie, reglages, VUE_LARGEUR + 60);
+  dessinerBulles(ctx, bulles, camera, reglages, false);
 
   for (const rat of partie.rats) {
     if (!rat.vivant || !visible(rat)) continue;
     const [x, y] = place(rat);
     // Ses pattes suivent le chemin fait : elles ne patinent pas.
     const pas = Math.floor(rat.x / 6) % 2;
-    coller(ctx, image(`rat ${pas}`, () => dessinerRat(pas)), rat.sens > 0 ? x - 13 : x - 9, y - 13, rat.sens < 0);
+    coller(ctx, image(`${habits.rat} ${pas}`, () => (habits.rat === 'rat' ? dessinerRat(pas) : dessinerAspirobot(pas))), rat.sens > 0 ? x - 13 : x - 9, y - 13, rat.sens < 0);
   }
 
   const lingettes = (etat: 'flotte' | 'accrochee'): void => {
     for (const lingette of partie.lingettes) {
       if (lingette.etat !== etat) continue;
       const accrochee = etat === 'accrochee';
-      const [x, y] = place(accrochee ? kaka : { x: lingette.x, y: lingette.y + Math.sin(horloge * 3 + lingette.x) });
+      const [x, y] = place(accrochee ? kaka : { x: lingette.x, y: lingette.y + Math.sin(horloge * 3 + lingette.x) * (habits.lingette === 'dans l’air' ? 2 : 1) });
       if (x < -60 || x > VUE_LARGEUR + 60) continue;
       const etiquette = image('étiquette', () => dessinerEtiquette(ETIQUETTE_LINGETTE));
       const haut = accrochee ? y - 50 : y - 32;
@@ -132,24 +143,32 @@ export function dessinerJeu(ctx: Ctx, scene: Scene): void {
   }
   lingettes('accrochee');
   dessinerEau(ctx, monde, camera, horloge, reglages, true);
+  dessinerBulles(ctx, bulles, camera, reglages, true);
 
   for (const s of partie.sources) {
     const { goutte } = goutteDe(s, temps, reglages);
-    if (goutte && visible({ x: s.x, y: s.sol })) dessinerJavel(ctx, goutte, camera);
+    if (goutte && visible({ x: s.x, y: s.sol })) dessinerJavel(ctx, goutte, camera, habits.goutte);
   }
-  if (raoul && arene) for (const goutte of gouttesDeRaoul(raoul, arene, reglages)) dessinerJavel(ctx, goutte, camera);
+  dessinerJets(ctx, partie.jets, temps, camera, reglages);
+  if (raoul && arene) for (const goutte of gouttesDeRaoul(raoul, arene, reglages)) dessinerJavel(ctx, goutte, camera, habits.goutte);
   effets.particules.dessiner(ctx, camera);
+  if (chrono === 'cargo' && etatDuBoss(partie) !== 'vaincu') dessinerAlerte(ctx, battements(temps, reglages), reste, VUE_HAUTEUR);
+}
+
+/** Le battement de l'alerte accélère sans à-coup : sa vitesse grandit avec le temps passé. */
+function battements(temps: number, reglages: Reglages): number {
+  return temps * 2 + (temps * temps * 5) / reglages.chrono.duree;
 }
 
 /** L'ombre d'abord, qui grandit, puis la goutte. */
-function dessinerJavel(ctx: Ctx, { x, y, sol, annonce }: Goutte, camera: Point): void {
+function dessinerJavel(ctx: Ctx, { x, y, sol, annonce }: Goutte, camera: Point, habit: Fiche['habits']['goutte']): void {
   const [ex, es] = [x - camera.x, sol - camera.y];
   const ombre = 4 + Math.round(6 * annonce) * 2;
   ctx.globalAlpha = 0.45 + 0.4 * annonce;
   rect(ctx, ex - ombre / 2, es - 1, ombre, 3, '#0B0616');
   rect(ctx, ex - ombre / 2 + 2, es - 2, ombre - 4, 1, '#0B0616');
   ctx.globalAlpha = 1;
-  if (y !== undefined) coller(ctx, image('goutte', dessinerGoutte), ex - 4, y - camera.y - 11);
+  if (y !== undefined) coller(ctx, habit === 'javel' ? image('goutte', dessinerGoutte) : image('désinfectant', dessinerDesinfectant), ex - 4, y - camera.y - 11);
 }
 
 /** Au centre de l'antre : le vieux tuyau qui porte les trois plateformes. */
@@ -186,7 +205,7 @@ const ENCRE = '#17121C';
 const BATTEMENT = 0.9;
 
 /** En haut de l'écran : taille de Kaka, grains, temps restant, vies. */
-export function dessinerCompteurs(ctx: Ctx, partie: Partie, reglages: Reglages, horloge: number, effets: Effets): void {
+export function dessinerCompteurs(ctx: Ctx, partie: Partie, reglages: Reglages, horloge: number, effets: Effets, chrono: Fiche['chrono']): void {
   const taille = effets.tailleMontree(partie.kaka.taille);
   const texte = (t: string, x: number, y: number, c = '#FFFFFF'): void => coller(ctx, image(`compteur ${t} ${c}`, () => blocDeTexte(t, 200, c)), x - 1, y - 1);
   const cadre = (x: number, l: number): void => {
@@ -214,7 +233,8 @@ export function dessinerCompteurs(ctx: Ctx, partie: Partie, reglages: Reglages, 
   const urgent = secondes <= reglages.chrono.alerte && !combatGagne(partie);
   cadre(166, 52);
   if (urgent) rect(ctx, 167, 5, 50, 13, Math.floor(horloge * 3) % 2 ? '#DE202E' : '#96101E');
-  dessinerNuage(ctx, 170, 6, horloge, secondes / reglages.chrono.duree);
+  if (chrono === 'pluie') dessinerNuage(ctx, 170, 6, horloge, secondes / reglages.chrono.duree);
+  else dessinerCargo(ctx, 170, 6, horloge, secondes / reglages.chrono.duree);
   const lisible = `${Math.floor(secondes / 60)}:${String(secondes % 60).padStart(2, '0')}`;
   texte(lisible, 213 - largeurTexte(lisible), 8);
 
@@ -242,21 +262,29 @@ function dessinerNuage(ctx: Ctx, x: number, y: number, horloge: number, force: n
 }
 
 /** Le message du moment, sous les compteurs. Le boss a droit à son nom en grand. */
-export function dessinerMessage(ctx: Ctx, texte: string, boss: Fiche['boss']): void {
+export function dessinerMessage(ctx: Ctx, texte: string, boss: Fiche['boss'], enBas: boolean): void {
   const milieu = VUE_LARGEUR / 2;
   if (texte.startsWith(boss.nom)) {
     const nom = image(`nom ${boss.nom}`, () => blocDeTexte(boss.nom, 300, '#FFCB7A', '#14040A'));
-    fondSombre(ctx, milieu - nom.width - 6, 22, nom.width * 2 + 12, nom.height * 2 + 4);
-    ctx.drawImage(nom, milieu - nom.width, 24, nom.width * 2, nom.height * 2);
+    const haut = enBas ? BAS : 22;
+    fondSombre(ctx, milieu - nom.width - 6, haut, nom.width * 2 + 12, nom.height * 2 + 4);
+    ctx.drawImage(nom, milieu - nom.width, haut + 2, nom.width * 2, nom.height * 2);
     const replique = image(`réplique ${boss.nom}`, () => blocDeTexte(boss.replique, 300, ENCRE));
-    const [x, y] = [VUE_LARGEUR - replique.width - 24, 54];
-    bulleDeParole(ctx, x, y, replique);
+    // ODILE attend au plafond, au fond de la salle : sa bulle se range à sa gauche.
+    if (enBas) bulleDeParole(ctx, 262 - replique.width, 36, replique, 'droite');
+    else bulleDeParole(ctx, VUE_LARGEUR - replique.width - 24, 54, replique, 'bas');
     return;
   }
   const bloc = image(`message ${texte}`, () => blocDeTexte(texte, 300, '#FFFFFF'));
-  const [x, y] = [Math.round(milieu - bloc.width / 2) - 7, 25];
+  const [x, y] = [Math.round(milieu - bloc.width / 2) - 7, enBas ? BAS + 6 : 25];
   fondSombre(ctx, x, y, bloc.width + 14, bloc.height + 7);
   coller(ctx, bloc, x + 7, y + 4);
+}
+
+/** Dans la salle d'ODILE, les messages passent sous le plancher : en haut, ils cacheraient sa tête et ses voyants. */
+const BAS = 160;
+export function messageEnBas({ odile, salle, kaka }: Pick<Partie, 'odile' | 'salle' | 'kaka'>): boolean {
+  return odile !== undefined && salle !== undefined && kaka.x > salle.gauche;
 }
 
 /** Le même fond pour tous les messages : sombre, coins cassés, un filet brun en bas. */
@@ -269,7 +297,7 @@ function fondSombre(ctx: Ctx, x: number, y: number, l: number, h: number): void 
   rect(ctx, x + 2, y + h - 2, l - 4, 1, '#B86C34');
 }
 
-function bulleDeParole(ctx: Ctx, x: number, y: number, texte: HTMLCanvasElement): void {
+function bulleDeParole(ctx: Ctx, x: number, y: number, texte: HTMLCanvasElement, pointe: 'bas' | 'droite'): void {
   const [l, h] = [texte.width + 10, texte.height + 6];
   rect(ctx, x + 1, y - 1, l - 2, h + 2, ENCRE);
   rect(ctx, x - 1, y + 1, l + 2, h - 2, ENCRE);
@@ -277,6 +305,12 @@ function bulleDeParole(ctx: Ctx, x: number, y: number, texte: HTMLCanvasElement)
   rect(ctx, x + 1, y, l - 2, h, '#FFFFFF');
   rect(ctx, x, y + 1, l, h - 2, '#FFFFFF');
   for (let i = 0; i < 9; i++) {
+    if (pointe === 'droite') {
+      const demi = Math.max(0, 5 - (i >> 1));
+      rect(ctx, x + l + i, y + h / 2 - demi, 1, 2 * demi + 1, ENCRE);
+      rect(ctx, x + l + i - 1, y + h / 2 - demi + 1, 1, Math.max(0, 2 * demi - 1), '#FFFFFF');
+      continue;
+    }
     rect(ctx, x + l * 0.45 + i - 1, y + h + i, 11 - i, 1, ENCRE);
     rect(ctx, x + l * 0.45 + i, y + h + i - 1, 9 - i, 1, '#FFFFFF');
   }

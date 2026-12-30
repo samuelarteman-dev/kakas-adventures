@@ -246,3 +246,34 @@ Une ligne par choix que le document ne tranche pas.
 - Le navigateur retient les niveaux ouverts dans la case `kaka-niveaux`. Le record du niveau 1 reste dans `kaka-record`.
 - Les décors d'un seul niveau à la fois sont en mémoire. En changer efface les précédents.
 - Un seul ancien test a été adapté : le 19 appelait les décors par leur numéro, il les appelle par leur nom. Il vérifie toujours la même chose.
+
+## Niveau 2, « La station » : étape 2, sans habillage
+
+**Le parcours**
+
+- Les zones 3 et 4 font 214 et 220 tuiles. Ta fiche disait que la durée passe devant la longueur : parti en Gros, le robot met 119,6 s, pour une cible de 115 à 130 s.
+- Une bulle d'eau fait 40 px de large. Elle monte et descend de 24 px, en 4 secondes. Dedans, Kaka fond comme dans l'eau des égouts, coule à 60 px/s, et peut ressauter à tout moment.
+- Un souffle de côté pousse à 60 px/s, un souffle vers le haut porte à 90 px/s. Le souffle seul, sans piège, se présente avant la cheminée.
+- Un jet de côté coûte 15 points, comme une goutte. Le premier passe au-dessus de la tête de Kaka, pour se montrer sans blesser.
+- Un point de passage compte jusqu'à 200 px de haut dans la station, contre 60 px dans les égouts. Sinon, Petit, qui saute à 118 px, passait par-dessus celui d'ODILE et elle n'arrivait jamais.
+- Dans le conduit, le premier appui après l'entrée est déjà une poussée. À 1 point ou moins, une poussée ne coûte plus rien : on ne meurt pas d'avoir trop poussé.
+
+**ODILE**
+
+- Le bouton compte dès qu'un bout de Kaka le touche en tombant, sur ses 32 px de large. Et ODILE se juge « au-dessus de lui » à 8 px près.
+- Les bulles de la salle flottent à 132 et 252 px du bord, à 72 px du sol, donc entre les lingettes. 81 combats joués avec elles, dans les trois tailles : tous gagnés.
+- Elle entre par le fond de la salle, et ses messages passent sous le plancher. En haut de l'écran, ils cachaient sa tête et ses trois voyants.
+
+**L'affichage provisoire**
+
+- L'ouverture et les trois fins sont des écrans de texte de 3,5 s.
+- Les musiques et les bruits sont empruntés aux égouts. Le compteur montre déjà le petit cargo et sa flamme, et la lumière vire à l'orange.
+- « Vie suivante » mène tout droit à la station. La scène de la réincarnation est pour l'étape 3.
+- Rien ne tombe du ciel dans la station : la pluie reste dans les égouts.
+
+**Le panneau de la page d'essai**
+
+- Il ouvre les deux niveaux, gagnés ou pas, sans toucher au niveau retenu par le jeu.
+- Chaque niveau a ses curseurs et sa mémoire. La vitesse au sol et la dissolution sont communes : elles se règlent dans les égouts, et n'agissent pour l'instant que là.
+
+**Un texte manque** : « Secoue-toi ! Saute, saute, saute. », l'aide de la première lingette, n'est ni dans tes textes communs ni dans ceux du niveau 2. La station reprend celui des égouts.

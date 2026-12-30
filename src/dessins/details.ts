@@ -277,6 +277,8 @@ export function detaillerTerrain(c: Calque, monde: Monde, zone: Zone): void {
   const vide = (col: number, lig: number): boolean => lire(col, lig) === TUILES.VIDE;
   const occupee = new Set(monde.objets.map((o) => `${o.col},${o.lig}`));
   const { decor } = zone;
+  // Les murs de la station restent nus tant qu'elle n'est pas habillée.
+  if (!MOUSSES[decor]) return;
   for (let lig = 0; lig < zone.lignes; lig++) {
     for (let col = 0; col < zone.colonnes; col++) {
       const [a, b] = [zone.col + col, zone.lig + lig];
@@ -290,10 +292,11 @@ export function detaillerTerrain(c: Calque, monde: Monde, zone: Zone): void {
   }
 }
 
+const MOUSSES: Partial<Record<NomDecor, Trio>> = { siphon: ['#BCD5E1', '#E8FAFF', '#FFFFFF'], colonne: ['#354560', '#4C6080', '#6A80A0'], grandEgout: ['#2F6B34', '#4A8A3C', '#6FA83C'], vieuxReseau: ['#2B1F47', '#4F3B78', '#705699'], antre: ['#451219', '#661D24', '#8C3234'], riviere: ['#532A4C', '#733C58', '#985468'] };
+
 /** Ce qui pend sous un plafond. Court, et de la couleur du mur : ça ne se confond avec aucun danger. */
 function plafond(c: Calque, decor: NomDecor, x: number, y: number, graine: number): void {
-  const mousses: Record<NomDecor, Trio> = { siphon: ['#BCD5E1', '#E8FAFF', '#FFFFFF'], colonne: ['#354560', '#4C6080', '#6A80A0'], grandEgout: ['#2F6B34', '#4A8A3C', '#6FA83C'], vieuxReseau: ['#2B1F47', '#4F3B78', '#705699'], antre: ['#451219', '#661D24', '#8C3234'], riviere: ['#532A4C', '#733C58', '#985468'] };
-  const [sombre, moyen, clair] = mousses[decor];
+  const [sombre, moyen, clair] = MOUSSES[decor]!;
   for (let i = 0; i < TUILE; i++) {
     const h = hasard(graine * 16 + i, 211);
     if (decor === 'grandEgout' || decor === 'riviere') {

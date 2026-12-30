@@ -2,11 +2,24 @@
 import allure from './panneau.css?inline';
 import { CATEGORIES, type Categorie, type Reglages } from '../reglages';
 import type { Zone } from '../regles/monde';
-import { appliquer, CURSEURS, NOMS, resultat, texteACopier, valeursOrigine, type Valeurs } from './valeurs';
+import { appliquer, NOMS, resultat, texteACopier, valeursOrigine, type Curseur, type Valeurs } from './valeurs';
 
-const CASE_MEMOIRE = 'kaka-reglages-etape-3';
+/** Ce que le panneau sait d'un niveau. */
+export interface NiveauReglable {
+  nom: string;
+  zones: readonly Zone[];
+  curseurs: readonly Curseur[];
+  /** Les réglages en cours, que les curseurs modifient, et ceux d'origine. */
+  reglages: Reglages;
+  origine: Reglages;
+  /** Titre du texte à copier. */
+  titre: string;
+  /** Où ses curseurs survivent à une page rechargée. */
+  caseMemoire: string;
+}
 
 interface Actions {
+  choisirNiveau(rang: number): void;
   imposerTaille(categorie: Categorie): void;
   allerEnZone(numero: number): void;
   /** Donne une vie (1) ou en retire une (-1). */
@@ -17,6 +30,8 @@ interface Actions {
 export interface Panneau {
   /** Montre la taille et les vies du moment. Appelé à chaque image. */
   montrer(taille: number, categorie: Categorie, vies: number): void;
+  /** Le jeu a changé de niveau : ses zones et ses curseurs prennent la place des autres. */
+  montrerNiveau(rang: number): void;
 }
 
 function creer<K extends keyof HTMLElementTagNameMap>(
@@ -30,15 +45,15 @@ function creer<K extends keyof HTMLElementTagNameMap>(
 }
 
 /** Les curseurs déplacés survivent à une page rechargée, tant que l'origine n'a pas bougé. */
-function relire(): Valeurs {
-  const valeurs = valeursOrigine();
+function relire({ curseurs, caseMemoire }: NiveauReglable): Valeurs {
+  const valeurs = valeursOrigine(curseurs);
   try {
-    const memoire = JSON.parse(localStorage.getItem(CASE_MEMOIRE) ?? 'null') as {
+    const memoire = JSON.parse(localStorage.getItem(caseMemoire) ?? 'null') as {
       origine: Valeurs;
       valeurs: Valeurs;
     } | null;
     if (!memoire || JSON.stringify(memoire.origine) !== JSON.stringify(valeurs)) return valeurs;
-    for (const c of CURSEURS) {
+    for (const c of curseurs) {
       const v = memoire.valeurs[c.id];
       if (typeof v === 'number' && v >= c.min && v <= c.max) valeurs[c.id] = v;
     }
@@ -48,16 +63,19 @@ function relire(): Valeurs {
   return valeurs;
 }
 
-function memoriser(valeurs: Valeurs): void {
+function memoriser({ curseurs, caseMemoire }: NiveauReglable, valeurs: Valeurs): void {
   try {
-    localStorage.setItem(CASE_MEMOIRE, JSON.stringify({ origine: valeursOrigine(), valeurs }));
+    localStorage.setItem(caseMemoire, JSON.stringify({ origine: valeursOrigine(curseurs), valeurs }));
   } catch {
     // Navigation privée ou mémoire pleine : tant pis, le jeu continue.
   }
 }
 
-export function creerPanneau(scene: HTMLElement, reglages: Reglages, zones: readonly Zone[], actions: Actions): Panneau {
-  let valeurs = relire();
+export function creerPanneau(scene: HTMLElement, niveaux: readonly NiveauReglable[], rangDepart: number, actions: Actions): Panneau {
+  let rang = rangDepart;
+  const valeursDe = niveaux.map(relire);
+  // Même un niveau jamais ouvert dans le panneau se joue avec ses curseurs retenus.
+  niveaux.forEach((n, i) => appliquer(valeursDe[i]!, n.reglages, n.origine));
   document.head.append(creer('style', { textContent: allure }));
 
   const ouvrir = creer('button', { type: 'button', id: 'ouvrir-panneau', textContent: 'Réglages' });
@@ -93,55 +111,66 @@ export function creerPanneau(scene: HTMLElement, reglages: Reglages, zones: read
   });
   recommencer.addEventListener('click', () => actions.recommencer());
 
-  // Raccourcis pour tester une zone sans refaire tout le chemin.
-  const boutonsZone = zones.map(({ numero, nom }) => {
-    const bouton = creer('button', { type: 'button', textContent: `${numero}. ${nom}` });
-    bouton.addEventListener('click', () => actions.allerEnZone(numero));
+  // Le niveau : tous sont ouverts ici, gagnés ou pas.
+  const boutonsNiveau = niveaux.map(({ nom }, i) => {
+    const bouton = creer('button', { type: 'button', textContent: `${i + 1}. ${nom}` });
+    bouton.addEventListener('click', () => actions.choisirNiveau(i));
     return bouton;
   });
 
-  // Curseurs, rangés par groupe.
-  const rafraichir: (() => void)[] = [];
-  const blocs: Node[] = [];
-  let groupe = '';
-  for (const c of CURSEURS) {
-    if (c.groupe !== groupe) {
-      groupe = c.groupe;
-      blocs.push(creer('h3', { textContent: groupe }));
-      if (groupe === 'Gravité') {
-        blocs.push(creer('p', { textContent: 'Change la durée du saut. La hauteur choisie au-dessus ne bouge pas.' }));
+  // Raccourcis pour tester une zone sans refaire tout le chemin.
+  const boutonsZone = (zones: readonly Zone[]): HTMLElement[] =>
+    zones.map(({ numero, nom }) => {
+      const bouton = creer('button', { type: 'button', textContent: `${numero}. ${nom}` });
+      bouton.addEventListener('click', () => actions.allerEnZone(numero));
+      return bouton;
+    });
+  const grilleZones = creer('div', { className: 'grille' });
+
+  // Curseurs du niveau choisi, rangés par groupe.
+  let rafraichir: (() => void)[] = [];
+  const blocs = creer('div');
+  const creerCurseurs = (curseurs: readonly Curseur[]): Node[] => {
+    const blocs: Node[] = [];
+    let groupe = '';
+    for (const c of curseurs) {
+      if (c.groupe !== groupe) {
+        groupe = c.groupe;
+        blocs.push(creer('h3', { textContent: groupe }));
+        if (groupe === 'Gravité') {
+          blocs.push(creer('p', { textContent: 'Change la durée du saut. La hauteur choisie ne bouge pas.' }));
+        }
       }
+      const lecture = creer('output');
+      const curseur = creer('input', { type: 'range', id: c.id });
+      // Les bornes d'abord : sinon le navigateur ramène la valeur entre 0 et 100.
+      Object.assign(curseur, { min: String(c.min), max: String(c.max), step: '1' });
+      const etiquette = creer('label', { htmlFor: c.id }, c.nom, lecture, curseur);
+      curseur.addEventListener('input', () => {
+        valeursDe[rang]![c.id] = curseur.valueAsNumber;
+        toutAppliquer();
+      });
+      blocs.push(etiquette);
+      rafraichir.push(() => {
+        const valeur = valeursDe[rang]![c.id]!;
+        curseur.value = String(valeur);
+        lecture.textContent = `${valeur} ${c.unite}`;
+        etiquette.classList.toggle('change', valeur !== c.origine);
+      });
     }
-    const lecture = creer('output');
-    const curseur = creer('input', { type: 'range', id: c.id });
-    // Les bornes d'abord : sinon le navigateur ramène la valeur entre 0 et 100.
-    Object.assign(curseur, { min: String(c.min), max: String(c.max), step: '1' });
-    const etiquette = creer('label', { htmlFor: c.id }, c.nom, lecture, curseur);
-    curseur.addEventListener('input', () => {
-      valeurs[c.id] = curseur.valueAsNumber;
-      toutAppliquer();
-    });
-    blocs.push(etiquette);
-    rafraichir.push(() => {
-      const valeur = valeurs[c.id]!;
-      curseur.value = String(valeur);
-      lecture.textContent = `${valeur} ${c.unite}`;
-      etiquette.classList.toggle('change', valeur !== c.origine);
-    });
-  }
-  const resultats = CATEGORIES.map((c) => {
-    const ligne = creer('p');
-    rafraichir.push(() => (ligne.textContent = `${NOMS[c]} : ${resultat(c, reglages)}.`));
-    return ligne;
-  });
+    return blocs;
+  };
+  const resultats = CATEGORIES.map(() => creer('p'));
 
   // Affiché seulement si le navigateur refuse la copie. Il disparaît dès qu'une valeur change.
   const secours = creer('textarea', { readOnly: true, hidden: true, ariaLabel: 'Mes réglages' });
   const toutAppliquer = (): void => {
     secours.hidden = true;
-    appliquer(valeurs, reglages);
+    const [niveau, valeurs] = [niveaux[rang]!, valeursDe[rang]!];
+    appliquer(valeurs, niveau.reglages, niveau.origine);
     for (const maj of rafraichir) maj();
-    memoriser(valeurs);
+    CATEGORIES.forEach((c, i) => (resultats[i]!.textContent = `${NOMS[c]} : ${resultat(c, niveau.reglages)}.`));
+    memoriser(niveau, valeurs);
   };
 
   // Copier et revenir en arrière.
@@ -152,7 +181,8 @@ export function creerPanneau(scene: HTMLElement, reglages: Reglages, zones: read
   });
   let retourTexte = 0;
   copier.addEventListener('click', () => {
-    void copierTexte(texteACopier(valeurs, reglages), secours).then((reussi) => {
+    const { reglages, curseurs, titre } = niveaux[rang]!;
+    void copierTexte(texteACopier(valeursDe[rang]!, reglages, curseurs, titre), secours).then((reussi) => {
       copier.textContent = reussi ? 'Copié !' : 'Copie le texte ci-dessous';
       window.clearTimeout(retourTexte);
       retourTexte = window.setTimeout(() => (copier.textContent = 'Copier mes réglages'), 2500);
@@ -164,21 +194,23 @@ export function creerPanneau(scene: HTMLElement, reglages: Reglages, zones: read
     textContent: "Remettre les valeurs d'origine",
   });
   origine.addEventListener('click', () => {
-    valeurs = valeursOrigine();
+    valeursDe[rang] = valeursOrigine(niveaux[rang]!.curseurs);
     toutAppliquer();
   });
 
   panneau.append(
     creer('div', { className: 'tete' }, creer('h2', { textContent: 'Réglages' }), fermer),
+    creer('h3', { textContent: 'Niveau' }),
+    creer('div', { className: 'grille' }, ...boutonsNiveau),
     creer('h3', {}, 'Taille de Kaka', tailleDuMoment),
     creer('div', { className: 'rangee' }, ...boutonsTaille.values()),
     creer('h3', {}, 'Vies', viesDuMoment),
     creer('div', { className: 'rangee' }, ...boutonsVie),
     creer('h3', { textContent: 'Aller directement à une zone' }),
-    creer('div', { className: 'grille' }, ...boutonsZone),
+    grilleZones,
     creer('p', { textContent: 'Kaka garde sa taille du moment, et le chrono repart de 4 minutes.' }),
     recommencer,
-    ...blocs,
+    blocs,
     creer('h3', { textContent: 'Ce que ça donne' }),
     ...resultats,
     copier,
@@ -200,10 +232,19 @@ export function creerPanneau(scene: HTMLElement, reglages: Reglages, zones: read
   scene.after(panneau);
   // Fermé au départ : on joue d'abord, on règle ensuite.
   basculer(false);
-  toutAppliquer();
+  const montrerNiveau = (nouveau: number): void => {
+    rang = nouveau;
+    boutonsNiveau.forEach((b, i) => (b.ariaPressed = String(i === rang)));
+    grilleZones.replaceChildren(...boutonsZone(niveaux[rang]!.zones));
+    rafraichir = [];
+    blocs.replaceChildren(...creerCurseurs(niveaux[rang]!.curseurs));
+    toutAppliquer();
+  };
+  montrerNiveau(rang);
 
   let dejaMontree = '';
   return {
+    montrerNiveau,
     montrer(taille, categorie, vies) {
       const texte = `${taille} sur 100`;
       if (texte + vies === dejaMontree) return;

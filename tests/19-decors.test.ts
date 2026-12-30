@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { PALETTE_CACA } from '../src/dessins/caca';
 import { peindreFonds, peindreTerrain, THEMES, VITESSES } from '../src/dessins/decors';
-import { NIVEAU } from '../src/niveau/niveau';
+import { NIVEAUX } from '../src/niveau/niveaux';
 import { VUE_HAUTEUR, VUE_LARGEUR } from '../src/reglages';
 
 const rvb = (c: number): [number, number, number] => [c & 255, (c >> 8) & 255, (c >> 16) & 255];
@@ -13,7 +13,7 @@ it('trois plans, trois vitesses différentes', () => {
   expect(new Set(VITESSES).size).toBe(3);
 });
 
-describe.each(NIVEAU.zones.map((z) => [z.numero, z] as const))('Zone %i', (_numero, zone) => {
+describe.each(NIVEAUX.flatMap((n) => n.monde.zones.map((z) => [n.nom, z.numero, z, n.monde] as const)))('%s, zone %i', (_nom, _numero, zone, monde) => {
   const plans = peindreFonds(zone.decor);
   it('a ses trois plans, et le plus lointain remplit l’écran', () => {
     expect(plans).toHaveLength(3);
@@ -36,7 +36,7 @@ describe.each(NIVEAU.zones.map((z) => [z.numero, z] as const))('Zone %i', (_nume
     expect(ecart(fond, hexa(PALETTE_CACA.L))).toBeGreaterThan(70);
   });
   it('a des murs peints partout où il y a un mur', () => {
-    const terrain = peindreTerrain(NIVEAU, zone);
+    const terrain = peindreTerrain(monde, zone);
     expect([terrain.l, terrain.h]).toEqual([zone.colonnes * 16, zone.lignes * 16]);
     expect(terrain.pixels.some((p) => p !== 0)).toBe(true);
   });
