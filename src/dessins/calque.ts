@@ -154,3 +154,15 @@ export function hasard(a: number, b = 0, c = 0): number {
   n = Math.imul(n ^ (n >>> 13), 1274126177);
   return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
 }
+
+/** Dégradé vertical par bandes, avec un tramage de pixels entre deux bandes. */
+export function degrade(c: Calque, teintes: readonly string[], haut = 0, bas = c.h): void {
+  const n = teintes.length;
+  for (let y = haut; y < bas; y++) {
+    const p = ((y - haut) / (bas - haut)) * (n - 1);
+    for (let x = 0; x < c.l; x++) {
+      const trame = ((x & 1) * 2 + ((x ^ y) & 1)) / 4 + 0.125;
+      c.point(x, y, teintes[Math.min(n - 1, Math.floor(p) + (p % 1 > trame ? 1 : 0))]!);
+    }
+  }
+}

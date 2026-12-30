@@ -3,6 +3,7 @@
 import { TUILE } from '../reglages';
 import { tuileEn, TUILES, type Monde, type NomDecor, type Zone } from '../regles/monde';
 import { Calque, couleur, depuisTexte, hasard } from './calque';
+import { auSolDeLaStation, dansLaParoi, estStation, plafondDeLaStation } from './fonds-station';
 
 type Trio = readonly [string, string, string];
 
@@ -277,13 +278,18 @@ export function detaillerTerrain(c: Calque, monde: Monde, zone: Zone): void {
   const vide = (col: number, lig: number): boolean => lire(col, lig) === TUILES.VIDE;
   const occupee = new Set(monde.objets.map((o) => `${o.col},${o.lig}`));
   const { decor } = zone;
-  // Les murs de la station restent nus tant qu'elle n'est pas habillée.
-  if (!MOUSSES[decor]) return;
   for (let lig = 0; lig < zone.lignes; lig++) {
     for (let col = 0; col < zone.colonnes; col++) {
       const [a, b] = [zone.col + col, zone.lig + lig];
       if (!mur(a, b)) continue;
       const [x, y] = [col * TUILE, lig * TUILE];
+      if (estStation(decor)) {
+        if (vide(a, b + 1) && lig + 1 < zone.lignes) plafondDeLaStation(c, decor, x, y + TUILE, hasard(a, b, 206));
+        if (vide(a, b - 1) && lig > 0 && !occupee.has(`${a},${b - 1}`) && hasard(a, b, 201) > 0.86) auSolDeLaStation(c, decor, x + 3 + Math.floor(hasard(a, b, 202) * 7), y + 1, hasard(a, b, 203));
+        // Un panneau sur quinze environ s'ouvre, souffle ou fuit : tous alignés sur la tôle.
+        if (a % 2 === 0 && hasard(a, b, 204) > 0.93 && [-1, 0, 1, 2].every((dx) => mur(a + dx, b) && mur(a + dx, b - 1) && mur(a + dx, b + 1))) dansLaParoi(c, decor, x + 16, y + 8, hasard(a, b, 205));
+        continue;
+      }
       if (vide(a, b + 1) && lig + 1 < zone.lignes) plafond(c, decor, x, y + TUILE, a * 31 + b);
       if (vide(a, b - 1) && lig > 0 && !occupee.has(`${a},${b - 1}`) && hasard(a, b, 201) > 0.72) auSol(c, decor, x + 3 + Math.floor(hasard(a, b, 202) * 7), y + 1, hasard(a, b, 203));
       const coeur = [-1, 0, 1].every((dy) => [-1, 0, 1].every((dx) => mur(a + dx, b + dy)));

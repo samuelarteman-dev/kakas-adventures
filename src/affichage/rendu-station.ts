@@ -1,6 +1,7 @@
-// Ce qui n'existe que dans la station : bulles d'eau, souffles, jets de côté, ODILE. Des formes simples, pour l'instant.
-import { dessinerGoutte, dessinerLingette } from '../dessins/bestiaire';
-import { Calque } from '../dessins/calque';
+// Ce qui n'existe que dans la station : bulles d'eau, souffles, jets de côté, aspirobots renversés, ODILE.
+import { dessinerLingette } from '../dessins/bestiaire';
+import { halo } from '../dessins/details';
+import { dessinerBulleDEau, dessinerDesinfectant, dessinerRenverse, dessinerTeteOdile, dessinerVoyant, TETE, VUES_RENVERSE } from '../dessins/objets-station';
 import { TUILE, VUE_LARGEUR, type Reglages } from '../reglages';
 import { jetDe, type Jet } from '../regles/ennemis';
 import { TUILES, type Monde, type Point } from '../regles/monde';
@@ -11,56 +12,11 @@ import { caler, coller, image, rect, type Ctx } from './images';
 const ENCRE = '#17121C';
 const modulo = (a: number, n: number): number => ((a % n) + n) % n;
 
-/** Robot aspirateur, 22 × 13 : tout rond, un œil lumineux. */
-export function dessinerAspirobot(pas: number): Calque {
-  const c = new Calque(22, 13);
-  c.ovale(11, 7, 9, 4.6, '#8E97A6').ovale(11, 5.6, 8, 3, '#DDE3EA').rect(3, 8, 16, 2, '#5E6675');
-  c.rect(15, 5, 3, 3, '#1B2118').rect(16, 5, 2, 2, '#58F0C0');
-  c.rect(4 + pas, 11, 3, 1, '#3A404C').rect(14 - pas, 11, 3, 1, '#3A404C');
-  return c.contour(ENCRE);
-}
-
-/** Débouche-toilettes planté par sa ventouse, 24 × 42. Le manche s'allume au passage de Kaka. */
-export function dessinerDebouche(allume: boolean): Calque {
-  const [bois, clair] = allume ? ['#FFC61A', '#FFF3A8'] : ['#8A6A44', '#B08E62'];
-  const c = new Calque(24, 42);
-  c.rect(10, 1, 4, 30, bois!).rect(11, 1, 1, 30, clair!).ovale(12, 1.5, 2.6, 1.4, clair!);
-  for (let i = 0; i < 9; i++) {
-    const demi = 3 + Math.round(6 * Math.sqrt(i / 8));
-    c.rect(12 - demi, 31 + i, 2 * demi, 1, i < 2 ? '#F06A5A' : '#C2362E');
-  }
-  return c.rect(3, 40, 18, 1, '#7E1A1A').contour(ENCRE);
-}
-
-/** Les gouttes de désinfectant ont la forme des gouttes de javel, en bleu vert. */
-export function dessinerDesinfectant(): Calque {
-  const modele = dessinerGoutte();
-  const c = new Calque(modele.l, modele.h);
-  for (let y = 0; y < c.h; y++) for (let x = 0; x < c.l; x++) if (modele.lire(x, y)) c.point(x, y, y > 7 ? '#12B8C8' : '#5AF0F0');
-  return c.point(2, 6, '#FFFFFF').point(2, 7, '#FFFFFF').contour('#0A4A58');
-}
-
-function dessinerBulle(rayon: number, devant: boolean): Calque {
-  const c = new Calque(2 * rayon + 3, 2 * rayon + 3);
-  const m = rayon + 1;
-  for (let y = 0; y < c.h; y++) {
-    for (let x = 0; x < c.l; x++) {
-      const d = Math.hypot(x - m, y - m);
-      if (d > rayon + 0.4) continue;
-      if (d > rayon - 1) c.point(x, y, '#E8FAFF');
-      // Devant Kaka, une trame légère : on le voit au travers.
-      else if (devant ? (x + y) % 4 === 0 && x % 2 === 0 : (x + y) % 2 === 0) c.point(x, y, devant ? '#9CDCFA' : '#3E9BDC');
-      else if (!devant) c.point(x, y, '#5CB4EA');
-    }
-  }
-  return c.rect(m - rayon * 0.5, m - rayon * 0.62, 5, 2, '#FFFFFF').rect(m - rayon * 0.62, m - rayon * 0.45, 2, 3, '#FFFFFF');
-}
-
 export function dessinerBulles(ctx: Ctx, centres: readonly Point[], camera: Point, reglages: Reglages, devant: boolean): void {
   const { rayon } = reglages.bulle;
   for (const { x, y } of centres) {
     if (x < camera.x - rayon - 4 || x > camera.x + VUE_LARGEUR + rayon + 4) continue;
-    coller(ctx, image(`bulle d'eau ${rayon} ${devant}`, () => dessinerBulle(rayon, devant)), x - camera.x - rayon - 1, y - camera.y - rayon - 1);
+    coller(ctx, image(`bulle d'eau ${rayon} ${devant}`, () => dessinerBulleDEau(rayon, devant)), x - camera.x - rayon - 1, y - camera.y - rayon - 1);
   }
 }
 
@@ -112,30 +68,76 @@ export function dessinerJets(ctx: Ctx, jets: readonly Jet[], temps: number, came
   }
 }
 
-const OEIL = { cherche: '#58F0A0', vise: '#FF9A2A', aspire: '#FF3A2A', dort: '#2A3A44' } as const;
+/** Un aspirobot retourné par un saut : il tourne sur lui-même, ralentit, et s'éteint. */
+export const REPOS = 2.2;
+export function dessinerAspirobotRetourne(ctx: Ctx, x: number, y: number, age: number): void {
+  // Un petit bond, puis il retombe sur le dos.
+  const bond = age < 0.3 ? Math.sin((age / 0.3) * Math.PI) * 12 : 0;
+  // Trois tours, de plus en plus mous.
+  const p = Math.min(1, age / 1.5);
+  const vue = Math.floor(modulo(3 * (1 - (1 - p) ** 2), 1) * VUES_RENVERSE);
+  const oeil = age > 1.5 ? 'éteint' : age > 0.9 && Math.floor(age * 14) % 2 ? 'pâle' : 'allumé';
+  // Éteint, il s'efface : rien ne traîne sous les pieds de Kaka.
+  if (age > REPOS - 0.4 && Math.floor(age * 16) % 2) return;
+  coller(ctx, image(`renversé ${vue} ${oeil}`, () => dessinerRenverse(vue, oeil)), x - 12, y - 13 - bond);
+  if (age > 1.5) for (let i = 0; i < 2; i++) rect(ctx, x - 3 + i * 5 + Math.sin(age * 6 + i) * 2, y - 15 - (age - 1.5) * 16 - i * 4, 2, 2, '#C9D2DC');
+}
+
+const PUPILLE = { cherche: ['#58F0A0', '#D8FFE8'], vise: ['#FF9A2A', '#FFE0A8'], aspire: ['#FF3A2A', '#FFC0A8'] } as const;
+
+/** Un segment du bras, pixel par pixel. */
+function segment(ctx: Ctx, x1: number, y1: number, x2: number, y2: number, epais: number, teinte: string): void {
+  const pas = Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 2));
+  for (let i = 0; i <= pas; i++) rect(ctx, Math.round(x1 + ((x2 - x1) * i) / pas - epais / 2), Math.round(y1 + ((y2 - y1) * i) / pas - epais / 2), epais, epais, teinte);
+}
+
+/** Le bras articulé : un chariot sur son rail, une épaule, un coude, un poignet caché derrière la tête. */
+function dessinerBras(ctx: Ctx, x: number, plafond: number, y: number, cote: number): void {
+  const LONG = 62;
+  const [hx, hy, px, py] = [x, plafond + 3, x + 24, y + 18];
+  const demi = Math.min(LONG - 1, Math.hypot(px - hx, py - hy) / 2);
+  const [cx, cy] = [x + 12 + cote * Math.sqrt(LONG ** 2 - demi ** 2), (hy + py) / 2];
+  for (const [epais, teinte] of [[9, ENCRE], [7, '#8FB4C8'], [3, '#C9E2EE']] as const) segment(ctx, cx, cy, px, py, epais, teinte);
+  for (const [epais, teinte] of [[9, ENCRE], [7, '#A4C6D8'], [3, '#E4F2F8']] as const) segment(ctx, hx, hy, cx, cy, epais, teinte);
+  for (const [ax, ay] of [[hx, hy], [cx, cy]] as const) {
+    rect(ctx, ax - 6, ay - 5, 12, 10, ENCRE), rect(ctx, ax - 5, ay - 6, 10, 12, ENCRE);
+    rect(ctx, ax - 4, ay - 4, 8, 8, '#D8202A'), rect(ctx, ax - 4, ay - 4, 8, 2, '#FF8A78'), rect(ctx, ax - 1, ay - 1, 2, 2, ENCRE);
+  }
+}
 
 /** Les lingettes de la salle, le cône de lumière, puis la tête au bout de son bras. */
-export function dessinerOdile(ctx: Ctx, odile: Odile, salle: Salle, camera: Point, horloge: number, reglages: Reglages): void {
+export function dessinerOdile(ctx: Ctx, odile: Odile, salle: Salle, camera: Point, horloge: number, reglages: Reglages, kakaX: number): void {
   const o = reglages.odile;
-  const [gauche, sol, plafond] = [salle.gauche - camera.x, salle.sol - camera.y, salle.plafond - camera.y];
+  const [gauche, droite, sol, plafond] = [salle.gauche - camera.x, salle.droite - camera.x, salle.sol - camera.y, salle.plafond - camera.y];
   if (gauche > VUE_LARGEUR || gauche < -VUE_LARGEUR * 2) return;
   const x = odile.x - camera.x;
   const { phase } = odile;
 
   if (phase === 'vise' || phase === 'aspire') {
     const demi = o.cone / 2;
-    ctx.globalAlpha = phase === 'vise' ? 0.35 : 0.5;
     ctx.fillStyle = phase === 'vise' ? '#FFC46A' : '#FF7A5A';
-    ctx.beginPath();
-    ctx.moveTo(x - 12, plafond + 36);
-    ctx.lineTo(x + 12, plafond + 36);
-    ctx.lineTo(x + demi, sol);
-    ctx.lineTo(x - demi, sol);
-    ctx.fill();
+    for (const [part, force] of [[1, 0.26], [0.62, 0.22]] as const) {
+      ctx.globalAlpha = phase === 'vise' ? force : force + 0.1;
+      ctx.beginPath();
+      ctx.moveTo(x - 18 * part, plafond + 38);
+      ctx.lineTo(x + 18 * part, plafond + 38);
+      ctx.lineTo(x + demi * part, sol);
+      ctx.lineTo(x - demi * part, sol);
+      ctx.fill();
+    }
     ctx.globalAlpha = 1;
     rect(ctx, x - demi, sol - 1, o.cone, 2, phase === 'vise' ? '#FF9A2A' : '#FF3A2A');
-    // L'air remonte vers la tête.
-    if (phase === 'aspire') for (let i = 0; i < 9; i++) rect(ctx, x - 20 + i * 5 * (0.6 + 0.1 * (i % 3)), sol - modulo(horloge * 190 + i * 23, sol - plafond - 40), 1, 8, '#FFFFFF');
+    for (const bord of [-demi, demi - 2]) rect(ctx, x + bord, sol - 5, 2, 5, phase === 'vise' ? '#FF9A2A' : '#FF3A2A');
+    if (phase === 'aspire') {
+      // L'air remonte vers la tête, avec tout ce qui traîne : poussières et bouts de papier.
+      for (let i = 0; i < 14; i++) {
+        const monte = modulo(horloge * (1.5 + (i % 4) * 0.3) + i * 0.21, 1);
+        const large = demi * (1 - monte) + 12 * monte;
+        const [tx, ty] = [x + Math.sin(i * 2.4 + monte * 4) * large, sol - monte * (sol - plafond - 40)];
+        if (i % 3) rect(ctx, tx, ty, 1, 9, '#FFFFFF');
+        else rect(ctx, tx - 1, ty, 3, 2, i % 2 ? '#FFFFFF' : '#C9B48A');
+      }
+    }
   }
 
   o.lingettes.forEach((place, i) => {
@@ -148,37 +150,87 @@ export function dessinerOdile(ctx: Ctx, odile: Odile, salle: Salle, camera: Poin
   });
 
   const bas = descente(odile, reglages);
-  // Au sol, le bouton arrive pile à sa hauteur : la tête s'est un peu tassée.
+  // Au sol, le bouton arrive pile à sa hauteur : son suceur s'est écrasé.
   const hauteur = 40 - 4 * bas;
   const y = plafond + (sol - o.hauteurBouton - plafond) * bas;
-  const l = o.largeur;
-  rect(ctx, x - 5, plafond, 10, Math.max(0, y - plafond + 6), ENCRE);
-  rect(ctx, x - 3, plafond, 6, Math.max(0, y - plafond + 6), '#8FB4C8');
-  const secousse = phase === 'tombe' || phase === 'recrache' ? Math.round(Math.sin(horloge * 50)) : 0;
-  // Le bouton d'arrêt d'urgence, sur le dessus.
-  const vif = phase === 'sonnee' && Math.floor(horloge * 6) % 2 === 0;
-  rect(ctx, x - o.largeurBouton / 2 + secousse, y, o.largeurBouton, 8, ENCRE);
-  rect(ctx, x - o.largeurBouton / 2 + 1 + secousse, y + 1, o.largeurBouton - 2, 6, vif ? '#FF6A5A' : '#D8202A');
-  rect(ctx, x - l / 2 + secousse, y + 7, l, hauteur - 7, ENCRE);
-  rect(ctx, x - l / 2 + 1 + secousse, y + 8, l - 2, hauteur - 9, '#E4EEF4');
-  rect(ctx, x - l / 2 + 1 + secousse, y + hauteur - 8, l - 2, 7, '#5E7C8E');
-  // Invincible, elle clignote.
-  if (phase === 'remonte' && Math.floor(horloge * 12) % 2) rect(ctx, x - l / 2 + 1, y + 8, l - 2, hauteur - 9, '#FFFFFF');
+
+  rect(ctx, gauche, plafond, droite - gauche, 4, ENCRE);
+  rect(ctx, gauche, plafond, droite - gauche, 3, '#7FA6BC');
+  rect(ctx, gauche, plafond, droite - gauche, 1, '#C9E2EE');
+  // Le bras tient la tête par l'épaule droite : le bouton, sur le dessus, reste dégagé. Le coude se serre près du mur.
+  dessinerBras(ctx, x, plafond, y, Math.max(0, Math.min(1, (droite - x - 20) / 62)));
+
   const eteinte = phase === 's’éteint' || phase === 'eteinte';
-  const oeil = eteinte || phase === 'sonnee' || phase === 'tombe' ? OEIL.dort : phase === 'vise' ? OEIL.vise : phase === 'aspire' ? OEIL.aspire : OEIL.cherche;
-  rect(ctx, x - 13 + secousse, y + 12, 26, 14, ENCRE);
-  rect(ctx, x - 11 + secousse, y + 14, 22, 10, eteinte ? '#0E2A38' : '#24323C');
+  const secousse = phase === 'tombe' || phase === 'recrache' ? Math.round(Math.sin(horloge * 50)) : 0;
+  const tx = x + secousse;
+  // Le suceur : il s'ouvre grand pour aspirer, il s'écrase au sol.
+  const [bouche, lippe] = [phase === 'aspire' ? 25 : 20, Math.max(2, hauteur - 7 - TETE.h + 2)];
+  rect(ctx, tx - bouche - 1, y + 35, bouche * 2 + 2, lippe + 1, ENCRE);
+  rect(ctx, tx - bouche, y + 35, bouche * 2, lippe - 1, '#4A5A66');
+  if (phase === 'aspire') rect(ctx, tx - bouche + 3, y + 35 + lippe - 3, bouche * 2 - 6, 2, '#FF7A5A');
+  // La lingette avalée dépasse encore : c'est elle qui la bouche.
+  if (phase === 'tombe' || phase === 'sonnee') for (let i = 0; i < 3; i++) rect(ctx, tx - 14 + i * 9, y + 33 + (i % 2), 7, 4, i % 2 ? '#C5D3CC' : '#F4F7F2');
+
+  // Le bouton d'arrêt d'urgence, sur le dessus, dans son cadre jaune et noir.
+  const vif = phase === 'sonnee' && Math.floor(horloge * 6) % 2 === 0;
+  if (phase === 'sonnee') {
+    ctx.globalAlpha = 0.5 + 0.3 * Math.sin(horloge * 18);
+    coller(ctx, image('halo 26 #FF5A4A', () => halo(26, '#FF5A4A')), tx - 26, y - 22);
+    ctx.globalAlpha = 1;
+  }
+  const b = o.largeurBouton;
+  rect(ctx, tx - b / 2, y, b, 8, ENCRE);
+  rect(ctx, tx - b / 2 + 1, y + 1, b - 2, 6, vif ? '#FF6A5A' : eteinte ? '#8A2A30' : '#D8202A');
+  rect(ctx, tx - b / 2 + 3, y + 1, b - 6, 2, vif ? '#FFD0C8' : eteinte ? '#A84048' : '#FF8A78');
+
+  const touchee = phase === 'remonte' && Math.floor(horloge * 12) % 2 === 1;
+  const mine = eteinte ? 'éteinte' : touchee ? 'touchée' : 'polie';
+  coller(ctx, image(`tête d'ODILE ${mine}`, () => dessinerTeteOdile(mine)), tx - TETE.l / 2, y + 7);
+  for (let i = 0; i < b + 4; i += 4) rect(ctx, tx - b / 2 - 2 + i, y + 7, 4, 2, i % 8 ? ENCRE : '#FFC61A');
+
+  // L'œil. (ox, oy) : son centre.
+  const [ox, oy] = [tx, y + 18];
   if (eteinte) {
     // Une barre de chargement, qui n'avance pas.
-    rect(ctx, x - 9, y + 17, 18, 4, '#5AF0F0');
-    rect(ctx, x - 8, y + 18, 16, 2, '#0E2A38');
-    rect(ctx, x - 8, y + 18, 2, 2, '#5AF0F0');
-  } else rect(ctx, x - 4 + secousse, y + 15, 8, 8, oeil);
+    rect(ctx, ox - 11, oy - 3, 22, 6, '#5AF0F0');
+    rect(ctx, ox - 10, oy - 2, 20, 4, '#0E2A38');
+    rect(ctx, ox - 9, oy - 1, 3, 2, '#5AF0F0');
+  } else if (phase === 'tombe' || phase === 'sonnee') {
+    // Sonnée : une spirale dans l'œil, et trois étoiles qui tournent.
+    for (let i = 0; i < 12; i++) {
+      const [a, r] = [i * 0.75 + horloge * 9, 0.8 + i * 0.42];
+      rect(ctx, ox + Math.cos(a) * r * 1.5 - 1, oy + Math.sin(a) * r - 1, 2, 2, i > 8 ? '#2E8A66' : '#58F0A0');
+    }
+    if (phase === 'sonnee') for (let i = 0; i < 3; i++) {
+      const a = horloge * 4 + i * 2.09;
+      const [ex, ey] = [tx + Math.cos(a) * 36, y - 6 + Math.sin(a) * 5];
+      rect(ctx, ex - 2, ey, 5, 1, '#FFE070'), rect(ctx, ex, ey - 2, 1, 5, '#FFE070');
+    }
+  } else {
+    const humeur = phase === 'vise' ? 'vise' : phase === 'aspire' ? 'aspire' : 'cherche';
+    const [iris, clair] = PUPILLE[humeur];
+    // Elle suit Kaka du regard, sans jamais hausser le ton.
+    const vers = Math.max(-6, Math.min(6, (kakaX - odile.x) / 12));
+    const r = humeur === 'aspire' ? 5 : 4;
+    rect(ctx, ox + vers - r, oy - r + 1, 2 * r, 2 * r - 2, iris), rect(ctx, ox + vers - r + 1, oy - r, 2 * r - 2, 2 * r, iris);
+    rect(ctx, ox + vers - 1, oy - 1, 3, 3, '#0E1620'), rect(ctx, ox + vers - 3, oy - 3, 2, 2, clair);
+    // Ses paupières : à demi closes quand elle vise, et un clin d'œil de temps en temps.
+    const cligne = humeur === 'cherche' && modulo(horloge, 3.1) < 0.12;
+    if (cligne) rect(ctx, ox - 13, oy - 6, 27, 12, '#D3E1EA'), rect(ctx, ox - 13, oy, 27, 1, ENCRE);
+    else if (humeur === 'vise') rect(ctx, ox - 12, oy - 6, 25, 4, '#D3E1EA'), rect(ctx, ox - 12, oy - 2, 25, 1, ENCRE), rect(ctx, ox - 10, oy + 4, 21, 2, '#D3E1EA');
+  }
   // Trois voyants verts : sa barre de vie.
   for (let i = 0; i < 3; i++) {
-    rect(ctx, x - 28 + secousse + (i === 2 ? 46 : i * 7), y + 13, 6, 6, ENCRE);
-    rect(ctx, x - 27 + secousse + (i === 2 ? 46 : i * 7), y + 14, 4, 4, i < odile.voyants ? '#3AF07A' : '#3A4650');
+    const vert = i < odile.voyants;
+    coller(ctx, image(`voyant ${vert}`, () => dessinerVoyant(vert)), tx - 11 + i * 8, y + 29);
   }
+  // Débranchée, elle fume un peu.
+  if (eteinte) for (let i = 0; i < 4; i++) {
+    const age = modulo(horloge * 0.5 + i * 0.25, 1);
+    ctx.globalAlpha = 0.6 * (1 - age);
+    rect(ctx, tx + 20 + Math.sin(age * 6 + i) * 4, y + 6 - age * 34, 3 + age * 4, 3 + age * 3, '#8FA9B8');
+  }
+  ctx.globalAlpha = 1;
 }
 
 /** Le petit cargo du compteur : sa flamme grandit à mesure que le départ approche. */

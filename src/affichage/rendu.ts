@@ -5,6 +5,7 @@ import {
 } from '../dessins/bestiaire';
 import { hasard } from '../dessins/calque';
 import { halo } from '../dessins/details';
+import { dessinerAspirobot, dessinerDebouche, dessinerDesinfectant } from '../dessins/objets-station';
 import { blocDeTexte, largeurTexte } from '../dessins/police';
 import type { Fiche } from '../niveau/fiche';
 import { TUILE, VUE_HAUTEUR, VUE_LARGEUR, type Reglages } from '../reglages';
@@ -19,9 +20,7 @@ import { Decor, dessinerEau, dessinerTuilesVives } from './decor';
 import type { Effets } from './effets';
 import { caler, coller, image, rect, type Ctx } from './images';
 import { dessinerRaoul } from './rendu-raoul';
-import {
-  dessinerAlerte, dessinerAspirobot, dessinerBulles, dessinerCargo, dessinerDebouche, dessinerDesinfectant, dessinerJets, dessinerOdile, dessinerSouffles,
-} from './rendu-station';
+import { dessinerAlerte, dessinerAspirobotRetourne, dessinerBulles, dessinerCargo, dessinerJets, dessinerOdile, dessinerSouffles } from './rendu-station';
 
 /** Temps d'un clignotement de Kaka invincible, en s. */
 const CLIGNOTEMENT = 0.08;
@@ -49,7 +48,9 @@ export function dessinerJeu(ctx: Ctx, scene: Scene): void {
     p.x > camera.x - 70 && p.x < camera.x + VUE_LARGEUR + 70 && p.y > camera.y - 40 && p.y < camera.y + VUE_HAUTEUR + 60;
 
   const reste = partie.chrono / reglages.chrono.duree;
-  decor.dessinerFonds(ctx, camera, horloge, chrono === 'pluie' ? reste : 0);
+  const alerte = chrono === 'cargo' && etatDuBoss(partie) !== 'vaincu';
+  const phase = battements(temps, reglages);
+  decor.dessinerFonds(ctx, camera, horloge, chrono === 'pluie' ? reste : 0, { alerte: alerte ? 1 - reste : 0, phase: alerte ? phase : horloge, kaka: kaka.x - camera.x });
   if (arene) dessinerVieuxTuyau(ctx, arene.sommetGauche - camera.x, arene.sommet - camera.y);
   dessinerEau(ctx, monde, camera, horloge, reglages, false);
   decor.dessinerMurs(ctx, camera);
@@ -83,7 +84,7 @@ export function dessinerJeu(ctx: Ctx, scene: Scene): void {
         break;
       case 'source':
         rect(ctx, x - 6, y - TUILE, 12, 4, '#120B22');
-        rect(ctx, x - 5, y - TUILE, 10, 3, '#7C6D9E');
+        rect(ctx, x - 5, y - TUILE, 10, 3, habits.goutte === 'javel' ? '#7C6D9E' : '#7E9AA6');
         rect(ctx, x - 3, y - TUILE + 3, 6, 3, '#120B22');
         rect(ctx, x - 2, y - TUILE + 3, 4, 2, habits.goutte === 'javel' ? '#EEFF2E' : '#5AF0F0');
         break;
@@ -98,7 +99,7 @@ export function dessinerJeu(ctx: Ctx, scene: Scene): void {
   });
 
   if (raoul && arene) dessinerRaoul(ctx, raoul, arene, camera, horloge, reglages);
-  if (odile && salle) dessinerOdile(ctx, odile, salle, camera, horloge, reglages);
+  if (odile && salle) dessinerOdile(ctx, odile, salle, camera, horloge, reglages, kaka.x);
   const bulles = bullesEn(partie, reglages, VUE_LARGEUR + 60);
   dessinerBulles(ctx, bulles, camera, reglages, false);
 
@@ -107,8 +108,10 @@ export function dessinerJeu(ctx: Ctx, scene: Scene): void {
     const [x, y] = place(rat);
     // Ses pattes suivent le chemin fait : elles ne patinent pas.
     const pas = Math.floor(rat.x / 6) % 2;
-    coller(ctx, image(`${habits.rat} ${pas}`, () => (habits.rat === 'rat' ? dessinerRat(pas) : dessinerAspirobot(pas))), rat.sens > 0 ? x - 13 : x - 9, y - 13, rat.sens < 0);
+    coller(ctx, image(`${habits.rat} ${pas}`, () => (habits.rat === 'rat' ? dessinerRat(pas) : dessinerAspirobot(pas))), rat.sens > 0 ? x - 13 : x - 9, y - (habits.rat === 'rat' ? 13 : 12), rat.sens < 0);
   }
+
+  for (const r of effets.retournes) dessinerAspirobotRetourne(ctx, r.x - camera.x, r.y - camera.y, r.age);
 
   const lingettes = (etat: 'flotte' | 'accrochee'): void => {
     for (const lingette of partie.lingettes) {
@@ -152,7 +155,7 @@ export function dessinerJeu(ctx: Ctx, scene: Scene): void {
   dessinerJets(ctx, partie.jets, temps, camera, reglages);
   if (raoul && arene) for (const goutte of gouttesDeRaoul(raoul, arene, reglages)) dessinerJavel(ctx, goutte, camera, habits.goutte);
   effets.particules.dessiner(ctx, camera);
-  if (chrono === 'cargo' && etatDuBoss(partie) !== 'vaincu') dessinerAlerte(ctx, battements(temps, reglages), reste, VUE_HAUTEUR);
+  if (alerte) dessinerAlerte(ctx, phase, reste, VUE_HAUTEUR);
 }
 
 /** Le battement de l'alerte accélère sans à-coup : sa vitesse grandit avec le temps passé. */

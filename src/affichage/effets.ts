@@ -13,7 +13,7 @@ import { gouttesDeRaoul, type Phase } from '../regles/raoul';
 import type { NomBruit } from '../son/bruitages';
 import { versToile } from './images';
 import { Particules } from './particules';
-import { dessinerAspirobot } from './rendu-station';
+import { REPOS } from './rendu-station';
 
 const BRUN = ['#8A4B20', '#B86C34', '#6B3716', '#3B1F0E'];
 const ECUME = ['#FFFFFF', '#CFEFFF', '#7CC6F2'];
@@ -61,6 +61,8 @@ export class Effets {
   croissance: { age: number; depuis: number } | undefined;
   /** Temps écoulé depuis la dernière graine de vie : le nouveau cœur bat. */
   battement = Infinity;
+  /** Les aspirobots renversés, et depuis combien de temps. */
+  retournes: { x: number; y: number; age: number }[] = [];
   private foulee = 0;
   private dansLeau = false;
   private bulles = 0;
@@ -107,7 +109,7 @@ export class Effets {
           p.jeter(x, y - 14, { nombre: 24, couleurs: ['#FFF3A8', '#FFC61A', '#F0304A', '#FFFFFF'], cote: 90, haut: 130, poids: 150, duree: 0.8, etendue: [16, 18] });
           break;
         case 'rat':
-          p.jeter(x, y, { nombre: 12, couleurs: ['#A69DB5', '#77708A', '#D98A8A'], cote: 90, haut: 90, duree: 0.45, etendue: [16, 6] });
+          p.jeter(x, y, { nombre: 12, couleurs: this.habits.rat === 'rat' ? ['#A69DB5', '#77708A', '#D98A8A'] : ['#E4E9EF', '#AEB7C4', '#58F0C0', '#FFE070'], cote: 90, haut: 90, duree: 0.45, etendue: [16, 6] });
           break;
         case 'bouchon':
           p.jeter(x + (partie.kaka.vx >= 0 ? 16 : -16), y - 14, { nombre: 34, couleurs: ['#FFFFFF', '#E8E6DC', '#CFCBBB'], cote: 120, haut: 150, duree: 0.8, taille: 3, etendue: [16, 32] });
@@ -159,7 +161,9 @@ export class Effets {
     partie.rats.forEach((r, i) => {
       if (r.vivant || !avant.rats[i]?.vivant) return;
       const cote = r.x === x ? r.sens : Math.sign(r.x - x);
-      p.jeter(r.x + cote * 4, r.y - 8, { nombre: 1, couleurs: [''], cote: 0, haut: 0, elan: [cote * 62, -140], poids: 620, duree: 1.4, etendue: [0, 0], image: ratAssomme(this.habits.rat) });
+      // Un aspirobot, lui, reste sur place, sur le dos : il tourne, puis il s'éteint.
+      if (this.habits.rat === 'aspirobot') this.retournes.push({ x: r.x, y: r.y, age: 0 });
+      else p.jeter(r.x + cote * 4, r.y - 8, { nombre: 1, couleurs: [''], cote: 0, haut: 0, elan: [cote * 62, -140], poids: 620, duree: 1.4, etendue: [0, 0], image: ratAssomme() });
     });
 
     // Un demi-tour en pleine course, ou une longue course, soulève la poussière.
@@ -203,6 +207,8 @@ export class Effets {
   avancer(partie: Partie, ecoule: number): void {
     this.particules.avancer(ecoule);
     this.battement += ecoule;
+    for (const r of this.retournes) r.age += ecoule;
+    this.retournes = this.retournes.filter((r) => r.age < REPOS);
     if (this.croissance && (this.croissance.age += ecoule) >= CROISSANCE) this.croissance = undefined;
     this.tremblement = Math.max(0, this.tremblement - ecoule * 14);
     const ouverte = etatDuBoss(partie) === 'vaincu' || zoneEn(partie.monde, partie.kaka)?.role === 'arrivee';
@@ -235,6 +241,7 @@ export class Effets {
 
   vider(): void {
     this.particules.vider();
+    this.retournes = [];
     this.croissance = undefined;
     this.battement = Infinity;
     this.tremblement = 0;
@@ -245,16 +252,15 @@ export class Effets {
   }
 }
 
-const assommes = new Map<Habits['rat'], HTMLCanvasElement>();
-function ratAssomme(habit: Habits['rat']): HTMLCanvasElement {
-  let toile = assommes.get(habit);
-  if (!toile) {
-    const debout = habit === 'rat' ? dessinerRat(0) : dessinerAspirobot(0);
+let assomme: HTMLCanvasElement | undefined;
+function ratAssomme(): HTMLCanvasElement {
+  if (!assomme) {
+    const debout = dessinerRat(0);
     const retourne = new Calque(debout.l, debout.h);
     for (let j = 0; j < debout.h; j++) for (let i = 0; i < debout.l; i++) retourne.point(i, debout.h - 1 - j, debout.lire(i, j));
-    assommes.set(habit, (toile = versToile(retourne)));
+    assomme = versToile(retourne);
   }
-  return toile;
+  return assomme;
 }
 
 let dent: HTMLCanvasElement | undefined;

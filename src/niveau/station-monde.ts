@@ -8,7 +8,7 @@ import serre from './station-4-serre.txt?raw';
 import odile from './station-5-odile.txt?raw';
 import cargo from './station-6-cargo.txt?raw';
 
-const zone = (numero: number, nom: string, role: Role, decor: NomDecor, col: number, texte: string) => ({ numero, nom, role, decor, col, lig: 0, texte });
+const zone = (numero: number, nom: string, role: Role, decor: NomDecor, col: number, texte: string) => ({ numero, nom, role, decor, col, lig: 0, texte, pilier: col > 0 });
 
 export const STATION_MONDE = assembler(
   [

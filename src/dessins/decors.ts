@@ -1,8 +1,9 @@
 // Les décors de chaque zone, par leur nom : textures des murs, et trois plans de fond par zone.
 import { TUILE } from '../reglages';
 import { tuileEn, TUILES, type Monde, type NomDecor, type Zone } from '../regles/monde';
-import { Calque, couleur, hasard } from './calque';
+import { Calque, couleur, degrade, hasard } from './calque';
 import { detaillerFonds, detaillerTerrain } from './details';
+import { estStation, peindreStation } from './fonds-station';
 
 export interface Theme {
   /** Fait varier le tirage des briques d'un décor à l'autre. */
@@ -173,6 +174,7 @@ export function peindreTerrain(monde: Monde, zone: Zone): Calque {
   for (let y = H - 1; y >= 0; y--) for (let x = L - 1; x >= 0; x--) if (d[y * L + x]) (passer(x, y, 1, 0, 2), passer(x, y, 0, 1, 2), passer(x, y, 1, 1, 3), passer(x, y, -1, 1, 3));
 
   const [bl, bh, decale] = theme.brique;
+  const tole = estStation(zone.decor);
   const rampe = theme.mur.map((m) => couleur(m));
   // Au changement de zone, les briques des deux couleurs se mélangent sur deux tuiles.
   const voisine = monde.zones.find((z) => z.col + z.colonnes === zone.col && z.lig + z.lignes === zone.lig + zone.lignes);
@@ -191,14 +193,18 @@ export function peindreTerrain(monde: Monde, zone: Zone): Calque {
       const bx = mx + (rangee % 2) * decale;
       const [ix, iy] = [((bx % bl) + bl) % bl, ((my % bh) + bh) % bh];
       const brique = hasard(Math.floor(bx / bl), rangee, theme.graine);
-      const prof = v / 2 + (hasard(mx >> 1, my >> 1, 7) - 0.5) * 7;
+      // La pierre s'assombrit au hasard. La tôle, plaque par plaque : la teinte se lit au milieu de chacune.
+      const milieu = tole ? (d[Math.min(H - 1, y - iy + (bh >> 1) + M) * L + Math.min(L - 1, x - ix + (bl >> 1) + M)] || v) : v;
+      const prof = milieu / 2 + (tole ? 0 : (hasard(mx >> 1, my >> 1, 7) - 0.5) * 7);
       let ton = prof < 13 ? 3 : prof < 27 ? 2 : prof < 42 ? 1 : 0;
       if (ton > 0) {
         if (ix === bl - 1 || iy === bh - 1) ton--;
         else if ((ix === 0 || iy === 0) && ton > 1) ton = Math.min(4, ton + (zone.decor === 'siphon' || brique > 0.5 ? 1 : 0));
         else if (brique < 0.16) ton--;
       }
-      const melange = rampeVoisine && x < 36 && hasard(ton > 1 ? Math.floor(bx / bl) : mx >> 1, ton > 1 ? rangee : my >> 1, 17) > x / 36;
+      // La station est en tôle : un rivet à chaque coin de plaque.
+      if (tole && (ix === 3 || ix === bl - 4) && (iy === 3 || iy === bh - 4)) ton = prof < 27 ? 1 : ton;
+      const melange = !tole && rampeVoisine && x < 36 && hasard(ton > 1 ? Math.floor(bx / bl) : mx >> 1, ton > 1 ? rangee : my >> 1, 17) > x / 36;
       c.pixels[y * l + x] = (melange ? rampeVoisine : rampe)[ton]!;
     }
   }
@@ -256,17 +262,6 @@ export const FOND_H = 256;
 /** Vitesse de chaque plan par rapport à Kaka, du plus loin au plus près. */
 export const VITESSES = [0.12, 0.3, 0.55] as const;
 
-/** Dégradé vertical par bandes, avec un tramage de pixels entre deux bandes. */
-function degrade(c: Calque, teintes: readonly string[], haut = 0, bas = c.h): void {
-  const n = teintes.length;
-  for (let y = haut; y < bas; y++) {
-    const p = ((y - haut) / (bas - haut)) * (n - 1);
-    for (let x = 0; x < c.l; x++) {
-      const trame = ((x & 1) * 2 + ((x ^ y) & 1)) / 4 + 0.125;
-      c.point(x, y, teintes[Math.min(n - 1, Math.floor(p) + (p % 1 > trame ? 1 : 0))]!);
-    }
-  }
-}
 
 function brique(c: Calque, joint: string, l: number, h: number, densite: number, graine: number): void {
   for (let y = 0; y < c.h; y += h) {
@@ -310,28 +305,6 @@ function tuyauCouche(c: Calque, y: number, h: number, [sombre, moyen, clair]: re
   }
 }
 
-/** Station, étape 2 : un dégradé, puis des panneaux, des hublots ou des lampes, sans détail. */
-const PLANS_SIMPLES = {
-  cabine: { ciel: ['#F7F3E8', '#E9E4D4'], panneau: '#CDE6F4', lueur: '#A9D3EC', forme: 'hublot' },
-  conduit: { ciel: ['#0B1130', '#182252'], panneau: '#24336C', lueur: '#3E7FC4', forme: 'hublot' },
-  labo: { ciel: ['#E6EEEA', '#CBDAD4'], panneau: '#B2DCCB', lueur: '#8FD0B6', forme: 'panneau' },
-  serre: { ciel: ['#DCF0C4', '#BCE09E'], panneau: '#9CCF7C', lueur: '#F2A0C8', forme: 'lampe' },
-  salleOdile: { ciel: ['#DCF0F9', '#B4DAEC'], panneau: '#9CCBE2', lueur: '#D8323A', forme: 'lampe' },
-  cargo: { ciel: ['#120F0A', '#241D10'], panneau: '#3A2F18', lueur: '#A87C1E', forme: 'panneau' },
-} as const;
-
-function fondsSimples(decor: keyof typeof PLANS_SIMPLES, loin: Calque, milieu: Calque, pres: Calque): void {
-  const { ciel, panneau, lueur, forme } = PLANS_SIMPLES[decor];
-  degrade(loin, ciel);
-  for (let x = 24; x < FOND_L; x += 128) {
-    if (forme === 'hublot') milieu.ovale(x + 40, 84, 30, 30, panneau).ovale(x + 40, 84, 24, 24, lueur);
-    else milieu.rect(x, 40, 80, 88, panneau).rect(x + 6, 46, 68, 76, ciel[1]);
-    if (forme === 'lampe') milieu.rect(x + 16, 28, 48, 6, lueur);
-    if (forme === 'panneau') milieu.rect(x + 6, 46, 68, 6, lueur);
-  }
-  for (let x = 0; x < FOND_L; x += 256) pres.rect(x + 8, 0, 6, FOND_H, panneau);
-}
-
 type Fonds = readonly [Calque, Calque, Calque];
 const neuf = (): Calque => new Calque(FOND_L, FOND_H);
 
@@ -345,7 +318,7 @@ export function peindreFonds(decor: NomDecor, soleil = true): Fonds {
     case 'serre':
     case 'salleOdile':
     case 'cargo':
-      fondsSimples(decor, loin, milieu, pres);
+      peindreStation(decor, loin, milieu, pres);
       break;
     case 'colonne': {
       degrade(loin, ['#2B3850', '#31405B', '#374865', '#31405B', '#2B3850']);

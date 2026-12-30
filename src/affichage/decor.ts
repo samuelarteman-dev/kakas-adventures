@@ -1,11 +1,13 @@
 // Pose les décors à l'écran : fonds à trois vitesses, murs, eau, pluie et tuiles qui changent.
 import { Calque, hasard } from '../dessins/calque';
 import { FOND_H, FOND_L, peindreFonds, peindreTerrain, THEMES, VITESSES, type Theme } from '../dessins/decors';
+import { estStation } from '../dessins/fonds-station';
 import { TUILE, VUE_HAUTEUR, VUE_LARGEUR, type Reglages } from '../reglages';
 import { profondeur, sensDuCourant } from '../regles/eau';
 import { tuileEn, TUILES, type Monde, type NomDecor, type Point, type Zone } from '../regles/monde';
 import { caler, coller, enTranches, image, rect, versToile, type Ctx } from './images';
 import { animerFond } from './vie';
+import { animerStation, CALME, type Ambiance } from './vie-station';
 
 const modulo = (a: number, n: number): number => ((a % n) + n) % n;
 
@@ -52,7 +54,7 @@ export class Decor {
     });
   }
 
-  dessinerFonds(ctx: Ctx, camera: Point, temps: number, pluie: number): void {
+  dessinerFonds(ctx: Ctx, camera: Point, temps: number, pluie: number, ambiance: Ambiance = CALME): void {
     rect(ctx, 0, 0, VUE_LARGEUR, VUE_HAUTEUR, '#000000');
     for (const zone of this.visibles(camera)) {
       ctx.save();
@@ -67,7 +69,8 @@ export class Decor {
         for (let dx = x; dx < VUE_LARGEUR; dx += FOND_L) {
           for (let dy = y; dy < VUE_HAUTEUR; dy += FOND_H) {
             ctx.drawImage(plan, dx, dy);
-            animerFond(ctx, zone.decor, i, dx, dy, temps);
+            if (estStation(zone.decor)) animerStation(ctx, zone.decor, i, dx, dy, temps, ambiance);
+            else animerFond(ctx, zone.decor, i, dx, dy, temps);
           }
         }
         // La pluie tombe entre les plans : on la voit faiblir avec le chrono.
@@ -86,6 +89,10 @@ export class Decor {
       const y = zone.lig * TUILE - camera.y;
       if (x < -30 || x > VUE_LARGEUR || y > VUE_HAUTEUR || y < -VUE_HAUTEUR) continue;
       const { metal, contour } = THEMES[zone.decor];
+      if (estStation(zone.decor)) {
+        coller(ctx, image(`sas ${zone.decor}`, () => dessinerCadreDeSas(THEMES[zone.decor])), x - 4, y + 32);
+        continue;
+      }
       rect(ctx, x, y, 28, 160, contour);
       rect(ctx, x + 2, y, 24, 160, metal[0]);
       rect(ctx, x + 7, y, 9, 160, metal[1]);
@@ -217,6 +224,11 @@ export function dessinerTuilesVives(ctx: Ctx, monde: Monde, modele: Monde, camer
         if (voisine(0, -1) !== tuile) rect(ctx, x, y, TUILE, 3, '#8E93A8'), rect(ctx, x, y + 3, TUILE, 1, theme.contour);
         break;
       case TUILES.SORTIE:
+        if (theme === THEMES.cargo) {
+          // La porte du sas, d'un seul tenant : huit tuiles de haut.
+          if (voisine(0, -1) !== tuile) coller(ctx, image('porte du sas', dessinerPorteDeSas), x, y);
+          break;
+        }
         for (let i = 1; i < TUILE; i += 5) {
           rect(ctx, x + i - 1, y, 4, TUILE, '#14040A');
           rect(ctx, x + i, y, 2, TUILE, '#77757F');
@@ -257,4 +269,27 @@ function dessinerBouchon(rang: number): Calque {
     c.ovale(cx, cy, r, r * 0.8, '#D8D4C4').ovale(cx - 0.6, cy - 0.8, r - 1, r * 0.8 - 1, i % 2 ? '#F1EEE2' : '#FFFFFF');
   }
   return c.rect(0, 0, 1, 16, '#6F6C5E').rect(15, 0, 1, 16, '#6F6C5E');
+}
+
+/** Entre deux modules de la station : un cadre épais, avec son joint et ses bandes de danger. 36 × 128. */
+function dessinerCadreDeSas({ metal: [sombre, moyen, clair], contour }: Theme): Calque {
+  const c = new Calque(36, 128).rect(0, 0, 36, 128, contour).rect(1, 0, 34, 128, moyen).rect(2, 0, 2, 128, clair).rect(31, 0, 4, 128, sombre);
+  // La rainure où la porte dort.
+  c.rect(12, 0, 12, 128, contour).rect(13, 0, 10, 128, sombre).rect(17, 0, 2, 128, contour);
+  for (let y = 6; y < 128; y += 20) c.rect(6, y, 3, 3, sombre).point(6, y, clair).rect(27, y, 3, 3, sombre).point(27, y, clair);
+  for (const y of [40, 84]) {
+    c.rect(1, y, 34, 9, contour);
+    for (let i = 0; i < 34; i++) for (let j = 0; j < 7; j++) c.point(1 + i, y + 1 + j, (i + j) % 10 < 5 ? '#E8B02A' : '#2A2620');
+  }
+  return c;
+}
+
+/** Le sas de sortie, fermé : deux vantaux, un petit hublot, un volant. 16 × 128. */
+function dessinerPorteDeSas(): Calque {
+  const c = new Calque(16, 128).rect(0, 0, 16, 128, '#0E1A22').rect(1, 0, 14, 128, '#6E8E9E').rect(1, 0, 2, 128, '#C9E2EE').rect(12, 0, 3, 128, '#4A6676');
+  for (let y = 0; y < 128; y += 16) c.rect(1, y, 14, 1, '#4A6676').rect(1, y + 1, 14, 1, '#A4C6D8');
+  c.rect(1, 63, 14, 2, '#0E1A22').ovale(7.5, 34, 5, 7, '#0E1A22').ovale(7.5, 34, 4, 6, '#FFC61A').ovale(6.5, 32, 2, 3, '#FFF3A8');
+  c.ovale(7.5, 84, 5.5, 5.5, '#0E1A22').ovale(7.5, 84, 4.5, 4.5, '#D8202A').ovale(7.5, 84, 2.4, 2.4, '#0E1A22').rect(3, 83, 10, 2, '#FF8A78').rect(7, 79, 2, 10, '#FF8A78');
+  for (const y of [8, 108]) for (let i = 0; i < 14; i++) for (let j = 0; j < 7; j++) c.point(1 + i, y + j, (i + j) % 8 < 4 ? '#E8B02A' : '#2A2620');
+  return c;
 }
