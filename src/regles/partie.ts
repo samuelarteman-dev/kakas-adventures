@@ -31,7 +31,7 @@ import {
   type Kaka,
   type Milieu,
 } from './kaka';
-import { piedsEn, remplacerTuiles, TUILES, zoneEn, type Monde, type Objet, type Point, type TypeObjet } from './monde';
+import { piedsEn, remplacerTuiles, TUILES, zoneEn, type Monde, type Objet, type Point, type TypeFin, type TypeObjet, type Zone } from './monde';
 import {
   avancerRaoul,
   commencerCombat,
@@ -65,7 +65,7 @@ export type Evenement =
   | 'raoulArrive'
   | 'fin';
 
-export type TypeFin = 'entier' | 'grain' | 'epuration' | 'gameover';
+export type { TypeFin } from './monde';
 
 export interface Fin {
   type: TypeFin;
@@ -76,9 +76,8 @@ export interface Fin {
   taille: number;
 }
 
-/** Zones à part : la colonne où l'on tombe, et l'antre de Raoul. */
-const ZONE_COLONNE = 2;
-const ZONE_RAOUL = 5;
+/** L'antre du boss, s'il y en a un dans ce niveau. */
+const antreDe = (monde: Monde): Zone | undefined => monde.zones.find((z) => z.role === 'antre');
 const AIDES: readonly TypeObjet[] = ['aideAvance', 'aideSaut', 'aideEau', 'aideFeuille', 'aideRat'];
 const TRESORS: readonly TypeObjet[] = ['grain', 'trognon', 'graineVie', 'passage'];
 
@@ -152,9 +151,22 @@ function peupler(partie: Pick<Partie, 'modele'>, reglages: Reglages): Pick<Parti
   };
 }
 
+/** Où en est le combat. « à terre » : il a perdu, mais la sortie n'est pas encore ouverte. */
+export function etatDuBoss({ raoul }: Partie): 'absent' | 'combat' | 'à terre' | 'vaincu' {
+  if (!raoul || raoul.phase === 'absent') return 'absent';
+  if (raoul.phase === 'vaincu') return 'vaincu';
+  return raoul.dents > 0 ? 'combat' : 'à terre';
+}
+
+/** Le boss a perdu : plus rien ne presse. */
+export function combatGagne(partie: Partie): boolean {
+  const etat = etatDuBoss(partie);
+  return etat === 'à terre' || etat === 'vaincu';
+}
+
 export function creerPartie(modele: Monde, reglages: Reglages, taille = reglages.tailleDepart): Partie {
-  const zoneRaoul = modele.zones.find((z) => z.numero === ZONE_RAOUL);
-  const arene = zoneRaoul && lireArene(modele, zoneRaoul);
+  const antre = antreDe(modele);
+  const arene = antre && lireArene(modele, antre);
   return {
     modele,
     ...peupler({ modele }, reglages),
@@ -192,7 +204,7 @@ export function copierPartie(p: Partie): Partie {
 export function commencerZone(modele: Monde, reglages: Reglages, numero: number, taille: number): Partie {
   const partie = creerPartie(modele, reglages, taille);
   const zone = modele.zones.find((z) => z.numero === numero);
-  if (!zone || numero === 1) return partie;
+  if (!zone || zone === modele.zones[0]) return partie;
   const [entree] = modele.objets
     .filter((o) => o.zone === numero && (o.type === 'passage' || o.type === 'aideFeuille'))
     .sort((a, b) => a.col - b.col);
@@ -200,7 +212,7 @@ export function commencerZone(modele: Monde, reglages: Reglages, numero: number,
   const position = { x, y };
   partie.kaka = creerKaka(position, taille);
   partie.passage = { position, taille };
-  if (numero > ZONE_RAOUL && partie.raoul) {
+  if (zone.role === 'arrivee' && partie.raoul) {
     partie.raoul.phase = 'vaincu';
     partie.raoul.dents = 0;
     remplacerTuiles(partie.monde, TUILES.SORTIE, TUILES.VIDE);
@@ -246,16 +258,15 @@ export function avancerPartie(partie: Partie, commandes: Commandes, reglages: Re
   }
   partie.temps += PAS;
 
-  // Le chrono tourne même pendant la mort. Il s'arrête à la troisième dent.
-  const raoulVaincu = partie.raoul !== undefined && partie.raoul.dents === 0;
-  if (!raoulVaincu) {
+  // Le chrono tourne même pendant la mort. Il s'arrête quand le boss a perdu.
+  if (!combatGagne(partie)) {
     const avant = partie.chrono;
     partie.chrono = Math.max(0, avant - PAS);
     const { alerte } = reglages.chrono;
     if (avant > alerte && partie.chrono <= alerte) evenements.push('pluieFaiblit');
     // Pendant la dernière disparition, le chrono ne vole pas la vedette : c'est un game over.
     if (partie.chrono <= 1e-6 && partie.vies > 0) {
-      evenements.push(finir(partie, 'epuration', reglages));
+      evenements.push(finir(partie, partie.modele.regles.rate.chrono, reglages));
       return evenements;
     }
   }
@@ -264,7 +275,7 @@ export function avancerPartie(partie: Partie, commandes: Commandes, reglages: Re
     partie.attenteRetour -= PAS;
     if (partie.attenteRetour > 0) return evenements;
     if (partie.vies <= 0) {
-      evenements.push(finir(partie, 'gameover', reglages));
+      evenements.push(finir(partie, partie.modele.regles.rate.vies, reglages));
       return evenements;
     }
     revenir(partie, commandes, reglages);
@@ -354,10 +365,10 @@ const lingetteAccrochee = (partie: Partie): Lingette | undefined =>
 function milieuDe(partie: Partie, commandes: Commandes, reglages: Reglages): Milieu {
   const { kaka, monde } = partie;
   const { colonne, courant, lingette } = reglages;
-  const dansLaColonne = zoneEn(monde, kaka)?.numero === ZONE_COLONNE;
+  const enChute = zoneEn(monde, kaka)?.role === 'chute';
   const feuille = commandes.saut && kaka.vy > 0;
   return {
-    chuteMax: !dansLaColonne ? reglages.chuteMax : feuille ? colonne.chuteFeuille : colonne.chuteLibre,
+    chuteMax: !enChute ? reglages.chuteMax : feuille ? colonne.chuteFeuille : colonne.chuteLibre,
     courant: contactEau(kaka, monde, reglages).sens * courant,
     allure: lingetteAccrochee(partie) ? lingette.ralenti : 1,
   };
@@ -366,7 +377,7 @@ function milieuDe(partie: Partie, commandes: Commandes, reglages: Reglages): Mil
 /** Kaka a-t-il sa feuille de papier ouverte ? Pour l'affichage. */
 export function feuilleOuverte(partie: Partie): boolean {
   const { kaka, monde } = partie;
-  return !kaka.auSol && kaka.vy > 0 && kaka.sautTenu && zoneEn(monde, kaka)?.numero === ZONE_COLONNE;
+  return !kaka.auSol && kaka.vy > 0 && kaka.sautTenu && zoneEn(monde, kaka)?.role === 'chute';
 }
 
 /** Trois appuis sur le saut, ou deux secondes, et la lingette lâche prise. */
@@ -384,10 +395,10 @@ function secouerLingette(partie: Partie, commandes: Commandes, evenements: Evene
 function declencherAides(partie: Partie): Evenement[] {
   const { kaka, modele, faits } = partie;
   const evenements: Evenement[] = [];
-  const zone = zoneEn(modele, kaka)?.numero;
+  const zone = zoneEn(modele, kaka);
   for (const [i, o] of rayonsDe(modele).aides) {
-    if (o.zone !== zone || faits.has(i)) continue;
-    if (zone === ZONE_COLONNE ? kaka.y < o.y : kaka.x < o.x) continue;
+    if (o.zone !== zone?.numero || faits.has(i)) continue;
+    if (zone.role === 'chute' ? kaka.y < o.y : kaka.x < o.x) continue;
     marquer(partie, i);
     evenements.push(o.type as Aide);
   }
@@ -505,7 +516,7 @@ function affronter(
   if (!raoul || !arene || partie.etat !== 'jeu') return;
   if (raoul.phase === 'absent') {
     // Il attend que Kaka ait franchi le point de passage : la porte se ferme alors derrière lui.
-    if (zoneEn(monde, kaka)?.numero === ZONE_RAOUL && zoneEn(monde, partie.passage.position)?.numero === ZONE_RAOUL) {
+    if (zoneEn(monde, kaka)?.role === 'antre' && zoneEn(monde, partie.passage.position)?.role === 'antre') {
       ouvrirCombat(partie, reglages);
       evenements.push('raoulArrive');
     }

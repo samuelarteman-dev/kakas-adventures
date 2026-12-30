@@ -26,14 +26,14 @@ export function dessinerFin(ctx: Ctx, type: TypeFin, t: number, categorie: Categ
 
 /** La rivière au coucher du soleil, la berge à gauche. */
 function riviere(ctx: Ctx, t: number, decor: Decor): void {
-  const [loin, milieu, pres] = decor.fond(6);
+  const [loin, milieu, pres] = decor.fond('riviere');
   ctx.drawImage(loin!, -100, 0);
-  animerFond(ctx, 6, 0, -100, 0, t);
+  animerFond(ctx, 'riviere', 0, -100, 0, t);
   ctx.drawImage(milieu!, -60 - caler(t), 8);
-  animerFond(ctx, 6, 1, -60 - t, 8, t);
+  animerFond(ctx, 'riviere', 1, -60 - t, 8, t);
   ctx.drawImage(pres!, 40, 0);
-  animerFond(ctx, 6, 2, 40, 0, t);
-  const eau = THEMES[6]!.eau;
+  animerFond(ctx, 'riviere', 2, 40, 0, t);
+  const eau = THEMES.riviere.eau;
   nappe(ctx, RIVIERE, t, eau);
   // Le soleil se reflète.
   for (let y = RIVIERE + 4; y < VUE_HAUTEUR; y += 3) {
@@ -43,7 +43,7 @@ function riviere(ctx: Ctx, t: number, decor: Decor): void {
 }
 
 function berge(ctx: Ctx, decor: Decor): void {
-  const terrain = decor.murs(6);
+  const terrain = decor.murs('riviere');
   ctx.drawImage(terrain, 0, 157, 96, 67, -14, 149, 96, 67);
 }
 
@@ -75,7 +75,7 @@ function coeur(ctx: Ctx, x: number, y: number, age: number, grand: boolean): voi
 
 function dessinerEntier(ctx: Ctx, t: number, categorie: Categorie, decor: Decor): void {
   riviere(ctx, t, decor);
-  const eau = THEMES[6]!.eau;
+  const eau = THEMES.riviere.eau;
   const houle = Math.sin(t * 1.8);
   // La feuille s'éloigne quand ils la quittent.
   const quitte = doux(part(t, E.glissade, E.glissade + 1.6));
@@ -174,7 +174,7 @@ function dessinerGrainFinal(ctx: Ctx, t: number, decor: Decor): void {
     const p = (hasard(i, 31) + t * 0.9) % 1;
     rect(ctx, kx + (hasard(i, 32) - 0.5) * 16, ky - p * 22, 2, 2, BRUN[i % 3]!);
   }
-  gerbe(ctx, 92, RIVIERE, t - G.flotte, 12, [THEMES[6]!.eau.surface], 0.35);
+  gerbe(ctx, 92, RIVIERE, t - G.flotte, 12, [THEMES.riviere.eau.surface], 0.35);
 
   if (serre > 0.6) {
     // Contre elle.
@@ -192,8 +192,8 @@ function dessinerGrainFinal(ctx: Ctx, t: number, decor: Decor): void {
 
 /** Le soleil se couche, la nuit tombe, et Kakette regarde toujours vers les égouts. */
 function dessinerGameOver(ctx: Ctx, t: number, decor: Decor): void {
-  const eau = THEMES[6]!.eau;
-  const [, milieu, pres] = decor.fond(6);
+  const eau = THEMES.riviere.eau;
+  const [, milieu, pres] = decor.fond('riviere');
   const couche = doux(part(t, O.couchant - 0.4, O.nuit - 0.4));
   const nuit = doux(part(t, O.couchant + 0.5, O.nuit + 0.4));
   /** Assombrit tout ce qui est déjà peint, vers le bleu de la nuit. */
@@ -205,7 +205,7 @@ function dessinerGameOver(ctx: Ctx, t: number, decor: Decor): void {
     ctx.globalCompositeOperation = 'source-over';
   };
 
-  coller(ctx, image('ciel sans soleil', () => peindreFonds(6, false)[0]), -100, 0);
+  coller(ctx, image('ciel sans soleil', () => peindreFonds('riviere', false)[0]), -100, 0);
   coller(ctx, image('soleil qui part', soleil), 200 - 28, 134 - 28 + couche * 44);
   // Le ciel passe au bleu : le couchant s'éteint par-dessous.
   ctx.globalAlpha = nuit * 0.85;

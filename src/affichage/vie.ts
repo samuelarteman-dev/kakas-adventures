@@ -3,12 +3,13 @@
 import { hasard } from '../dessins/calque';
 import { FOND_H, FOND_L } from '../dessins/decors';
 import { BOUCHES, BOULE, bouleAFacettes, CHAMPIGNONS, ENCEINTES, FENETRES, halo, LAMPES, MANOMETRES, membrane, MOULIN, VILLAGE } from '../dessins/details';
+import type { NomDecor } from '../regles/monde';
 import { coller, image, rect, type Ctx } from './images';
 
 const modulo = (a: number, n: number): number => ((a % n) + n) % n;
 
 /** Fait vivre un plan de fond. (x, y) : place du coin du plan à l'écran. `plan` : 0 le plus loin, 2 le plus près. */
-export function animerFond(ctx: Ctx, numero: number, plan: number, x: number, y: number, t: number): void {
+export function animerFond(ctx: Ctx, decor: NomDecor, plan: number, x: number, y: number, t: number): void {
   const p = (px: number, py: number, l: number, h: number, teinte: string): void => rect(ctx, x + px, y + py, l, h, teinte);
   const lueur = (px: number, py: number, r: number, teinte: string, force = 1): void => {
     ctx.globalAlpha = force;
@@ -43,8 +44,8 @@ export function animerFond(ctx: Ctx, numero: number, plan: number, x: number, y:
   };
   const vacille = (graine: number): number => 0.82 + 0.12 * Math.sin(t * 9 + graine * 3) + 0.06 * Math.sin(t * 23 + graine);
 
-  switch (numero * 10 + plan) {
-    case 11:
+  switch (`${decor} ${plan}`) {
+    case 'siphon 1':
       MANOMETRES.forEach(([mx, my], i) => {
         // La pression monte, l'aiguille s'affole.
         const a = -1.6 + Math.sin(t * 0.7 + i * 2) * 1.1 + Math.sin(t * 17 + i) * 0.08;
@@ -52,7 +53,7 @@ export function animerFond(ctx: Ctx, numero: number, plan: number, x: number, y:
       });
       for (const [i, [gx, haut]] of ([[58, 43], [230, 43], [404, 43], [212, 105], [375, 160]] as const).entries()) goutte(gx, haut, 200, i, '#E8F6FC');
       break;
-    case 12:
+    case 'siphon 2':
       for (let i = 0; i < 16; i++) {
         // Des bulles montent en zigzag, et éclatent.
         const duree = 6 + hasard(i, 331) * 7;
@@ -68,7 +69,7 @@ export function animerFond(ctx: Ctx, numero: number, plan: number, x: number, y:
         if (r > 1) p(bx - r + 1, by - r + 1, 1, 1, '#FFFFFF');
       }
       break;
-    case 20:
+    case 'colonne 0':
       // Dans l'immeuble, on se lève, on éteint, on se recouche.
       FENETRES.forEach(([fx, fy, qui], i) => {
         if (hasard(Math.floor(t / 5 + hasard(i, 341) * 7), i, 342) < 0.5) return;
@@ -79,7 +80,7 @@ export function animerFond(ctx: Ctx, numero: number, plan: number, x: number, y:
         if (qui === 'chat' && t % 4 < 3.8) p(fx + 5, fy + 16, 1, 1, '#F4F0D0'), p(fx + 7, fy + 16, 1, 1, '#F4F0D0');
       });
       break;
-    case 21: {
+    case 'colonne 1': {
       for (const [i, [gx, haut]] of ([[28, 60], [100, 126], [186, 90], [268, 190], [346, 40], [436, 150]] as const).entries()) goutte(gx, haut, haut + 110, i + 10, '#A9C4DE');
       // Une araignée fait l'ascenseur.
       const long = 34 + Math.sin(t * 0.6) * 22;
@@ -88,7 +89,7 @@ export function animerFond(ctx: Ctx, numero: number, plan: number, x: number, y:
       for (const dx of [-2, 6]) p(212 + dx, 43 + long + (Math.floor(t * 5) % 2), 1, 3, '#141C2B');
       break;
     }
-    case 30:
+    case 'grandEgout 0':
       for (let i = 0; i < 4; i++) {
         regard(i * 128 + 59, 104 + hasard(i, 351) * 26, i, '#BFE0B8');
         for (let k = 0; k < 7; k++) {
@@ -98,7 +99,7 @@ export function animerFond(ctx: Ctx, numero: number, plan: number, x: number, y:
         }
       }
       break;
-    case 31:
+    case 'grandEgout 1':
       for (const [bx, by, r] of BOUCHES) {
         // L'eau tombe des bouches, en rubans. Sourde et verdâtre : celle qui dissout est la seule bien bleue.
         const [haut, l] = [by + r - 5, r - 3];
@@ -108,17 +109,17 @@ export function animerFond(ctx: Ctx, numero: number, plan: number, x: number, y:
         for (let k = 0; k < 5; k++) p(bx - 9 + hasard(Math.floor(t * 9), k, r) * 18, 172 + hasard(Math.floor(t * 9), k, r + 1) * 5, 2, 2, '#5CB0A8');
       }
       break;
-    case 32:
-      LAMPES[3]!.forEach(([lx, ly], i) => {
+    case 'grandEgout 2':
+      LAMPES.grandEgout.forEach(([lx, ly], i) => {
         lueur(lx, ly + 5, 30, '#F0B480', vacille(i));
         for (let k = 0; k < 2; k++) papillon(lx, ly + 7, i * 3 + k, '#D8C8B0', 12);
       });
       goutte(47, 48, 170, 21, '#A8DCD8'), goutte(302, 48, 170, 22, '#A8DCD8');
       break;
-    case 40:
+    case 'vieuxReseau 0':
       for (const [i, [rx, ry]] of ([[80, 88], [166, 104], [252, 84], [422, 100], [330, 126], [28, 132]] as const).entries()) regard(rx, ry, i + 30, '#D8B4E8');
       break;
-    case 41:
+    case 'vieuxReseau 1':
       CHAMPIGNONS.forEach(([cx, cy], i) => lueur(cx, cy - 6, 18, '#5CD0C8', 0.75 + 0.25 * Math.sin(t * 1.3 + i * 1.7)));
       for (let i = 0; i < 5; i++) {
         // Des chauves-souris traversent. Elles ne font que passer.
@@ -129,8 +130,8 @@ export function animerFond(ctx: Ctx, numero: number, plan: number, x: number, y:
         for (const c of [-1, 1]) p(cx + (c < 0 ? -4 : 2), cy + (aile ? 0 : 1), 3, 1, '#0D0718'), p(cx + (c < 0 ? -7 : 5), cy + (aile ? -2 : 2), 3, 2, '#0D0718');
       }
       break;
-    case 42:
-      LAMPES[4]!.forEach(([lx, ly], i) => lueur(lx, ly + 9, 32, '#E89AA0', vacille(i + 5)));
+    case 'vieuxReseau 2':
+      LAMPES.vieuxReseau.forEach(([lx, ly], i) => lueur(lx, ly + 9, 32, '#E89AA0', vacille(i + 5)));
       for (const [i, sx] of [36, 240, 410].entries()) {
         // Un collier fuit : trois bouffées de vapeur, puis plus rien.
         const age = modulo(t + i * 1.7, 5);
@@ -144,7 +145,7 @@ export function animerFond(ctx: Ctx, numero: number, plan: number, x: number, y:
         ctx.globalAlpha = 1;
       }
       break;
-    case 50:
+    case 'antre 0':
       for (let i = 0; i < 26; i++) {
         // La boule à facettes promène ses reflets sur les murs.
         const a = (i / 26) * Math.PI * 2 + t * 0.5;
@@ -155,7 +156,7 @@ export function animerFond(ctx: Ctx, numero: number, plan: number, x: number, y:
         ctx.globalAlpha = 1;
       }
       break;
-    case 51: {
+    case 'antre 1': {
       // Les enceintes battent la mesure de Raoul : 96 à la minute.
       const coup = Math.max(0, 1 - modulo((t * 96) / 60, 1) * 3);
       for (const [ex, ey] of ENCEINTES) {
@@ -168,7 +169,7 @@ export function animerFond(ctx: Ctx, numero: number, plan: number, x: number, y:
       coller(ctx, image(`boule ${Math.floor(t * 8) % 6}`, () => bouleAFacettes(Math.floor(t * 8) % 6)), x + BOULE.x - BOULE.r, y + BOULE.y - BOULE.r);
       break;
     }
-    case 60: {
+    case 'riviere 0': {
       // Le soleil se défait dans la rivière, et les oiseaux rentrent.
       for (let k = 0; k < 9; k++) {
         const l = 34 - k * 2 + Math.sin(t * 2 + k * 1.3) * 7;
@@ -178,7 +179,7 @@ export function animerFond(ctx: Ctx, numero: number, plan: number, x: number, y:
       volDOiseaux(ctx, x, y + 84, t, 1);
       break;
     }
-    case 61:
+    case 'riviere 1':
       VILLAGE.forEach(([vx, vy], i) => {
         if (Math.sin(t * 0.4 + i * 2) > -0.6) p(vx - 3, vy + (vy === 121 ? -2 : 3), 3, 4, '#FFD9A0');
       });
@@ -198,7 +199,7 @@ export function animerFond(ctx: Ctx, numero: number, plan: number, x: number, y:
       }
       ctx.globalAlpha = 1;
       break;
-    case 62:
+    case 'riviere 2':
       for (let i = 0; i < 6; i++) papillon(40 + i * 82, 128 + hasard(i, 391) * 20, i + 40, i % 2 ? '#FFE0E8' : '#FFC890', 15);
       grainesAuVent(ctx, x, y + 60, t);
       break;

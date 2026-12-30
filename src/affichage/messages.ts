@@ -3,21 +3,27 @@ import type { Reglages } from '../reglages';
 import type { Evenement } from '../regles/partie';
 import { TEXTES } from '../textes';
 
-const MESSAGES: Partial<Record<Evenement, string>> = {
-  aideAvance: TEXTES.aideAvance,
-  aideSaut: TEXTES.aideSaut,
-  aideEau: TEXTES.aideEau,
-  aideFeuille: TEXTES.aideFeuille,
-  aideRat: TEXTES.aideRat,
+type Table = Readonly<Partial<Record<Evenement, string>>>;
+
+/** Les mêmes à tous les niveaux. */
+export const MESSAGES_COMMUNS: Table = {
   aideLingette: TEXTES.aideLingette,
   passageMoyen: TEXTES.passageMoyen,
   passagePetit: TEXTES.passagePetit,
-  passage: TEXTES.passage,
   mortEau: TEXTES.mortEau,
   mortChoc: TEXTES.mortChoc,
   trognon: TEXTES.trognon,
   graineVie: TEXTES.graineVie,
   derniereChance: TEXTES.derniereChance,
+};
+export const MESSAGES_EGOUTS: Table = {
+  ...MESSAGES_COMMUNS,
+  aideAvance: TEXTES.aideAvance,
+  aideSaut: TEXTES.aideSaut,
+  aideEau: TEXTES.aideEau,
+  aideFeuille: TEXTES.aideFeuille,
+  aideRat: TEXTES.aideRat,
+  passage: TEXTES.passage,
   pluieFaiblit: TEXTES.pluieFaiblit,
   raoulArrive: `${TEXTES.raoulArrive}\n${TEXTES.raoulReplique}`,
   raoulVaincu: TEXTES.raoulVaincu,
@@ -31,8 +37,10 @@ export class Messages {
   private file: string[] = [];
   private age = 0;
 
+  constructor(private readonly table: Table = MESSAGES_EGOUTS) {}
+
   annoncer(evenement: Evenement): void {
-    const texte = MESSAGES[evenement];
+    const texte = this.table[evenement];
     if (!texte) return;
     if (URGENTS.includes(evenement)) this.vider();
     if (evenement === 'trognon') {

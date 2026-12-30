@@ -1,7 +1,7 @@
 // Tout ce qui habille les décors : objets perdus, fenêtres habitées, mousse, champignons, village au loin.
 // Rien ici ne touche au jeu. Couleurs proches du fond : on regarde Kaka, pas la déco. Le jaune vif reste à la javel.
 import { TUILE } from '../reglages';
-import { tuileEn, TUILES, type Monde, type Zone } from '../regles/monde';
+import { tuileEn, TUILES, type Monde, type NomDecor, type Zone } from '../regles/monde';
 import { Calque, couleur, depuisTexte, hasard } from './calque';
 
 type Trio = readonly [string, string, string];
@@ -71,10 +71,10 @@ export const FENETRES = [
   [108, 146, 'chat'], [150, 206, 'douche'], [218, 196, 'peigne'], [362, 158, 'vide'], [400, 212, 'chat'], [40, 112, 'vide'], [40, 214, 'plante'],
 ] as const;
 export const BOUCHES = [[128, 92, 9], [384, 76, 11]] as const;
-export const LAMPES: Readonly<Record<number, readonly (readonly [number, number])[]>> = {
-  3: [[64, 47], [234, 47], [410, 47]],
-  4: [[58, 38], [262, 38], [438, 38]],
-};
+export const LAMPES = {
+  grandEgout: [[64, 47], [234, 47], [410, 47]],
+  vieuxReseau: [[58, 38], [262, 38], [438, 38]],
+} as const;
 export const CHAMPIGNONS = [[24, 150], [178, 158], [196, 146], [342, 152], [360, 160], [500, 148]] as const;
 export const ENCEINTES = [[96, 74], [396, 74]] as const;
 export const BOULE = { x: 256, y: 42, r: 13 } as const;
@@ -83,9 +83,9 @@ export const MOULIN = { x: 404, y: 108 } as const;
 export const VILLAGE = [[66, 133], [84, 129], [101, 135], [121, 121], [140, 134]] as const;
 
 /** Habille les trois plans d'une zone. */
-export function detaillerFonds(numero: number, [loin, milieu, pres]: readonly [Calque, Calque, Calque]): void {
-  switch (numero) {
-    case 1: {
+export function detaillerFonds(decor: NomDecor, [loin, milieu, pres]: readonly [Calque, Calque, Calque]): void {
+  switch (decor) {
+    case 'siphon': {
       // Du carrelage, à travers la porcelaine. Un carreau sur neuf a sa petite fleur.
       const [joint, fleur] = ['#C2D8E5', '#B4CCDC'];
       loin.teinter(joint, (x, y) => x % 32 === 0 || (y + 8) % 32 === 0);
@@ -113,7 +113,7 @@ export function detaillerFonds(numero: number, [loin, milieu, pres]: readonly [C
       }
       break;
     }
-    case 2: {
+    case 'colonne': {
       for (const [x, y, qui] of FENETRES) {
         loin.rect(x - 3, y - 3, 22, 28, '#1D2739').rect(x - 4, y + 25, 24, 3, '#4C6080').rect(x - 4, y + 25, 24, 1, '#6A80A0').rect(x, y, 16, 22, '#40526F').rect(x, y, 16, 3, '#4A5E7E');
         if (qui !== 'vide') loin.coller(silhouette(qui, '#2B3850'), x + 1, y + 5);
@@ -143,7 +143,7 @@ export function detaillerFonds(numero: number, [loin, milieu, pres]: readonly [C
       toile(milieu, 430, 172, 20, -1, '#5A6E90');
       break;
     }
-    case 3: {
+    case 'grandEgout': {
       // Au fond des arches, d'autres arches, et l'eau qui luit.
       for (let i = 0; i < 4; i++) {
         const x = i * 128 + 64;
@@ -165,7 +165,7 @@ export function detaillerFonds(numero: number, [loin, milieu, pres]: readonly [C
       for (const [x, y] of [[8, 74], [500, 100], [140, 150]] as const) for (let i = 0; i < 7; i++) milieu.ovale(x + hasard(i, x) * 14 - 7, y + hasard(i, x, 1) * 18, 3 + hasard(i, x, 2) * 3, 2.5, i % 2 ? '#1F6A4E' : '#2B7C52');
       vanne(pres, 176, 40, 9, ['#5A3A34', '#8A5C4C', '#C08E74']);
       vanne(pres, 336, 40, 7, ['#17383C', '#5E8B8A', '#BFE4DA']);
-      for (const [x, y] of LAMPES[3]!) pres.rect(x, 40, 1, y - 40, '#06191D').rect(x - 4, y, 9, 2, '#17383C').rect(x - 3, y + 2, 7, 7, '#E8B27A').rect(x - 1, y + 3, 3, 5, '#FFDDB0').rect(x - 4, y + 2, 1, 7, '#17383C').rect(x + 4, y + 2, 1, 7, '#17383C').rect(x - 4, y + 9, 9, 1, '#17383C');
+      for (const [x, y] of LAMPES.grandEgout) pres.rect(x, 40, 1, y - 40, '#06191D').rect(x - 4, y, 9, 2, '#17383C').rect(x - 3, y + 2, 7, 7, '#E8B27A').rect(x - 1, y + 3, 3, 5, '#FFDDB0').rect(x - 4, y + 2, 1, 7, '#17383C').rect(x + 4, y + 2, 1, 7, '#17383C').rect(x - 4, y + 9, 9, 1, '#17383C');
       for (let i = 0; i < 5; i++) {
         // Des lianes d'un collier à l'autre, avec leurs feuilles.
         const x0 = 70 + i * 96;
@@ -177,7 +177,7 @@ export function detaillerFonds(numero: number, [loin, milieu, pres]: readonly [C
       }
       break;
     }
-    case 4: {
+    case 'vieuxReseau': {
       // Des niches murées, des briques tombées, et les vases de ceux d'avant.
       for (const [x, y] of [[84, 92], [170, 108], [256, 88], [426, 104]] as const) {
         loin.ovale(x, y, 13, 13, '#120A24').rect(x - 13, y, 27, 30, '#120A24').rect(x - 15, y + 30, 31, 3, '#3A2A62');
@@ -200,11 +200,11 @@ export function detaillerFonds(numero: number, [loin, milieu, pres]: readonly [C
         // Des champignons qui luisent dans le noir.
         milieu.rect(x - 1, y - 6, 3, 8, '#5C7F98').ovale(x, y - 7, 6, 3.4, '#3E9A9E').rect(x - 5, y - 7, 11, 1, '#7ED6CC').rect(x + 5, y - 2, 2, 4, '#5C7F98').ovale(x + 6, y - 2, 3, 2, '#3E9A9E').rect(x + 4, y - 3, 4, 1, '#7ED6CC').rect(x - 8, y + 2, 20, 2, '#241941');
       }
-      for (const [x, y] of LAMPES[4]!) pres.rect(x, 36, 1, y - 34, '#120B22').rect(x - 4, y + 2, 9, 3, '#2A1D47').rect(x - 2, y, 5, 2, '#2A1D47').rect(x - 3, y + 5, 7, 8, '#8A5A8C').rect(x - 1, y + 6, 3, 7, '#F0A890').rect(x - 4, y + 5, 1, 8, '#2A1D47').rect(x + 4, y + 5, 1, 8, '#2A1D47').rect(x - 4, y + 13, 9, 2, '#2A1D47');
+      for (const [x, y] of LAMPES.vieuxReseau) pres.rect(x, 36, 1, y - 34, '#120B22').rect(x - 4, y + 2, 9, 3, '#2A1D47').rect(x - 2, y, 5, 2, '#2A1D47').rect(x - 3, y + 5, 7, 8, '#8A5A8C').rect(x - 1, y + 6, 3, 7, '#F0A890').rect(x - 4, y + 5, 1, 8, '#2A1D47').rect(x + 4, y + 5, 1, 8, '#2A1D47').rect(x - 4, y + 13, 9, 2, '#2A1D47');
       vanne(pres, 160, 33, 8, ['#2A1D47', '#6A5296', '#B09ADA']);
       break;
     }
-    case 5: {
+    case 'antre': {
       // Le bar : des bouteilles bien rangées, sans la moindre étiquette lisible.
       for (const y of [62, 92]) loin.rect(176, y, 160, 3, '#5E2A24').rect(176, y, 160, 1, '#8C4A3A').rect(176, y + 3, 160, 2, '#120307');
       const verres = ['#5A2A3E', '#3E3A52', '#6A3A2A', '#33484E', '#5E2430'];
@@ -226,7 +226,7 @@ export function detaillerFonds(numero: number, [loin, milieu, pres]: readonly [C
       }
       break;
     }
-    case 6: {
+    case 'riviere': {
       // Le village, là-bas, et son moulin.
       const [ombre, mur, toit] = VILLAGE_TEINTES;
       for (const [x, y] of VILLAGE) maison(milieu, x, y, y === 121);
@@ -276,32 +276,32 @@ export function detaillerTerrain(c: Calque, monde: Monde, zone: Zone): void {
   const mur = (col: number, lig: number): boolean => lire(col, lig) === TUILES.MUR;
   const vide = (col: number, lig: number): boolean => lire(col, lig) === TUILES.VIDE;
   const occupee = new Set(monde.objets.map((o) => `${o.col},${o.lig}`));
-  const n = zone.numero;
+  const { decor } = zone;
   for (let lig = 0; lig < zone.lignes; lig++) {
     for (let col = 0; col < zone.colonnes; col++) {
       const [a, b] = [zone.col + col, zone.lig + lig];
       if (!mur(a, b)) continue;
       const [x, y] = [col * TUILE, lig * TUILE];
-      if (vide(a, b + 1) && lig + 1 < zone.lignes) plafond(c, n, x, y + TUILE, a * 31 + b);
-      if (vide(a, b - 1) && lig > 0 && !occupee.has(`${a},${b - 1}`) && hasard(a, b, 201) > 0.72) auSol(c, n, x + 3 + Math.floor(hasard(a, b, 202) * 7), y + 1, hasard(a, b, 203));
+      if (vide(a, b + 1) && lig + 1 < zone.lignes) plafond(c, decor, x, y + TUILE, a * 31 + b);
+      if (vide(a, b - 1) && lig > 0 && !occupee.has(`${a},${b - 1}`) && hasard(a, b, 201) > 0.72) auSol(c, decor, x + 3 + Math.floor(hasard(a, b, 202) * 7), y + 1, hasard(a, b, 203));
       const coeur = [-1, 0, 1].every((dy) => [-1, 0, 1].every((dx) => mur(a + dx, b + dy)));
-      if (coeur && hasard(a, b, 204) > 0.955) dansLaPierre(c, n, x + 8, y + 8, hasard(a, b, 205));
+      if (coeur && hasard(a, b, 204) > 0.955) dansLaPierre(c, decor, x + 8, y + 8, hasard(a, b, 205));
     }
   }
 }
 
 /** Ce qui pend sous un plafond. Court, et de la couleur du mur : ça ne se confond avec aucun danger. */
-function plafond(c: Calque, numero: number, x: number, y: number, graine: number): void {
-  const mousses: Record<number, Trio> = { 1: ['#BCD5E1', '#E8FAFF', '#FFFFFF'], 2: ['#354560', '#4C6080', '#6A80A0'], 3: ['#2F6B34', '#4A8A3C', '#6FA83C'], 4: ['#2B1F47', '#4F3B78', '#705699'], 5: ['#451219', '#661D24', '#8C3234'], 6: ['#532A4C', '#733C58', '#985468'] };
-  const [sombre, moyen, clair] = mousses[numero] ?? mousses[1]!;
+function plafond(c: Calque, decor: NomDecor, x: number, y: number, graine: number): void {
+  const mousses: Record<NomDecor, Trio> = { siphon: ['#BCD5E1', '#E8FAFF', '#FFFFFF'], colonne: ['#354560', '#4C6080', '#6A80A0'], grandEgout: ['#2F6B34', '#4A8A3C', '#6FA83C'], vieuxReseau: ['#2B1F47', '#4F3B78', '#705699'], antre: ['#451219', '#661D24', '#8C3234'], riviere: ['#532A4C', '#733C58', '#985468'] };
+  const [sombre, moyen, clair] = mousses[decor];
   for (let i = 0; i < TUILE; i++) {
     const h = hasard(graine * 16 + i, 211);
-    if (numero === 3 || numero === 6) {
+    if (decor === 'grandEgout' || decor === 'riviere') {
       // Mousse et racines : des brins de longueurs inégales.
       const long = h > 0.94 ? 7 : h > 0.8 ? 4 : h > 0.5 ? 2 : 1;
       c.rect(x + i, y - 1, 1, long, i % 3 ? sombre : moyen);
       if (long > 3) c.point(x + i, y + long - 2, clair);
-    } else if (numero === 4) {
+    } else if (decor === 'vieuxReseau') {
       if (h > 0.93) c.rect(x + i - 1, y - 1, 3, 2, moyen).rect(x + i, y, 1, 2 + Math.floor(h * 100) % 5, sombre);
     } else if (h > 0.95) {
       // Une goutte qui n'arrive pas à se décider, ou une coulure de rouille.
@@ -311,55 +311,55 @@ function plafond(c: Calque, numero: number, x: number, y: number, graine: number
 }
 
 /** Petites choses posées par terre. (x, y) : au ras du sol. */
-function auSol(c: Calque, numero: number, x: number, y: number, tirage: number): void {
+function auSol(c: Calque, decor: NomDecor, x: number, y: number, tirage: number): void {
   const au = (lignes: readonly string[], palette: Record<string, string>): void => void c.coller(petit(lignes, palette), x, y - lignes.length);
-  switch (numero) {
-    case 1:
+  switch (decor) {
+    case 'siphon':
       for (let i = 0; i < 4; i++) c.ovale(x + i * 2, y - 2 - hasard(i, x) * 2, 1.5 + hasard(i, x, 1), 1.5, i % 2 ? '#F6FBFD' : '#DCEBF2');
       return;
-    case 2:
+    case 'colonne':
       if (tirage > 0.5) return au(['.aaa.', 'abbba', 'aaaaa'], { a: '#354560', b: '#93A8C4' });
       return au(['..a...', '.aab..', 'aabbba'], { a: '#4C6080', b: '#6A80A0' });
-    case 3:
+    case 'grandEgout':
       if (tirage > 0.6) return au(['a..a..b', '.a.a.b.', '.aaabb.', '..aab..'], { a: '#4A8A3C', b: '#6FA83C' });
       if (tirage > 0.25) return au(['.aaa....', 'aabaa.c.', 'ababac.c', 'aabaaccc', 'cccccccc'], { a: '#7A6A58', b: '#A08C74', c: '#8FA878' });
       return au(['.aa..', 'aaaab', 'abbbb'], { a: '#368380', b: '#1F6263' });
-    case 4:
+    case 'vieuxReseau':
       if (tirage > 0.5) return au(['.aaa..', 'abaaa.', '..c.aa', '..c.c.'], { a: '#2F8288', b: '#7ED6CC', c: '#8F9AB8' });
       return au(['.ab...', 'aabbab', 'abbbbb'], { a: '#705699', b: '#4F3B78' });
-    case 5:
+    case 'antre':
       if (tirage > 0.55) return au(['.aa.', '.aa.', 'abaa', 'abaa', 'abaa'], { a: '#33484E', b: '#6A8A8E' });
       return au(['a..b.c', '.b.a..'], { a: '#A8505A', b: '#77757F', c: '#8A5A24' });
-    default:
+    case 'riviere':
       if (tirage > 0.45) return au(['..a..', '.aba.', '..a..', '..c..', '.cc..'], { a: tirage > 0.72 ? '#FFC0B0' : '#F2A0C0', b: '#FFF0D8', c: '#8C4A3E' });
       return au(['a.a..a', 'a.a.a.', '.aaaa.'], { a: '#E08A5A' });
   }
 }
 
 /** Pris dans le mur depuis longtemps. (x, y) : le milieu. */
-function dansLaPierre(c: Calque, numero: number, x: number, y: number, tirage: number): void {
+function dansLaPierre(c: Calque, decor: NomDecor, x: number, y: number, tirage: number): void {
   const pose = (lignes: readonly string[], palette: Record<string, string>): void => void c.coller(petit(lignes, palette), x - Math.floor(lignes[0]!.length / 2), y - Math.floor(lignes.length / 2));
-  switch (numero) {
-    case 1:
+  switch (decor) {
+    case 'siphon':
       for (const [dx, dy] of [[-3, 0], [3, 0], [0, -3], [0, 3]] as const) c.ovale(x + dx, y + dy, 1.6, 1.6, '#8FB0C2');
       c.rect(x - 1, y - 1, 2, 2, '#BCD5E1');
       return;
-    case 3:
+    case 'grandEgout':
       // Un tuyau de drain bouché.
       c.ovale(x, y, 5, 5, '#06191D').ovale(x, y, 4, 4, '#1F6263').ovale(x, y, 2.5, 2.5, '#06191D');
       return;
-    case 4:
+    case 'vieuxReseau':
       // Un poisson fossile, ou une vieille ammonite.
       if (tirage > 0.5) return pose(['....a.a.a...a', '.aaaa.a.a..aa', 'abaaaaaaaaaa.', '.aaaa.a.a..aa', '....a.a.a...a'], { a: '#5A4488', b: '#251A3E' });
       return pose(['..aaaa..', '.a....a.', 'a..aa..a', 'a.a..a.a', 'a.a.aa.a', 'a..a...a', '.a....a.', '..aaaa..'], { a: '#5A4488' });
-    case 5:
+    case 'antre':
       c.rect(x - 6, y - 5, 12, 10, '#14040A').rect(x - 5, y - 4, 10, 8, '#33232C');
       for (const [dx, dy] of [[-4, -3], [3, -3], [-4, 2], [3, 2]] as const) c.point(x + dx, y + dy, '#77757F');
       return;
-    case 6:
+    case 'riviere':
       c.ovale(x, y, 5, 3.4, '#3C1D3E').ovale(x - 1, y - 1, 3.6, 2, '#6A3854');
       return;
-    default:
+    case 'colonne':
       c.rect(x - 5, y - 4, 10, 8, '#1A2333');
       for (let i = -3; i < 4; i += 2) c.rect(x - 4, y + i, 8, 1, '#4C6080');
   }

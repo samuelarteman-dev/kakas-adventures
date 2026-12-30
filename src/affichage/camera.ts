@@ -1,10 +1,10 @@
 // La caméra : quelle partie du monde on voit. Sans navigateur, donc testable.
 import { TUILE, VUE_HAUTEUR, VUE_LARGEUR } from '../reglages';
-import { zoneEn, type Monde, type Point, type Zone } from '../regles/monde';
-import type { Partie } from '../regles/partie';
+import { zoneEn, type Point, type Zone } from '../regles/monde';
+import { combatGagne, type Partie } from '../regles/partie';
 
-/** Dans la colonne, Kaka reste en haut de l'écran, juste sous les messages : on voit où il va tomber. */
-const KAKA_EN_COLONNE = 92;
+/** Dans une chute, Kaka reste en haut de l'écran, juste sous les messages : on voit où il va tomber. */
+const KAKA_EN_CHUTE = 92;
 /** Vitesse du raccord entre deux cadrages : plus petit, plus vif. En s. */
 const RACCORD = 0.14;
 /** La caméra regarde devant : Kaka voit venir le danger. En px, puis temps de réaction en s. */
@@ -20,33 +20,42 @@ const borner = (v: number, min: number, max: number): number => Math.min(Math.ma
 
 /** Le cadrage voulu pour Kaka à cet endroit. `devant` : décalage vers là où il va, en px. */
 export function cadrer(partie: Partie, devant = 0): Cadrage {
-  const { kaka, monde, raoul } = partie;
-  const numero = zoneEn(monde, kaka)?.numero ?? 0;
-  const zone = (n: number): Zone => trouver(monde, n);
+  const { kaka, monde } = partie;
+  const { zones } = monde;
+  const ici = Math.max(0, zones.indexOf(zoneEn(monde, kaka)!));
+  const zone = zones[ici]!;
   const bas = (z: Zone): number => (z.lig + z.lignes) * TUILE - VUE_HAUTEUR;
   /** Suit Kaka de gauche à droite, de la première zone à la dernière. */
-  const suivre = (nom: string, debut: Zone, fin: Zone): Cadrage => ({
-    nom,
-    x: borner(kaka.x + devant - VUE_LARGEUR / 2, debut.col * TUILE, (fin.col + fin.colonnes) * TUILE - VUE_LARGEUR),
+  const suivre = (debut: Zone, fin: Zone, gauche = debut.col): Cadrage => ({
+    nom: `${debut.numero} à ${fin.numero}`,
+    x: borner(kaka.x + devant - VUE_LARGEUR / 2, gauche * TUILE, (fin.col + fin.colonnes) * TUILE - VUE_LARGEUR),
     y: bas(fin),
   });
+  /** Les zones de course qui se suivent partagent un cadre. Au pied d'une chute, il commence sous la chute. */
+  const course = (n: number): Cadrage => {
+    let [debut, fin] = [n, n];
+    while (zones[debut - 1]?.role === 'course') debut--;
+    while (zones[fin + 1]?.role === 'course') fin++;
+    const avant = zones[debut - 1];
+    return suivre(zones[debut]!, zones[fin]!, avant?.role === 'chute' ? avant.col : undefined);
+  };
 
-  if (numero <= 1) return suivre('siphon', zone(numero), zone(numero));
-  if (numero === 2) {
-    const y = kaka.y - KAKA_EN_COLONNE;
-    // Une fois le fond en vue, le cadre de l'égout prend le relais.
-    if (y < bas(zone(3))) return { nom: 'colonne', x: zone(2).col * TUILE, y: Math.max(y, bas(zone(1))) };
+  switch (zone.role) {
+    case 'course':
+      return course(ici);
+    case 'chute': {
+      const y = kaka.y - KAKA_EN_CHUTE;
+      // Une fois le fond en vue, le cadre de la zone suivante prend le relais.
+      if (y >= bas(zones[ici + 1]!)) return course(ici + 1);
+      return { nom: `${zone.numero}`, x: zone.col * TUILE, y: Math.max(y, bas(zones[ici - 1]!)) };
+    }
+    case 'antre':
+    case 'arrivee': {
+      // L'antre tient dans un seul écran, jusqu'à ce que le boss tombe et ouvre la sortie.
+      const [antre, arrivee] = zone.role === 'antre' ? [zone, zones[ici + 1]!] : [zones[ici - 1]!, zone];
+      return suivre(antre, combatGagne(partie) ? arrivee : antre);
+    }
   }
-  if (numero <= 4) return suivre('egout', { ...zone(3), col: zone(2).col }, zone(4));
-  // L'antre tient dans un seul écran, jusqu'à ce que Raoul bascule vers la sortie.
-  if (raoul?.phase === 'vacille' || raoul?.phase === 'vaincu') return suivre('riviere', zone(5), zone(6));
-  return suivre('antre', zone(5), zone(5));
-}
-
-function trouver(monde: Monde, numero: number): Zone {
-  const zone = monde.zones.find((z) => z.numero === numero);
-  if (!zone) throw new Error(`Zone ${numero} absente du niveau.`);
-  return zone;
 }
 
 export class Camera {

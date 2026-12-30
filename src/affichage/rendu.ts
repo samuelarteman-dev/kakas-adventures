@@ -6,13 +6,14 @@ import {
 import { hasard } from '../dessins/calque';
 import { halo } from '../dessins/details';
 import { blocDeTexte, largeurTexte } from '../dessins/police';
+import type { Fiche } from '../niveau/fiche';
 import { TUILE, VUE_HAUTEUR, VUE_LARGEUR, type Reglages } from '../reglages';
 import { goutteDe, type Goutte } from '../regles/ennemis';
 import { categorieDe } from '../regles/kaka';
 import type { Point } from '../regles/monde';
-import { feuilleOuverte, secondesRestantes, type Partie } from '../regles/partie';
+import { combatGagne, feuilleOuverte, secondesRestantes, type Partie } from '../regles/partie';
 import { gouttesDeRaoul } from '../regles/raoul';
-import { ETIQUETTE_LINGETTE, TEXTES } from '../textes';
+import { ETIQUETTE_LINGETTE } from '../textes';
 import { AnimationKaka, clignement, collerCaca } from './animation';
 import { Decor, dessinerEau, dessinerTuilesVives } from './decor';
 import type { Effets } from './effets';
@@ -210,7 +211,7 @@ export function dessinerCompteurs(ctx: Ctx, partie: Partie, reglages: Reglages, 
   texte(grains, 158 - largeurTexte(grains), 8);
 
   const secondes = secondesRestantes(partie);
-  const urgent = secondes <= reglages.chrono.alerte && partie.raoul?.dents !== 0;
+  const urgent = secondes <= reglages.chrono.alerte && !combatGagne(partie);
   cadre(166, 52);
   if (urgent) rect(ctx, 167, 5, 50, 13, Math.floor(horloge * 3) % 2 ? '#DE202E' : '#96101E');
   dessinerNuage(ctx, 170, 6, horloge, secondes / reglages.chrono.duree);
@@ -240,14 +241,14 @@ function dessinerNuage(ctx: Ctx, x: number, y: number, horloge: number, force: n
   }
 }
 
-/** Le message du moment, sous les compteurs. Raoul a droit à son nom en grand. */
-export function dessinerMessage(ctx: Ctx, texte: string): void {
+/** Le message du moment, sous les compteurs. Le boss a droit à son nom en grand. */
+export function dessinerMessage(ctx: Ctx, texte: string, boss: Fiche['boss']): void {
   const milieu = VUE_LARGEUR / 2;
-  if (texte.startsWith(TEXTES.raoulArrive)) {
-    const nom = image('nom de Raoul', () => blocDeTexte(TEXTES.raoulArrive, 300, '#FFCB7A', '#14040A'));
+  if (texte.startsWith(boss.nom)) {
+    const nom = image(`nom ${boss.nom}`, () => blocDeTexte(boss.nom, 300, '#FFCB7A', '#14040A'));
     fondSombre(ctx, milieu - nom.width - 6, 22, nom.width * 2 + 12, nom.height * 2 + 4);
     ctx.drawImage(nom, milieu - nom.width, 24, nom.width * 2, nom.height * 2);
-    const replique = image('réplique', () => blocDeTexte(TEXTES.raoulReplique, 300, ENCRE));
+    const replique = image(`réplique ${boss.nom}`, () => blocDeTexte(boss.replique, 300, ENCRE));
     const [x, y] = [VUE_LARGEUR - replique.width - 24, 54];
     bulleDeParole(ctx, x, y, replique);
     return;

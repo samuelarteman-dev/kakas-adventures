@@ -56,8 +56,26 @@ export interface Point {
   y: number;
 }
 
-/** Une zone du niveau : son numéro et sa place dans le monde, en tuiles. */
-export interface Zone {
+/**
+ * Ce qu'on fait dans une zone. Les règles et la caméra ne connaissent que le rôle, jamais le numéro.
+ * course : on court et on saute. chute : on tombe, feuille ouverte ou non. antre : le combat. arrivee : les retrouvailles.
+ */
+export type Role = 'course' | 'chute' | 'antre' | 'arrivee';
+
+/** Le nom du décor d'une zone : ses couleurs et ses fonds sont peints dans « dessins ». */
+export type NomDecor = 'siphon' | 'colonne' | 'grandEgout' | 'vieuxReseau' | 'antre' | 'riviere';
+
+export interface Habillage {
+  /** Pour s'y retrouver : le joueur ne le voit que dans le panneau de la page d'essai. */
+  nom: string;
+  role: Role;
+  decor: NomDecor;
+  /** Un gros pilier cache le raccord avec la zone d'avant. */
+  pilier?: boolean;
+}
+
+/** Une zone du niveau : son numéro, son rôle, son décor et sa place dans le monde, en tuiles. */
+export interface Zone extends Habillage {
   numero: number;
   col: number;
   lig: number;
@@ -65,7 +83,17 @@ export interface Zone {
   lignes: number;
 }
 
+export type TypeFin = 'entier' | 'grain' | 'epuration' | 'gameover';
+
+/** Ce qu'un niveau change aux règles : qui garde l'antre, et comment finit une partie ratée. */
+export interface ReglesDuNiveau {
+  boss: 'raoul';
+  /** Le chrono arrive à zéro, ou la dernière vie est perdue. */
+  rate: { chrono: TypeFin; vies: TypeFin };
+}
+
 export interface Monde {
+  regles: ReglesDuNiveau;
   /** Largeur et hauteur en tuiles. */
   colonnes: number;
   lignes: number;
@@ -121,7 +149,7 @@ function lireGrille(texte: string): {
   return { tuiles, objets, colonnes };
 }
 
-export interface MorceauDeNiveau {
+export interface MorceauDeNiveau extends Habillage {
   numero: number;
   texte: string;
   /** Place du coin supérieur gauche dans le monde, en tuiles. */
@@ -130,7 +158,7 @@ export interface MorceauDeNiveau {
 }
 
 /** Colle les zones dans un seul grand monde. Autour d'elles, tout est mur. */
-export function assembler(morceaux: readonly MorceauDeNiveau[]): Monde {
+export function assembler(morceaux: readonly MorceauDeNiveau[], regles: ReglesDuNiveau): Monde {
   const lus = morceaux.map((m) => ({ ...m, ...lireGrille(m.texte) }));
   const colonnes = Math.max(...lus.map((m) => m.col + m.colonnes));
   const lignes = Math.max(...lus.map((m) => m.lig + m.tuiles.length));
@@ -146,6 +174,7 @@ export function assembler(morceaux: readonly MorceauDeNiveau[]): Monde {
   const depart = objets.find((o) => o.type === 'depart');
   if (!depart) throw new Error('Il manque le départ (D).');
   return {
+    regles,
     colonnes,
     lignes,
     tuiles,
@@ -153,6 +182,10 @@ export function assembler(morceaux: readonly MorceauDeNiveau[]): Monde {
     objets,
     zones: lus.map((m) => ({
       numero: m.numero,
+      nom: m.nom,
+      role: m.role,
+      decor: m.decor,
+      ...(m.pilier && { pilier: true }),
       col: m.col,
       lig: m.lig,
       colonnes: m.colonnes,
@@ -163,7 +196,7 @@ export function assembler(morceaux: readonly MorceauDeNiveau[]): Monde {
 
 /** Un monde fait d'un seul fichier : décors d'essai et de test. */
 export function lireNiveau(texte: string): Monde {
-  return assembler([{ numero: 0, texte, col: 0, lig: 0 }]);
+  return assembler([{ numero: 0, nom: 'Essai', role: 'course', decor: 'siphon', texte, col: 0, lig: 0 }], { boss: 'raoul', rate: { chrono: 'epuration', vies: 'gameover' } });
 }
 
 /** Hors du décor : murs à gauche, à droite et en bas, ciel ouvert en haut. */

@@ -76,7 +76,7 @@ function grandTitre(mot: string): Calque {
 
 function affiche(): Calque {
   const c = new Calque(VUE_LARGEUR, VUE_HAUTEUR);
-  const [ciel, collines] = peindreFonds(6, false);
+  const [ciel, collines] = peindreFonds('riviere', false);
   c.coller(ciel, -40, -14).coller(collines, -30, -8);
   // Au loin, le village où l'on ne tire jamais la chasse après minuit.
   for (const [x, y, eglise] of [[196, 141, false], [330, 142, false], [346, 128, true], [363, 139, false]] as const) {

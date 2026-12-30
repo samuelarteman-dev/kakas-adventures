@@ -151,7 +151,7 @@ export const REGLAGES_ORIGINE: Reglages = {
     invincible: 1.5, // temps d'invincibilité après un choc, s
   },
   colonne: {
-    chuteLibre: 200, // vitesse de chute dans la colonne (zone 2), px/s
+    chuteLibre: 200, // vitesse de chute dans la colonne, px/s
     chuteFeuille: 80, // vitesse de chute, feuille de papier ouverte, px/s
     freinage: 2400, // force de freinage quand la feuille s'ouvre, px/s²
   },

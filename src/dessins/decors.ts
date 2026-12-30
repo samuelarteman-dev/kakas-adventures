@@ -1,10 +1,12 @@
-// Les décors des six zones : textures des murs, et trois plans de fond par zone.
+// Les décors de chaque zone, par leur nom : textures des murs, et trois plans de fond par zone.
 import { TUILE } from '../reglages';
-import { tuileEn, TUILES, type Monde, type Zone } from '../regles/monde';
+import { tuileEn, TUILES, type Monde, type NomDecor, type Zone } from '../regles/monde';
 import { Calque, couleur, hasard } from './calque';
 import { detaillerFonds, detaillerTerrain } from './details';
 
 export interface Theme {
+  /** Fait varier le tirage des briques d'un décor à l'autre. */
+  graine: number;
   /** Du plus sombre (cœur du mur) au plus clair (bord éclairé). */
   mur: readonly [string, string, string, string, string];
   /** Dessus des sols : trait clair, puis matière. */
@@ -17,8 +19,9 @@ export interface Theme {
   metal: readonly [string, string, string];
 }
 
-export const THEMES: Record<number, Theme> = {
-  1: {
+export const THEMES: Record<NomDecor, Theme> = {
+  siphon: {
+    graine: 1,
     mur: ['#7FA3B8', '#9BBBCD', '#BCD5E1', '#DCEBF2', '#FFFFFF'],
     dessus: ['#FFFFFF', '#C6DEEA'],
     contour: '#46677D',
@@ -27,7 +30,8 @@ export const THEMES: Record<number, Theme> = {
     pluie: '#9CC4DA',
     metal: ['#4B6676', '#8FB0C2', '#E4F3FA'],
   },
-  2: {
+  colonne: {
+    graine: 2,
     mur: ['#28354A', '#354560', '#4C6080', '#6A80A0', '#93A8C4'],
     dessus: ['#D3E0EE', '#8297B4'],
     contour: '#1A2333',
@@ -36,7 +40,8 @@ export const THEMES: Record<number, Theme> = {
     pluie: '#8FA9C8',
     metal: ['#2A3546', '#7488A4', '#C6D4E6'],
   },
-  3: {
+  grandEgout: {
+    graine: 3,
     mur: ['#0C3338', '#13474B', '#1F6263', '#368380', '#62AAA0'],
     dessus: ['#C4E86A', '#6FA83C'],
     contour: '#06191D',
@@ -45,7 +50,8 @@ export const THEMES: Record<number, Theme> = {
     pluie: '#6FB8B4',
     metal: ['#17383C', '#5E8B8A', '#BFE4DA'],
   },
-  4: {
+  vieuxReseau: {
+    graine: 4,
     mur: ['#251A3E', '#352755', '#4F3B78', '#705699', '#9A80C2'],
     dessus: ['#D9C6F4', '#8F73B8'],
     contour: '#120B22',
@@ -54,7 +60,8 @@ export const THEMES: Record<number, Theme> = {
     pluie: '#7F6CB0',
     metal: ['#1F1735', '#7C6D9E', '#D0C6E6'],
   },
-  5: {
+  antre: {
+    graine: 5,
     mur: ['#2C0B11', '#451219', '#661D24', '#8C3234', '#B75B4E'],
     dessus: ['#FFCB7A', '#B8702F'],
     contour: '#14040A',
@@ -63,7 +70,8 @@ export const THEMES: Record<number, Theme> = {
     pluie: '#8C3A40',
     metal: ['#2B2A33', '#77757F', '#D9D2C8'],
   },
-  6: {
+  riviere: {
+    graine: 6,
     mur: ['#3C1D3E', '#532A4C', '#733C58', '#985468', '#C07A78'],
     dessus: ['#FFD27A', '#C46A4E'],
     contour: '#280F2B',
@@ -81,7 +89,7 @@ const solide = (monde: Monde, col: number, lig: number): boolean => {
 
 /** Les murs et les tuyaux d'une zone, peints une fois pour toutes. */
 export function peindreTerrain(monde: Monde, zone: Zone): Calque {
-  const theme = THEMES[zone.numero] ?? THEMES[1]!;
+  const theme = THEMES[zone.decor];
   const [l, h] = [zone.colonnes * TUILE, zone.lignes * TUILE];
   const c = new Calque(l, h);
   // Distance de chaque pixel de mur à l'air libre, en px : plus c'est loin, plus c'est sombre.
@@ -107,7 +115,7 @@ export function peindreTerrain(monde: Monde, zone: Zone): Calque {
   const rampe = theme.mur.map((m) => couleur(m));
   // Au changement de zone, les briques des deux couleurs se mélangent sur deux tuiles.
   const voisine = monde.zones.find((z) => z.col + z.colonnes === zone.col && z.lig + z.lignes === zone.lig + zone.lignes);
-  const rampeVoisine = (voisine ? THEMES[voisine.numero] : undefined)?.mur.map((m) => couleur(m));
+  const rampeVoisine = (voisine && THEMES[voisine.decor])?.mur.map((m) => couleur(m));
   const contour = couleur(theme.contour);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < l; x++) {
@@ -121,12 +129,12 @@ export function peindreTerrain(monde: Monde, zone: Zone): Calque {
       const rangee = Math.floor(my / bh);
       const bx = mx + (rangee % 2) * decale;
       const [ix, iy] = [((bx % bl) + bl) % bl, ((my % bh) + bh) % bh];
-      const brique = hasard(Math.floor(bx / bl), rangee, zone.numero);
+      const brique = hasard(Math.floor(bx / bl), rangee, theme.graine);
       const prof = v / 2 + (hasard(mx >> 1, my >> 1, 7) - 0.5) * 7;
       let ton = prof < 13 ? 3 : prof < 27 ? 2 : prof < 42 ? 1 : 0;
       if (ton > 0) {
         if (ix === bl - 1 || iy === bh - 1) ton--;
-        else if ((ix === 0 || iy === 0) && ton > 1) ton = Math.min(4, ton + (zone.numero === 1 || brique > 0.5 ? 1 : 0));
+        else if ((ix === 0 || iy === 0) && ton > 1) ton = Math.min(4, ton + (zone.decor === 'siphon' || brique > 0.5 ? 1 : 0));
         else if (brique < 0.16) ton--;
       }
       const melange = rampeVoisine && x < 36 && hasard(ton > 1 ? Math.floor(bx / bl) : mx >> 1, ton > 1 ? rangee : my >> 1, 17) > x / 36;
@@ -140,7 +148,7 @@ export function peindreTerrain(monde: Monde, zone: Zone): Calque {
       const [a, b] = [zone.col + col, zone.lig + lig];
       const [x, y] = [col * TUILE, lig * TUILE];
       const t = tuileEn(monde, a, b);
-      if (t === TUILES.MUR && !solide(monde, a, b - 1) && tuileEn(monde, a, b - 1) !== TUILES.PORTE_OUVERTE) dessusDeSol(c, zone.numero, theme, x, y, a);
+      if (t === TUILES.MUR && !solide(monde, a, b - 1) && tuileEn(monde, a, b - 1) !== TUILES.PORTE_OUVERTE) dessusDeSol(c, zone.decor, theme, x, y, a);
       if (t === TUILES.TUYAU) {
         const bout = tuileEn(monde, a - 1, b) !== TUILES.TUYAU ? 'g' : tuileEn(monde, a + 1, b) !== TUILES.TUYAU ? 'd' : '';
         tuyau(c, theme, x, y, bout);
@@ -151,17 +159,17 @@ export function peindreTerrain(monde: Monde, zone: Zone): Calque {
   return c;
 }
 
-function dessusDeSol(c: Calque, numero: number, theme: Theme, x: number, y: number, graine: number): void {
+function dessusDeSol(c: Calque, decor: NomDecor, theme: Theme, x: number, y: number, graine: number): void {
   const [clair, matiere] = theme.dessus;
-  c.rect(x, y, TUILE, 1, theme.contour).rect(x, y + 1, TUILE, 1, clair).rect(x, y + 2, TUILE, numero === 1 ? 1 : 2, matiere);
-  if (numero === 3 || numero === 6) {
+  c.rect(x, y, TUILE, 1, theme.contour).rect(x, y + 1, TUILE, 1, clair).rect(x, y + 2, TUILE, decor === 'siphon' ? 1 : 2, matiere);
+  if (decor === 'grandEgout' || decor === 'riviere') {
     // Mousse ou herbe : le bord coule de façon irrégulière.
     for (let i = 0; i < TUILE; i++) {
       const long = Math.floor(hasard(graine * 16 + i, 5) * 4);
       c.rect(x + i, y + 4, 1, long, matiere);
-      if (numero === 6 && hasard(graine * 16 + i, 9) > 0.55) c.point(x + i, y, clair);
+      if (decor === 'riviere' && hasard(graine * 16 + i, 9) > 0.55) c.point(x + i, y, clair);
     }
-  } else if (numero === 4 && hasard(graine, 3) > 0.8) {
+  } else if (decor === 'vieuxReseau' && hasard(graine, 3) > 0.8) {
     c.rect(x + 3, y + 1, 7, 2, '#A9A35A').rect(x + 5, y + 3, 1, 4, '#7D7A48').rect(x + 8, y + 3, 1, 2, '#7D7A48');
   }
 }
@@ -245,10 +253,10 @@ type Fonds = readonly [Calque, Calque, Calque];
 const neuf = (): Calque => new Calque(FOND_L, FOND_H);
 
 /** Les trois plans d'une zone, du plus loin au plus près. */
-export function peindreFonds(numero: number, soleil = true): Fonds {
+export function peindreFonds(decor: NomDecor, soleil = true): Fonds {
   const [loin, milieu, pres] = [neuf(), neuf(), neuf()];
-  switch (numero) {
-    case 2: {
+  switch (decor) {
+    case 'colonne': {
       degrade(loin, ['#2B3850', '#31405B', '#374865', '#31405B', '#2B3850']);
       brique(loin, '#26324A', 24, 12, 0.7, 2);
       for (const [x, l] of [[20, 16], [92, 10], [178, 22], [262, 12], [330, 18], [430, 14]] as const) tuyauVertical(milieu, x, l, ['#33425C', '#455877', '#5F759A'], 64, x);
@@ -256,7 +264,7 @@ export function peindreFonds(numero: number, soleil = true): Fonds {
       for (const [x, l] of [[60, 26], [300, 30]] as const) tuyauVertical(pres, x, l, ['#3B4B66', '#566B8C', '#7D93B4'], 85, x * 3);
       break;
     }
-    case 3: {
+    case 'grandEgout': {
       degrade(loin, ['#0A2B31', '#0E3A40', '#12494E', '#165A5C']);
       for (let i = 0; i < 4; i++) arche(loin, i * 128, 128, 30, ['#0A2C31', '#0F3D42', '#1C6A6A'], 26);
       for (let i = 0; i < 2; i++) arche(milieu, i * 256, 256, 16, ['#0C3338', '#144B4F', '#2A7F7B'], 44);
@@ -270,7 +278,7 @@ export function peindreFonds(numero: number, soleil = true): Fonds {
       }
       break;
     }
-    case 4: {
+    case 'vieuxReseau': {
       degrade(loin, ['#150D28', '#1C1235', '#251944', '#2E2052']);
       brique(loin, '#191030', 16, 8, 0.6, 4);
       for (let i = 0; i < 3; i++) arche(milieu, i * 171, 170, 26, ['#1D1336', '#2B1E4B', '#4B3877'], 50);
@@ -284,7 +292,7 @@ export function peindreFonds(numero: number, soleil = true): Fonds {
       }
       break;
     }
-    case 5: {
+    case 'antre': {
       degrade(loin, ['#170509', '#22080E', '#300C14', '#3E111A']);
       for (let i = 0; i < 2; i++) arche(loin, i * 256, 256, 6, ['#16050A', '#220910', '#4C1820'], 30);
       // Les projecteurs d'une boîte de nuit que personne ne trouve chic.
@@ -310,7 +318,7 @@ export function peindreFonds(numero: number, soleil = true): Fonds {
       }
       break;
     }
-    case 6: {
+    case 'riviere': {
       degrade(loin, ['#7A3B7C', '#B24E86', '#E06A7E', '#F98E68', '#FFB861', '#FFD98A'], 0, 178);
       loin.rect(0, 178, FOND_L, FOND_H - 178, '#FFB861');
       // Le soleil se couche.
@@ -336,7 +344,7 @@ export function peindreFonds(numero: number, soleil = true): Fonds {
       }
       break;
     }
-    default: {
+    case 'siphon': {
       degrade(loin, ['#D6E7F0', '#C9DEEA', '#BBD4E3', '#ACC9DB', '#9DBED2']);
       // Les courbes de la porcelaine, très loin.
       for (const [x, r] of [[110, 120], [390, 150]] as const) {
@@ -354,7 +362,7 @@ export function peindreFonds(numero: number, soleil = true): Fonds {
       }
     }
   }
-  if (soleil) detaillerFonds(numero, [loin, milieu, pres]);
+  if (soleil) detaillerFonds(decor, [loin, milieu, pres]);
   return [loin, milieu, pres];
 }
 

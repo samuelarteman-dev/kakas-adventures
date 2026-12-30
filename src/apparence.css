@@ -131,6 +131,22 @@ button {
   top: calc(var(--px) * 171);
   transform: translateX(-50%);
 }
+/* Le choix du niveau, une fois le deuxième ouvert : sur le rebord, à droite du couple. */
+#choix-niveau {
+  right: calc(var(--px) * 5);
+  bottom: calc(var(--px) * 4);
+  display: flex;
+  gap: calc(var(--px) * 5);
+}
+#choix-niveau .bouton {
+  min-height: 0;
+  padding: calc(var(--px) * 3) calc(var(--px) * 6);
+}
+#choix-niveau [aria-pressed='true'] {
+  border-color: #3b1f0e;
+  background: #ffd84a;
+  box-shadow: inset 0 var(--px) 0 #fff3a8;
+}
 #ecran-titre .bouton-son {
   top: calc(var(--px) * 5);
   right: calc(var(--px) * 5);
@@ -215,7 +231,9 @@ button {
   gap: calc(var(--px) * 6);
   background: #17121cb8;
 }
-#ecran-fin .bouton {
+#ecran-fin .boutons {
+  display: flex;
+  gap: calc(var(--px) * 6);
   margin-top: calc(var(--px) * 4);
 }
 #ecran-portrait {

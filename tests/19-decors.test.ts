@@ -13,8 +13,8 @@ it('trois plans, trois vitesses différentes', () => {
   expect(new Set(VITESSES).size).toBe(3);
 });
 
-describe.each(NIVEAU.zones.map((z) => [z.numero, z] as const))('Zone %i', (numero, zone) => {
-  const plans = peindreFonds(numero);
+describe.each(NIVEAU.zones.map((z) => [z.numero, z] as const))('Zone %i', (_numero, zone) => {
+  const plans = peindreFonds(zone.decor);
   it('a ses trois plans, et le plus lointain remplit l’écran', () => {
     expect(plans).toHaveLength(3);
     for (let y = 0; y < VUE_HAUTEUR; y += 9) for (let x = 0; x < VUE_LARGEUR; x += 9) expect(plans[0].lire(x, y)).not.toBe(0);
@@ -41,7 +41,7 @@ describe.each(NIVEAU.zones.map((z) => [z.numero, z] as const))('Zone %i', (numer
     expect(terrain.pixels.some((p) => p !== 0)).toBe(true);
   });
   it('a sa propre couleur dominante', () => {
-    const autres = Object.entries(THEMES).filter(([k]) => Number(k) !== numero);
-    for (const [, t] of autres) expect(ecart(hexa(t.mur[2]), hexa(THEMES[numero]!.mur[2]))).toBeGreaterThan(30);
+    const autres = Object.entries(THEMES).filter(([nom]) => nom !== zone.decor);
+    for (const [, t] of autres) expect(ecart(hexa(t.mur[2]), hexa(THEMES[zone.decor].mur[2]))).toBeGreaterThan(30);
   });
 });

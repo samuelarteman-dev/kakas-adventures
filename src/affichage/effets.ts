@@ -6,7 +6,7 @@ import { profondeur } from '../regles/eau';
 import { goutteDe } from '../regles/ennemis';
 import { categorieDe } from '../regles/kaka';
 import { tuileEn, zoneEn, type Point } from '../regles/monde';
-import type { Evenement, Partie } from '../regles/partie';
+import { etatDuBoss, type Evenement, type Partie } from '../regles/partie';
 import type { Reglages } from '../reglages';
 import { gouttesDeRaoul, type Phase } from '../regles/raoul';
 import type { NomBruit } from '../son/bruitages';
@@ -185,7 +185,7 @@ export class Effets {
     this.battement += ecoule;
     if (this.croissance && (this.croissance.age += ecoule) >= CROISSANCE) this.croissance = undefined;
     this.tremblement = Math.max(0, this.tremblement - ecoule * 14);
-    const ouverte = partie.raoul?.phase === 'vaincu' || zoneEn(partie.monde, partie.kaka)?.numero === 6;
+    const ouverte = etatDuBoss(partie) === 'vaincu' || zoneEn(partie.monde, partie.kaka)?.role === 'arrivee';
     this.lumiere = ouverte ? this.lumiere + ecoule : 0;
   }
 

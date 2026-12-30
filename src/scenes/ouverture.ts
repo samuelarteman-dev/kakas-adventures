@@ -10,7 +10,7 @@ import { OUVERTURE as O } from './deroule';
 import { bras, doux, entre, gerbe, grosPlan, part, rideau } from './outils';
 
 const MILIEU = VUE_LARGEUR / 2;
-const EAU = THEMES[1]!.eau;
+const EAU = THEMES.siphon.eau;
 /** Hauteur de l'eau avant la chasse, et tout en bas après. */
 const [EAU_HAUTE, EAU_BASSE] = [108, 192];
 /** Là où Kaka s'accroche : ses pieds. */

@@ -30,7 +30,7 @@ Ensuite, chaque changement envoyé sur cette branche met le jeu à jour tout seu
 
 - `src/reglages.ts` : toutes les valeurs réglables.
 - `src/textes.ts` : tous les textes.
-- `src/niveau/` : les six zones, un caractère par tuile, légende en tête de chaque fichier.
+- `src/niveau/` : une fiche par niveau et ses zones, un caractère par tuile. Pour en ajouter un : `NIVEAUX.md`.
 - `src/regles/` : les règles du jeu, sans aucun lien avec le navigateur.
 - `src/dessins/` : les personnages, les décors et l'alphabet, pixel par pixel. `details.ts` habille les six zones.
 - `src/affichage/vie.ts` : ce qui bouge dans les fonds.

@@ -1,0 +1,38 @@
+// Niveau 1, « Les égouts ».
+import { MESSAGES_EGOUTS } from '../affichage/messages';
+import { REGLAGES_ORIGINE } from '../reglages';
+import type { TypeFin } from '../regles/monde';
+import { EPURATION, FINS, OUVERTURE, REPERES_OUVERTURE } from '../scenes/deroule';
+import { dessinerFin } from '../scenes/fins';
+import { dessinerOuverture } from '../scenes/ouverture';
+import type { NomMorceau } from '../son/morceaux';
+import { TEXTES } from '../textes';
+import type { Fiche, SceneDeFin } from './fiche';
+import { NIVEAU } from './niveau';
+
+const fin = (type: TypeFin, musique: NomMorceau): SceneDeFin => ({
+  ...FINS[type],
+  ...TEXTES.fins[type],
+  musique,
+  dessiner: (ctx, t, categorie, decor) => dessinerFin(ctx, type, t, categorie, decor),
+});
+
+export const EGOUTS: Fiche = {
+  nom: TEXTES.egouts,
+  monde: NIVEAU,
+  reglages: REGLAGES_ORIGINE,
+  habits: { rat: 'rat', goutte: 'javel', lingette: 'dans l’eau', passage: 'bouée' },
+  boss: { nom: TEXTES.raoulArrive, replique: TEXTES.raoulReplique },
+  chrono: 'pluie',
+  ouverture: { duree: OUVERTURE.duree, reperes: REPERES_OUVERTURE, dessiner: dessinerOuverture },
+  fins: {
+    entier: fin('entier', 'ballade'),
+    grain: fin('grain', 'ballade'),
+    // La pluie s'arrête pour de bon, juste avant l'épuration.
+    epuration: { ...fin('epuration', 'ballade'), pluie: (t) => Math.max(0, 0.6 * (1 - t / EPURATION.arret)) },
+    gameover: fin('gameover', 'adieu'),
+  },
+  messages: MESSAGES_EGOUTS,
+  musiques: { ouverture: 'ballade', parcours: 'egouts', boss: 'raoul', victoire: 'ballade' },
+  caseRecord: 'kaka-record',
+};

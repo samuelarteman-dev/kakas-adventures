@@ -1,6 +1,6 @@
-// Ce que le navigateur retient : le record et le choix du son. Jamais bloquant, rien n'est envoyé nulle part.
+// Ce que le navigateur retient : un record par niveau, les niveaux ouverts et le choix du son. Jamais bloquant, rien n'est envoyé nulle part.
 
-const CASE_RECORD = 'kaka-record';
+const CASE_NIVEAUX = 'kaka-niveaux';
 const CASE_SON = 'kaka-son';
 
 /** Le seul accès à la mémoire. Navigation privée, mémoire pleine ou interdite : on fait sans. */
@@ -23,13 +23,40 @@ function ecrire(cle: string, valeur: string, memoire: () => Memoire): void {
   }
 }
 
-/** Le meilleur score. 0 s'il n'y en a pas, ou si la mémoire contient n'importe quoi. */
+/** Un nombre entier positif. 0 si la mémoire contient n'importe quoi. */
+function lireNombre(cle: string, memoire: () => Memoire): number {
+  const lu = Number(lire(cle, memoire) ?? 0);
+  return Number.isSafeInteger(lu) && lu > 0 ? lu : 0;
+}
+
+/** Les niveaux déjà ouverts. Le premier l'est toujours, les autres se gagnent. */
+export class NiveauxOuverts {
+  private ouverts: number;
+
+  /** `total` : le nombre de niveaux du jeu. */
+  constructor(private readonly total: number, private readonly memoire: () => Memoire = duNavigateur) {
+    this.ouverts = Math.min(total, Math.max(1, lireNombre(CASE_NIVEAUX, memoire)));
+  }
+
+  get nombre(): number {
+    return this.ouverts;
+  }
+
+  /** Le niveau de rang `rang` (0 pour le premier) vient d'être gagné : le suivant s'ouvre, s'il existe. */
+  gagner(rang: number): void {
+    const nombre = Math.min(this.total, rang + 2);
+    if (nombre <= this.ouverts) return;
+    this.ouverts = nombre;
+    ecrire(CASE_NIVEAUX, String(nombre), this.memoire);
+  }
+}
+
+/** Le meilleur score d'un niveau, dans la case donnée par sa fiche. 0 s'il n'y en a pas, ou si la mémoire contient n'importe quoi. */
 export class MeilleurScore {
   private meilleur: number;
 
-  constructor(private readonly memoire: () => Memoire = duNavigateur) {
-    const lu = Number(lire(CASE_RECORD, memoire) ?? 0);
-    this.meilleur = Number.isSafeInteger(lu) && lu > 0 ? lu : 0;
+  constructor(private readonly memoire: () => Memoire = duNavigateur, private readonly case_ = 'kaka-record') {
+    this.meilleur = lireNombre(case_, memoire);
   }
 
   get valeur(): number {
@@ -40,7 +67,7 @@ export class MeilleurScore {
   proposer(score: number): boolean {
     if (score <= this.meilleur) return false;
     this.meilleur = score;
-    ecrire(CASE_RECORD, String(score), this.memoire);
+    ecrire(this.case_, String(score), this.memoire);
     return true;
   }
 }

@@ -15,16 +15,15 @@ import { brancherClavier } from './commandes/clavier';
 import { Manette } from './commandes/commandes';
 import { brancherTactile } from './commandes/tactile';
 import { dessinerCaca } from './dessins/caca';
-import { lireSon, MeilleurScore, retenirSon } from './memoire';
-import { NIVEAU } from './niveau/niveau';
+import { lireSon, MeilleurScore, NiveauxOuverts, retenirSon } from './memoire';
+import type { SceneDeFin } from './niveau/fiche';
+import { NIVEAUX } from './niveau/niveaux';
 import { creerPanneau, type Panneau } from './panneau/panneau';
 import { copierReglages, PAS, type Categorie } from './reglages';
 import { Horloge } from './regles/horloge';
 import { categorieDe, imposerTaille, tailleAffichee } from './regles/kaka';
-import { avancerPartie, changerVies, commencerZone, copierPartie, creerPartie, type Fin, type Partie } from './regles/partie';
-import { EPURATION, FINS, OUVERTURE, REPERES_OUVERTURE, type Repere } from './scenes/deroule';
-import { dessinerFin } from './scenes/fins';
-import { dessinerOuverture } from './scenes/ouverture';
+import { avancerPartie, changerVies, commencerZone, copierPartie, creerPartie, etatDuBoss, type Fin, type Partie } from './regles/partie';
+import type { Repere } from './scenes/deroule';
 import { rideau } from './scenes/outils';
 import { dessinerTitre } from './scenes/titre';
 import { BRUIT_DE } from './son/bruitages';
@@ -49,6 +48,8 @@ const boutonDepart = element('#bouton-depart');
 const boutonPasser = element('#bouton-passer');
 const boutonReprendre = element('#bouton-reprendre');
 const boutonRejouer = element('#bouton-rejouer');
+const boutonSuivante = element('#bouton-suivante');
+const choixNiveau = element('#choix-niveau');
 
 const ENCRE = '#3B1F0E';
 const BLANC = '#FFFFFF';
@@ -59,11 +60,22 @@ ecrireEnPixels(boutonPasser, TEXTES.passer, { couleur: BLANC });
 ecrireEnPixels(element('#ecran-pause h2'), TEXTES.pause, { couleur: BLANC, grossi: 3 });
 ecrireEnPixels(boutonReprendre, TEXTES.reprendre, { couleur: ENCRE });
 ecrireEnPixels(boutonRejouer, TEXTES.rejouer, { couleur: ENCRE });
+ecrireEnPixels(boutonSuivante, TEXTES.suivante, { couleur: ENCRE });
 ecrireEnPixels(element('#ecran-portrait p'), TEXTES.portrait, { couleur: BLANC, largeur: 150 });
 element<HTMLLinkElement>('link[rel=icon]').href = versToile(dessinerCaca({ categorie: 'gros' })).toDataURL();
 
-const reglages = copierReglages();
-let partie = creerPartie(NIVEAU, reglages);
+// Le niveau choisi, et tout ce qui va avec lui. Au départ : le dernier ouvert.
+const ouverts = new NiveauxOuverts(NIVEAUX.length);
+const reglagesDe = NIVEAUX.map((n) => copierReglages(n.reglages));
+const records = NIVEAUX.map((n) => new MeilleurScore(undefined, n.caseRecord));
+let rang = ouverts.nombre - 1;
+let fiche = NIVEAUX[rang]!;
+let reglages = reglagesDe[rang]!;
+let record = records[rang]!;
+let messages = new Messages(fiche.messages);
+/** Les décors d'un seul niveau à la fois : ceux des autres ne prennent ni temps ni mémoire. */
+let decor = new Decor(fiche.monde);
+let partie = creerPartie(fiche.monde, reglages);
 /** La partie au pas de calcul précédent, pour un mouvement fluide à l'écran. */
 let precedente = partie;
 const horloge = new Horloge();
@@ -71,12 +83,9 @@ const manette = new Manette();
 const ecran = new Ecran(element<HTMLCanvasElement>('#jeu'), scene);
 const allure = new Allure();
 const camera = new Camera();
-const messages = new Messages();
-const decor = new Decor(NIVEAU);
 const effets = new Effets();
 const animation = new AnimationKaka();
 const son = new Son(lireSon());
-const record = new MeilleurScore();
 
 // Où on en est : l'affiche, l'ouverture, le jeu, une scène de fin, puis le score.
 type Etape = 'titre' | 'ouverture' | 'jeu' | 'fin' | 'score';
@@ -135,12 +144,45 @@ function changerEtape(nouvelle: Etape): void {
   }, nouvelle === 'titre' ? 0 : ATTENTE);
 }
 
+/** Change de niveau. Ses décors se préparent ensuite, une zone par image. */
+function choisirNiveau(nouveau: number): void {
+  if (nouveau === rang) return;
+  rang = nouveau;
+  fiche = NIVEAUX[rang]!;
+  reglages = reglagesDe[rang]!;
+  record = records[rang]!;
+  messages = new Messages(fiche.messages);
+  decor = new Decor(fiche.monde);
+  partie = creerPartie(fiche.monde, reglages);
+  couper();
+}
+
+function montrerLeChoix(): void {
+  choixNiveau.hidden = ouverts.nombre < 2;
+  ecranTitre.classList.toggle('avec-choix', !choixNiveau.hidden);
+  choixNiveau.replaceChildren(...NIVEAUX.slice(0, ouverts.nombre).map((n, i) => {
+    const bouton = Object.assign(document.createElement('button'), { type: 'button', className: 'bouton discret', ariaPressed: String(i === rang) });
+    ecrireEnPixels(bouton, `${i + 1}. ${n.nom}`, { couleur: i === rang ? ENCRE : BLANC });
+    bouton.addEventListener('click', () => {
+      choisirNiveau(i);
+      montrerLesBoutons();
+      // Entrée et espace lancent ensuite la partie, pas le choix une deuxième fois.
+      if (doigtVu) boutonDepart.blur();
+      else choisir(boutonDepart);
+    });
+    return bouton;
+  }));
+}
+
 function montrerLesBoutons(): void {
   ecranTitre.hidden = etape !== 'titre';
   boutonPasser.hidden = etape !== 'ouverture' && etape !== 'fin';
   ecranFin.hidden = etape !== 'score';
   tactile.hidden = etape !== 'jeu' || !doigtVu;
-  if (etape === 'titre' && record.valeur > 0) {
+  if (etape !== 'titre') return;
+  montrerLeChoix();
+  element('#record').hidden = record.valeur === 0;
+  if (record.valeur > 0) {
     ecrireEnPixels(element('#record'), TEXTES.record.replace('{score}', nombre(record.valeur)), { couleur: '#FFF8DC', contour: '#5A1F3E' });
   }
 }
@@ -163,7 +205,7 @@ function commencer(nouvelle: Partie): void {
 
 /** Une nouvelle partie passe toujours par l'affiche, avec sa musique. */
 function revenirAuTitre(): void {
-  partie = creerPartie(NIVEAU, reglages);
+  partie = creerPartie(fiche.monde, reglages);
   messages.vider();
   effets.vider();
   changerEtape('titre');
@@ -173,26 +215,41 @@ function revenirAuTitre(): void {
 function commencerOuverture(): void {
   if (!pretAObeir()) return;
   son.demarrer();
-  son.recommencerMusique('ballade');
+  son.recommencerMusique(fiche.musiques.ouverture);
   changerEtape('ouverture');
+}
+
+/** Après une fin heureuse : on renaît ailleurs, sans repasser par l'affiche. */
+function vieSuivante(): void {
+  if (!pretAObeir()) return;
+  choisirNiveau(rang + 1);
+  effets.vider();
+  commencerOuverture();
 }
 
 function passer(): void {
   if (!pretAObeir()) return;
-  if (etape === 'ouverture') commencer(creerPartie(NIVEAU, reglages));
+  if (etape === 'ouverture') commencer(creerPartie(fiche.monde, reglages));
   else if (etape === 'fin') montrerScore();
 }
 
 let fin: Fin = { type: 'entier', score: 0, grains: 0, secondes: 0, taille: 100 };
 let categorieFinale: Categorie = 'gros';
+/** La scène de la fin en cours. Les règles d'un niveau ne donnent que des fins de sa fiche. */
+const sceneDeFin = (): SceneDeFin => fiche.fins[fin.type]!;
 
 function montrerScore(): void {
-  const { titre, texte } = TEXTES.fins[fin.type];
+  const { titre, texte } = sceneDeFin();
   const nouveau = record.proposer(fin.score);
   ecrireEnPixels(element('#ecran-fin h2'), titre, { couleur: '#FFE9A0', contour: '#5A1F3E', grossi: 2, largeur: 180 });
   ecrireEnPixels(element('#ecran-fin .recit'), texte, { couleur: BLANC, largeur: 270 });
   ecrireEnPixels(element('#ecran-fin .score'), TEXTES.score.replace('{score}', nombre(fin.score)), { couleur: BLANC });
   ecrireEnPixels(element('#ecran-fin .record'), nouveau ? TEXTES.nouveauRecord : TEXTES.record.replace('{score}', nombre(record.valeur)), { couleur: '#FFD84A' });
+  // Une fin heureuse ouvre le niveau suivant, s'il y en a un.
+  const heureuse = fin.type === 'entier' || fin.type === 'grain';
+  if (heureuse) ouverts.gagner(rang);
+  boutonSuivante.hidden = !heureuse || rang + 1 >= NIVEAUX.length;
+  PRINCIPAL.score = boutonSuivante.hidden ? boutonRejouer : boutonSuivante;
   changerEtape('score');
 }
 
@@ -247,6 +304,7 @@ boutonRejouer.addEventListener('click', () => {
   son.bruit('chasse');
   revenirAuTitre();
 });
+boutonSuivante.addEventListener('click', vieSuivante);
 window.addEventListener('blur', () => manette.toutRelacher());
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && partie.lancee) mettreEnPause(true);
@@ -282,7 +340,7 @@ const ESSAI = import.meta.env.DEV ? new URLSearchParams(location.search).get('re
 let panneau: Panneau | undefined;
 if (ESSAI) {
   const enJeu = (): boolean => etape === 'jeu' && partie.etat === 'jeu';
-  panneau = creerPanneau(scene, reglages, {
+  panneau = creerPanneau(scene, reglages, fiche.monde.zones, {
     imposerTaille(categorie) {
       if (!enJeu()) return;
       imposerTaille(partie.kaka, partie.monde, reglages.categories[categorie].tailleMax, reglages);
@@ -295,11 +353,11 @@ if (ESSAI) {
       // Kaka garde sa taille du moment, et le chrono repart de 4 minutes.
       const taille = enJeu() ? partie.kaka.taille : partie.passage.taille;
       son.demarrer();
-      commencer(commencerZone(NIVEAU, reglages, numero, taille));
+      commencer(commencerZone(fiche.monde, reglages, numero, taille));
     },
     recommencer() {
       son.demarrer();
-      commencer(creerPartie(NIVEAU, reglages));
+      commencer(creerPartie(fiche.monde, reglages));
     },
   });
 }
@@ -334,17 +392,20 @@ function jouerReperes(reperes: readonly Repere[], avant: number): void {
 /** La musique qui va avec ce qui se passe. */
 function musiqueVoulue(): NomMorceau | undefined {
   if (etape === 'titre') return 'titre';
-  if (etape !== 'jeu') return (etape === 'fin' || etape === 'score') && fin.type === 'gameover' ? 'adieu' : 'ballade';
-  const phase = partie.raoul?.phase ?? 'absent';
-  if (phase === 'vaincu') return 'ballade';
-  if (phase === 'vacille') return undefined;
-  return phase === 'absent' ? 'egouts' : 'raoul';
+  if (etape === 'ouverture') return fiche.musiques.ouverture;
+  if (etape !== 'jeu') return sceneDeFin().musique;
+  switch (etatDuBoss(partie)) {
+    case 'absent': return fiche.musiques.parcours;
+    case 'combat': return fiche.musiques.boss;
+    case 'à terre': return undefined;
+    case 'vaincu': return fiche.musiques.victoire;
+  }
 }
 
-/** Force de la pluie, de 0 à 1 : l'orage est le chrono. */
+/** Force de la pluie, de 0 à 1 : dans les égouts, l'orage est le chrono. */
 function pluieVoulue(): number {
-  if (etape === 'fin' && fin.type === 'epuration') return Math.max(0, 0.6 * (1 - age / EPURATION.arret));
-  if (etape !== 'jeu' || partie.raoul?.phase === 'vaincu') return 0;
+  if (etape === 'fin') return sceneDeFin().pluie?.(age) ?? 0;
+  if (etape !== 'jeu' || fiche.chrono !== 'pluie' || etatDuBoss(partie) === 'vaincu') return 0;
   return partie.chrono / reglages.chrono.duree;
 }
 
@@ -352,13 +413,13 @@ const RIDEAU = 0.6;
 function dessiner(ecoule: number): void {
   const { ctx } = ecran;
   if (etape === 'titre') return dessinerTitre(ctx, age);
-  if (etape === 'ouverture') return dessinerOuverture(ctx, age);
-  if (etape !== 'jeu') return dessinerFin(ctx, fin.type, etape === 'score' ? FINS[fin.type].duree + age : age, categorieFinale, decor);
+  if (etape === 'ouverture') return fiche.ouverture.dessiner(ctx, age);
+  if (etape !== 'jeu') return sceneDeFin().dessiner(ctx, etape === 'score' ? sceneDeFin().duree + age : age, categorieFinale, decor);
   const vue = entreDeux(precedente, partie, horloge.fraction);
   const place = camera.avancer(vue, ecoule);
   dessinerJeu(ctx, { partie: vue, camera: place, reglages, decor, effets, animation, horloge: anime });
   dessinerCompteurs(ctx, vue, reglages, anime, effets);
-  if (messages.actuel !== undefined) dessinerMessage(ctx, messages.actuel);
+  if (messages.actuel !== undefined) dessinerMessage(ctx, messages.actuel, fiche.boss);
   rideau(ctx, vue.kaka.x - place.x, vue.kaka.y - 10 - place.y, 0.05 + age / RIDEAU);
 }
 
@@ -385,11 +446,11 @@ function image(instant: number): void {
     for (let pas = horloge.ajouter(reel - fige); pas > 0 && etape === 'jeu'; pas--) avancerJeu();
     effets.avancer(partie, ecoule);
   } else if (etape === 'ouverture') {
-    jouerReperes(REPERES_OUVERTURE, avant);
-    if (age >= OUVERTURE.duree) commencer(creerPartie(NIVEAU, reglages));
+    jouerReperes(fiche.ouverture.reperes, avant);
+    if (age >= fiche.ouverture.duree) commencer(creerPartie(fiche.monde, reglages));
   } else if (etape === 'fin') {
-    jouerReperes(FINS[fin.type].reperes, avant);
-    if (age >= FINS[fin.type].duree) montrerScore();
+    jouerReperes(sceneDeFin().reperes, avant);
+    if (age >= sceneDeFin().duree) montrerScore();
   }
   son.musique(musiqueVoulue());
   son.pluie(pluieVoulue());
@@ -412,7 +473,9 @@ if (import.meta.env.DEV) {
     lire: () => partie,
     etape: () => etape,
     age: () => age,
-    commencer, manette, reglages, NIVEAU, commencerZone, son, effets,
+    commencer, manette, commencerZone, son, effets, choisirNiveau,
+    get reglages() { return reglages; },
+    get NIVEAU() { return fiche.monde; },
     /** Montre un instant précis d'une scène, et s'y arrête. */
     figer(nom: Etape, moment: number, type: Fin['type'] = 'entier', categorie: Categorie = 'gros', score = 0): void {
       fin = { type, score, grains: 0, secondes: 0, taille: 100 };

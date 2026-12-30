@@ -3,11 +3,10 @@ import { Calque, hasard } from '../dessins/calque';
 import { FOND_H, FOND_L, peindreFonds, peindreTerrain, THEMES, VITESSES, type Theme } from '../dessins/decors';
 import { TUILE, VUE_HAUTEUR, VUE_LARGEUR, type Reglages } from '../reglages';
 import { profondeur, sensDuCourant } from '../regles/eau';
-import { tuileEn, TUILES, type Monde, type Point, type Zone } from '../regles/monde';
+import { tuileEn, TUILES, type Monde, type NomDecor, type Point, type Zone } from '../regles/monde';
 import { caler, coller, enTranches, image, rect, versToile, type Ctx } from './images';
 import { animerFond } from './vie';
 
-const themeDe = (numero: number): Theme => THEMES[numero] ?? THEMES[1]!;
 const modulo = (a: number, n: number): number => ((a % n) + n) % n;
 
 /** Largeur d'une tranche de murs, en px. */
@@ -15,34 +14,34 @@ const TRANCHE = 1024;
 
 /** Les fonds et les murs d'une zone coûtent quelques millisecondes : on les peint une fois. */
 export class Decor {
-  private readonly fonds = new Map<number, HTMLCanvasElement[]>();
-  private readonly terrains = new Map<number, HTMLCanvasElement[]>();
+  private readonly fonds = new Map<NomDecor, HTMLCanvasElement[]>();
+  private readonly terrains = new Map<Zone, HTMLCanvasElement[]>();
 
   constructor(private readonly modele: Monde) {}
 
   /** Peint une zone d'avance, pendant l'écran titre ou l'ouverture. Faux s'il n'y a plus rien à faire. */
   preparerUneZone(): boolean {
-    const zone = this.modele.zones.find((z) => !this.terrains.has(z.numero));
+    const zone = this.modele.zones.find((z) => !this.terrains.has(z));
     if (!zone) return false;
     this.terrain(zone);
-    this.fond(zone.numero);
+    this.fond(zone.decor);
     return true;
   }
 
-  fond(numero: number): HTMLCanvasElement[] {
-    let plans = this.fonds.get(numero);
-    if (!plans) this.fonds.set(numero, (plans = peindreFonds(numero).map(versToile)));
+  fond(decor: NomDecor): HTMLCanvasElement[] {
+    let plans = this.fonds.get(decor);
+    if (!plans) this.fonds.set(decor, (plans = peindreFonds(decor).map(versToile)));
     return plans;
   }
 
   /** Les murs peints d'une petite zone, d'un seul tenant, pour les scènes qui s'y passent. */
-  murs(numero: number): HTMLCanvasElement {
-    return this.terrain(this.modele.zones.find((z) => z.numero === numero)!)[0]!;
+  murs(decor: NomDecor): HTMLCanvasElement {
+    return this.terrain(this.modele.zones.find((z) => z.decor === decor)!)[0]!;
   }
 
   private terrain(zone: Zone): HTMLCanvasElement[] {
-    let tranches = this.terrains.get(zone.numero);
-    if (!tranches) this.terrains.set(zone.numero, (tranches = enTranches(peindreTerrain(this.modele, zone), TRANCHE)));
+    let tranches = this.terrains.get(zone);
+    if (!tranches) this.terrains.set(zone, (tranches = enTranches(peindreTerrain(this.modele, zone), TRANCHE)));
     return tranches;
   }
 
@@ -60,19 +59,19 @@ export class Decor {
       ctx.beginPath();
       ctx.rect(zone.col * TUILE - camera.x, zone.lig * TUILE - camera.y, zone.colonnes * TUILE, zone.lignes * TUILE);
       ctx.clip();
-      const colonne = zone.numero === 2;
-      this.fond(zone.numero).forEach((plan, i) => {
+      const descend = zone.role === 'chute';
+      this.fond(zone.decor).forEach((plan, i) => {
         const vitesse = VITESSES[i]!;
         const x = -modulo(caler((camera.x - zone.col * TUILE) * vitesse), FOND_L);
-        const y = colonne ? -modulo(caler((camera.y - zone.lig * TUILE) * vitesse), FOND_H) : 0;
+        const y = descend ? -modulo(caler((camera.y - zone.lig * TUILE) * vitesse), FOND_H) : 0;
         for (let dx = x; dx < VUE_LARGEUR; dx += FOND_L) {
           for (let dy = y; dy < VUE_HAUTEUR; dy += FOND_H) {
             ctx.drawImage(plan, dx, dy);
-            animerFond(ctx, zone.numero, i, dx, dy, temps);
+            animerFond(ctx, zone.decor, i, dx, dy, temps);
           }
         }
         // La pluie tombe entre les plans : on la voit faiblir avec le chrono.
-        if (i === 1) dessinerPluie(ctx, camera, temps, zone.numero === 6 ? 0 : pluie, themeDe(zone.numero).pluie);
+        if (i === 1) dessinerPluie(ctx, camera, temps, zone.role === 'arrivee' ? 0 : pluie, THEMES[zone.decor].pluie);
       });
       ctx.restore();
     }
@@ -81,13 +80,12 @@ export class Decor {
 
   /** Un gros pilier au changement de zone : deux décors différents se raccordent derrière lui. */
   private dessinerPassages(ctx: Ctx, camera: Point): void {
-    for (const numero of [3, 4]) {
-      const zone = this.modele.zones.find((z) => z.numero === numero);
-      if (!zone) continue;
+    for (const zone of this.modele.zones) {
+      if (!zone.pilier) continue;
       const x = zone.col * TUILE - camera.x - 14;
       const y = zone.lig * TUILE - camera.y;
       if (x < -30 || x > VUE_LARGEUR || y > VUE_HAUTEUR || y < -VUE_HAUTEUR) continue;
-      const { metal, contour } = themeDe(numero);
+      const { metal, contour } = THEMES[zone.decor];
       rect(ctx, x, y, 28, 160, contour);
       rect(ctx, x + 2, y, 24, 160, metal[0]);
       rect(ctx, x + 7, y, 9, 160, metal[1]);
@@ -139,7 +137,7 @@ export function parTuile(
       const tuile = tuileEn(monde, col, lig);
       if (tuile === TUILES.VIDE || tuile === TUILES.TUYAU) continue;
       const zone = monde.zones.find((z) => col >= z.col && col < z.col + z.colonnes && lig >= z.lig && lig < z.lig + z.lignes);
-      dessin(tuile, col * TUILE - camera.x, lig * TUILE - camera.y, themeDe(zone?.numero ?? 1), col, lig);
+      dessin(tuile, col * TUILE - camera.x, lig * TUILE - camera.y, THEMES[(zone ?? monde.zones[0]!).decor], col, lig);
     }
   }
 }

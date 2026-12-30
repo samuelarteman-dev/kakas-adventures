@@ -1,12 +1,10 @@
 // Le panneau de réglages. Il n'existe que dans la page d'essai : le jeu normal n'en contient pas une ligne.
 import allure from './panneau.css?inline';
 import { CATEGORIES, type Categorie, type Reglages } from '../reglages';
+import type { Zone } from '../regles/monde';
 import { appliquer, CURSEURS, NOMS, resultat, texteACopier, valeursOrigine, type Valeurs } from './valeurs';
 
 const CASE_MEMOIRE = 'kaka-reglages-etape-3';
-
-/** Raccourcis pour tester une zone sans refaire tout le chemin. */
-const ZONES = ['Siphon', 'Colonne', 'Grand égout', 'Vieux réseau', 'Raoul', 'Rivière'];
 
 interface Actions {
   imposerTaille(categorie: Categorie): void;
@@ -58,7 +56,7 @@ function memoriser(valeurs: Valeurs): void {
   }
 }
 
-export function creerPanneau(scene: HTMLElement, reglages: Reglages, actions: Actions): Panneau {
+export function creerPanneau(scene: HTMLElement, reglages: Reglages, zones: readonly Zone[], actions: Actions): Panneau {
   let valeurs = relire();
   document.head.append(creer('style', { textContent: allure }));
 
@@ -95,9 +93,10 @@ export function creerPanneau(scene: HTMLElement, reglages: Reglages, actions: Ac
   });
   recommencer.addEventListener('click', () => actions.recommencer());
 
-  const boutonsZone = ZONES.map((nom, i) => {
-    const bouton = creer('button', { type: 'button', textContent: `${i + 1}. ${nom}` });
-    bouton.addEventListener('click', () => actions.allerEnZone(i + 1));
+  // Raccourcis pour tester une zone sans refaire tout le chemin.
+  const boutonsZone = zones.map(({ numero, nom }) => {
+    const bouton = creer('button', { type: 'button', textContent: `${numero}. ${nom}` });
+    bouton.addEventListener('click', () => actions.allerEnZone(numero));
     return bouton;
   });
 

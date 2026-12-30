@@ -237,3 +237,12 @@ Une ligne par choix que le document ne tranche pas.
 ### Technique
 
 - Les murs d'une zone sont découpés en tranches de 1024 px : la zone 3 dépassait la largeur d'image que certains téléphones savent garder.
+
+## Plusieurs niveaux
+
+- Une zone se reconnaît à son **rôle** (course, chute, antre, arrivée) et à son **décor**, jamais à son numéro. Le numéro ne sert plus qu'au panneau de la page d'essai et aux messages d'aide.
+- La fiche du niveau 1 est dans `src/niveau/egouts.ts`. Les fichiers de zones n'ont pas bougé.
+- À l'arrivée sur la page, le dernier niveau ouvert est choisi d'office. Pendant la visite, « Tirer encore la chasse » ramène au niveau qu'on vient de jouer : sinon « encore » serait un mensonge.
+- Le navigateur retient les niveaux ouverts dans la case `kaka-niveaux`. Le record du niveau 1 reste dans `kaka-record`.
+- Les décors d'un seul niveau à la fois sont en mémoire. En changer efface les précédents.
+- Un seul ancien test a été adapté : le 19 appelait les décors par leur numéro, il les appelle par leur nom. Il vérifie toujours la même chose.
