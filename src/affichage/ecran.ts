@@ -34,6 +34,9 @@ export class Ecran {
       left: `${Math.round((place - largeur) / 2) / densite}px`,
       top: `${Math.round((haut - hauteur) / 2) / densite}px`,
     });
+    // Les messages se calent sur l'image du jeu, pas sur la fenêtre : jamais par-dessus le chrono.
+    this.cadre.style.setProperty('--image-haut', this.canvas.style.top);
+    this.cadre.style.setProperty('--image-largeur', this.canvas.style.width);
   }
 
   /** Rectangle en px du jeu, calé sur les points réels de l'écran : bords toujours nets. */

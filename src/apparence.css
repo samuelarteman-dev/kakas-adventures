@@ -51,7 +51,8 @@ button {
 }
 #message {
   position: absolute;
-  top: calc(18% + var(--marge-h));
+  /* Sous les compteurs, qui occupent les 20 premiers px des 384 de large. */
+  top: calc(var(--image-haut) + var(--image-largeur) * 0.068);
   left: 50%;
   transform: translateX(-50%);
   width: max-content;
@@ -60,7 +61,7 @@ button {
   padding: 0.4em 0.9em;
   background: #17181ae0;
   border-radius: 4px;
-  font-size: clamp(16px, 2.6vw, 26px);
+  font-size: clamp(14px, calc(var(--image-largeur) * 0.026), 34px);
   font-weight: 700;
   text-align: center;
   white-space: pre-line;
