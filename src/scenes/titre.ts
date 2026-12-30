@@ -6,8 +6,12 @@ import { peindreFonds } from '../dessins/decors';
 import { arbre, maison } from '../dessins/details';
 import { blocDeTexte, ecrire, largeurTexte } from '../dessins/police';
 import { dessinerCoeur } from '../dessins/bestiaire';
+import { cielNoir, stationDehors } from '../dessins/espace';
+import { dessinerTerre } from '../dessins/terre';
+import type { Affiche } from '../niveau/fiche';
 import { VUE_HAUTEUR, VUE_LARGEUR } from '../reglages';
 import { TEXTES } from '../textes';
+import { tourne } from './outils';
 import { dessinerCouple } from './ouverture';
 
 /** Milieu du couple, et hauteur du rebord où il se tient. */
@@ -15,7 +19,26 @@ const COUPLE = { x: 116, y: 187 };
 /** Milieu du bouton de départ, au bout de sa chaîne. */
 export const POIGNEE = { x: 266, y: 152 };
 
-export function dessinerTitre(ctx: Ctx, t: number): void {
+/** L'affiche du niveau choisi : le couchant des égouts, ou l'espace. Le titre du jeu ne bouge pas. */
+export function dessinerTitre(ctx: Ctx, t: number, { decor, sousTitre }: Affiche): void {
+  if (decor === 'espace') dessinerEspace(ctx, t);
+  else dessinerCouchant(ctx, t);
+  const [l1, l2] = [image('titre haut', () => grandTitre(TEXTES.titre.split(' ')[0]!)), image('titre bas', () => grandTitre(TEXTES.titre.split(' ')[1]!))];
+  coller(ctx, l1, (VUE_LARGEUR - l1.width) / 2, 3);
+  coller(ctx, l2, (VUE_LARGEUR - l2.width) / 2, 43);
+  const phrase = image(`affiche ${sousTitre}`, () => blocDeTexte(sousTitre, 300, '#FFF8DC', decor === 'espace' ? '#0A0E22' : '#5A1F3E'));
+  coller(ctx, phrase, (VUE_LARGEUR - phrase.width) / 2, 90);
+
+  if (decor === 'espace') tourne(ctx, COUPLE.x, HAUT_DU_VOL + 8, Math.sin(t * 0.5) * 0.24, () => dessinerCouple(ctx, COUPLE.x, HAUT_DU_VOL + 20 + Math.sin(t * 0.9) * 2, t, 27));
+  else dessinerCouple(ctx, COUPLE.x, COUPLE.y, t, 27);
+  const age = (t % 3.2) / 3.2;
+  if (age < 0.6) {
+    const coeur = image('cœur false', () => dessinerCoeur());
+    coller(ctx, coeur, COUPLE.x - 3 + Math.sin(t * 4) * 2, (decor === 'espace' ? HAUT_DU_VOL + 16 : COUPLE.y) - 34 - age * 26);
+  }
+}
+
+function dessinerCouchant(ctx: Ctx, t: number): void {
   coller(ctx, image('affiche', affiche), 0, 0);
   volDOiseaux(ctx, 0, 112, t + 14, 1);
   grainesAuVent(ctx, -40, 92, t);
@@ -31,17 +54,31 @@ export function dessinerTitre(ctx: Ctx, t: number): void {
     rect(ctx, x - 1, y, 3, 4, '#5B3A22');
     rect(ctx, x, y + (y % 8 ? 0 : 1), 1, 2, '#FFE9A8');
   }
-  const [l1, l2] = [image('titre haut', () => grandTitre(TEXTES.titre.split(' ')[0]!)), image('titre bas', () => grandTitre(TEXTES.titre.split(' ')[1]!))];
-  coller(ctx, l1, (VUE_LARGEUR - l1.width) / 2, 3);
-  coller(ctx, l2, (VUE_LARGEUR - l2.width) / 2, 43);
-  const sousTitre = image('sous-titre', () => blocDeTexte(TEXTES.sousTitre, 300, '#FFF8DC', '#5A1F3E'));
-  coller(ctx, sousTitre, (VUE_LARGEUR - sousTitre.width) / 2, 90);
+}
 
-  dessinerCouple(ctx, COUPLE.x, COUPLE.y, t, 27);
-  const age = (t % 3.2) / 3.2;
-  if (age < 0.6) {
-    const coeur = image('cœur false', () => dessinerCoeur());
-    coller(ctx, coeur, COUPLE.x - 3 + Math.sin(t * 4) * 2, COUPLE.y - 34 - age * 26);
+/** Dans l'espace, le couple flotte à cette hauteur. */
+const HAUT_DU_VOL = 150;
+/** La Terre fait un tour en autant de secondes, en autant de vues. */
+const [TOUR, VUES] = [150, 180];
+
+/** Même affiche, autre vie : la Terre à la place du soleil, une sangle à la place de la chaîne. */
+function dessinerEspace(ctx: Ctx, t: number): void {
+  coller(ctx, image('ciel noir', cielNoir), 0, 0);
+  for (let i = 0; i < 26; i++) {
+    ctx.globalAlpha = 0.5 + 0.5 * Math.sin(t * 1.8 + i * 1.9);
+    rect(ctx, hasard(i, 21) * VUE_LARGEUR, 4 + hasard(i, 22) * 200, 1, 1, i % 4 ? '#DDE4FF' : '#FFF3D0');
+  }
+  ctx.globalAlpha = 1;
+  const vue = Math.floor((t / TOUR) * VUES) % VUES;
+  const terre = image(`Terre de l'affiche ${vue}`, () => dessinerTerre(58, vue / VUES));
+  coller(ctx, terre, COUPLE.x - terre.width / 2, 158 - terre.height / 2);
+  coller(ctx, image('station dehors', stationDehors), 306, 92 + Math.sin(t * 0.4) * 1.5);
+  // La sangle du bouton, qui ondule faute de poids.
+  for (let y = 0; y < POIGNEE.y - 4; y += 2) {
+    const x = POIGNEE.x + Math.sin(t * 0.9 + y * 0.035) * 3 * Math.sin((y / (POIGNEE.y - 4)) * Math.PI);
+    rect(ctx, x - 3, y, 7, 2, '#5A2A10');
+    rect(ctx, x - 2, y, 5, 2, '#F08A2A');
+    if (y % 6 === 0) rect(ctx, x, y, 1, 2, '#FFD0A0');
   }
 }
 

@@ -10,11 +10,11 @@ export const doux = (p: number): number => p * p * (3 - 2 * p);
 export const entre = (a: number, b: number, p: number): number => a + (b - a) * p;
 
 /** Un bras : trait de 2 px d'épaisseur, couleur du contour. Le même pour Kaka et Kakette. */
-export function bras(ctx: Ctx, x1: number, y1: number, x2: number, y2: number, creux = 0): void {
+export function bras(ctx: Ctx, x1: number, y1: number, x2: number, y2: number, creux = 0, teinte: string = PALETTE_CACA.K): void {
   const pas = Math.max(1, Math.round(Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1))));
   for (let i = 0; i <= pas; i++) {
     const p = i / pas;
-    rect(ctx, x1 + Math.round((x2 - x1) * p), y1 + Math.round((y2 - y1) * p + Math.sin(p * Math.PI) * creux), 2, 2, PALETTE_CACA.K);
+    rect(ctx, x1 + Math.round((x2 - x1) * p), y1 + Math.round((y2 - y1) * p + Math.sin(p * Math.PI) * creux), 2, 2, teinte);
   }
 }
 
@@ -79,4 +79,25 @@ export function rideau(ctx: Ctx, cx: number, cy: number, ouverture: number): voi
     ctx.fillRect(0, y, Math.max(0, Math.round(cx) - demi), 2);
     ctx.fillRect(Math.round(cx) + demi, y, VUE_LARGEUR, 2);
   }
+}
+
+/** Fait tourner tout ce que peint `dessin` autour d'un point. `echelle` : 1 pour la taille normale. */
+export function tourne(ctx: Ctx, x: number, y: number, angle: number, dessin: () => void, echelle = 1): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  if (echelle !== 1) ctx.scale(echelle, echelle);
+  ctx.translate(-x, -y);
+  dessin();
+  ctx.restore();
+}
+
+/** Un voile de couleur sur toute l'image. En « lumiere », il éclaire sans délaver. */
+export function voile(ctx: Ctx, couleur: string, force: number, comment: 'voile' | 'lumiere' = 'voile'): void {
+  if (force <= 0) return;
+  if (comment === 'lumiere') ctx.globalCompositeOperation = 'screen';
+  ctx.globalAlpha = Math.min(1, force);
+  rect(ctx, 0, 0, VUE_LARGEUR, VUE_HAUTEUR, couleur);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
 }

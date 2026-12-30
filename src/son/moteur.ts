@@ -21,6 +21,8 @@ export class Son {
   private ctx: AudioContext | undefined;
   private general: GainNode | undefined;
   private pluieGain: GainNode | undefined;
+  /** Les bruits passent par là : un seul fil à couper pour un silence total. */
+  private bruits: GainNode | undefined;
   private lecture: Lecture | undefined;
 
   constructor(private allume: boolean) {}
@@ -57,6 +59,8 @@ export class Son {
     this.general = ctx.createGain();
     this.general.gain.value = this.allume ? VOLUME : 0;
     this.general.connect(limiteur);
+    this.bruits = ctx.createGain();
+    this.bruits.connect(this.general);
 
     const pluie = ctx.createBufferSource();
     pluie.buffer = souffleBlanc(ctx);
@@ -121,9 +125,27 @@ export class Son {
     lecture.fait = jusque;
   }
 
-  bruit(nom: NomBruit): void {
+  /** `force` : 1 pour le volume normal. */
+  bruit(nom: NomBruit, force = 1): void {
     if (!this.ctx || !this.allume || this.ctx.state === 'suspended') return;
-    BRUITAGES[nom](this.ctx, this.general!, this.ctx.currentTime + 0.005);
+    let sortie: AudioNode = this.bruits!;
+    if (force !== 1) {
+      const gain = this.ctx.createGain();
+      gain.gain.value = force;
+      gain.connect(sortie);
+      sortie = gain;
+    }
+    BRUITAGES[nom](this.ctx, sortie, this.ctx.currentTime + 0.005);
+  }
+
+  /** Coupe tout, musique et bruits en cours, à l'instant même. Ce qui viendra après s'entendra. */
+  couper(): void {
+    if (!this.ctx) return;
+    this.lecture?.sortie.disconnect();
+    this.lecture = undefined;
+    this.bruits!.disconnect();
+    this.bruits = this.ctx.createGain();
+    this.bruits.connect(this.general!);
   }
 
   /** `force` de 0 à 1 : tout l'orage, ou plus une goutte. */

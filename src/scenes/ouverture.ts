@@ -188,7 +188,7 @@ function cielDeChute(): Calque {
 }
 
 /** Un arrondi rose. Rien de plus. */
-function arrondiRose(): Calque {
+export function arrondiRose(): Calque {
   const c = new Calque(VUE_LARGEUR, 116);
   const [cx, cy, rx, ry] = [MILIEU, -96, 262, 206];
   for (let y = 0; y < c.h; y++) {

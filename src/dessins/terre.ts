@@ -15,19 +15,37 @@ function brume(x: number, y: number, z: number, graine: number): number {
 }
 
 // Chaque matière, du plein jour à la nuit.
-const MATIERES = {
-  mer: ['#6CC4F0', '#3E97DA', '#2468B0', '#16356E', '#0E1C44'],
-  terre: ['#A8CE72', '#76B05A', '#4C8248', '#22483E', '#10232E'],
-  sable: ['#E8D898', '#CDB574', '#97844F', '#4A4838', '#1A2230'],
-  nuage: ['#FFFFFF', '#EAF5FC', '#B4CCE4', '#5B73A4', '#22305A'],
-} as const;
-const TEINTES = Object.fromEntries(Object.entries(MATIERES).map(([nom, l]) => [nom, l.map((c) => couleur(c))])) as Record<keyof typeof MATIERES, number[]>;
+const MATIERES = [
+  ['#6CC4F0', '#3E97DA', '#2468B0', '#16356E', '#0E1C44'], // mer
+  ['#A8CE72', '#76B05A', '#4C8248', '#22483E', '#10232E'], // terre
+  ['#E8D898', '#CDB574', '#97844F', '#4A4838', '#1A2230'], // sable
+  ['#FFFFFF', '#EAF5FC', '#B4CCE4', '#5B73A4', '#22305A'], // nuage
+].map((tons) => tons.map((c) => couleur(c)));
+const NUAGE = 3;
+
+// Le globe déroulé à plat, calculé une seule fois : ce qu'il y a au sol, et les nuages, qui tournent à part.
+const [CARTE_L, CARTE_H] = [512, 256];
+let carte: { sol: Uint8Array; nuages: Uint8Array } | undefined;
+function globe(): { sol: Uint8Array; nuages: Uint8Array } {
+  if (carte) return carte;
+  const [sol, nuages] = [new Uint8Array(CARTE_L * CARTE_H), new Uint8Array(CARTE_L * CARTE_H)];
+  for (let j = 0; j < CARTE_H; j++) {
+    const lat = ((j + 0.5) / CARTE_H - 0.5) * Math.PI;
+    const [y, rayon] = [Math.sin(lat), Math.cos(lat)];
+    for (let i = 0; i < CARTE_L; i++) {
+      const lon = (i / CARTE_L) * Math.PI * 2;
+      const [x, z] = [Math.sin(lon) * rayon, Math.cos(lon) * rayon];
+      const relief = brume(x * 2 + 9, y * 2 + 9, z * 2 + 9, 501) * 0.65 + brume(x * 5 + 9, y * 5 + 9, z * 5 + 9, 502) * 0.35;
+      sol[j * CARTE_L + i] = relief > 0.62 ? 2 : relief > 0.55 ? 1 : 0;
+      nuages[j * CARTE_L + i] = Math.abs(y) > 0.93 || brume(x * 3 + 9, y * 6 + 9, z * 3 + 9, 503) * 0.6 + brume(x * 8 + 9, y * 12 + 9, z * 8 + 9, 504) * 0.4 > 0.6 ? 1 : 0;
+    }
+  }
+  return (carte = { sol, nuages });
+}
 
 /** Peint la boule dans `c`, centre en (cx, cy). `tour` va de 0 à 1. Seul ce qui tombe dans `dans` est peint. */
 export function peindreTerre(c: Calque, cx: number, cy: number, r: number, tour: number, dans: (x: number, y: number) => boolean = () => true): Calque {
-  const angle = tour * Math.PI * 2;
-  const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
-  const [cosN, sinN] = [Math.cos(angle * 2), Math.sin(angle * 2)];
+  const { sol, nuages } = globe();
   const air = couleur('#A8E4FF');
   for (let y = Math.max(0, Math.floor(cy - r - 2)); y <= Math.min(c.h - 1, cy + r + 2); y++) {
     for (let x = Math.max(0, Math.floor(cx - r - 2)); x <= Math.min(c.l - 1, cx + r + 2); x++) {
@@ -40,16 +58,15 @@ export function peindreTerre(c: Calque, cx: number, cy: number, r: number, tour:
         continue;
       }
       const nz = Math.sqrt(1 - d2);
-      const [px, pz] = [nx * cos + nz * sin, nz * cos - nx * sin];
-      const relief = brume(px * 2 + 9, ny * 2 + 9, pz * 2 + 9, 501) * 0.65 + brume(px * 5 + 9, ny * 5 + 9, pz * 5 + 9, 502) * 0.35;
-      const [qx, qz] = [nx * cosN + nz * sinN, nz * cosN - nx * sinN];
-      const nuages = brume(qx * 3 + 9, ny * 6 + 9, qz * 3 + 9, 503) * 0.6 + brume(qx * 8 + 9, ny * 12 + 9, qz * 8 + 9, 504) * 0.4;
-      const matiere = nuages > 0.6 || Math.abs(ny) > 0.93 ? 'nuage' : relief > 0.55 ? (relief > 0.62 ? 'sable' : 'terre') : 'mer';
+      const lon = Math.atan2(nx, nz) / (Math.PI * 2) + 2;
+      const rangee = Math.min(CARTE_H - 1, Math.floor((Math.asin(ny) / Math.PI + 0.5) * CARTE_H)) * CARTE_L;
+      const nuage = nuages[rangee + (Math.floor((lon + tour * 2) * CARTE_L) % CARTE_L)]!;
+      const matiere = nuage ? NUAGE : sol[rangee + (Math.floor((lon + tour) * CARTE_L) % CARTE_L)]!;
       const jour = nx * -0.5 + ny * -0.62 + nz * 0.6;
       const trame = ((x & 1) * 2 + ((x ^ y) & 1)) / 4 + 0.125;
       const ombre = (1 - Math.max(-0.15, jour)) * 3.6 - 0.6;
       const ton = Math.max(0, Math.min(4, Math.floor(ombre) + (ombre % 1 > trame ? 1 : 0)));
-      c.point(x, y, TEINTES[matiere][ton]!);
+      c.point(x, y, MATIERES[matiere]![ton]!);
     }
   }
   return c;

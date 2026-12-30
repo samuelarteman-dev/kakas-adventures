@@ -1,7 +1,7 @@
 // Les musiques du jeu, écrites note par note. Mélodies originales. Sans navigateur, donc testable.
 
-export type NomMorceau = 'titre' | 'ballade' | 'adieu' | 'egouts' | 'raoul';
-export type Timbre = 'violon' | 'harpe' | 'nappe' | 'basse' | 'goutte' | 'claquement' | 'cuivre' | 'gronde';
+export type NomMorceau = 'titre' | 'ballade' | 'adieu' | 'egouts' | 'raoul' | 'valse' | 'station' | 'odile';
+export type Timbre = 'violon' | 'harpe' | 'nappe' | 'basse' | 'goutte' | 'claquement' | 'cuivre' | 'gronde' | 'scie' | 'bip' | 'automate';
 
 /** Une note : hauteur (numéro de touche de piano numérique), début et durée en pas. */
 export interface Note {
@@ -178,4 +178,103 @@ const RAOUL: Morceau = {
 /** La ballade au ralenti, pour Kakette toute seule. */
 const ADIEU: Morceau = { ...BALLADE, pas: BALLADE.pas * 1.5 };
 
-export const MORCEAUX: Record<NomMorceau, Morceau> = { titre: TITRE, ballade: BALLADE, adieu: ADIEU, egouts: EGOUTS, raoul: RAOUL };
+// Niveau 2. La valse : lente, à trois temps, un peu ivre. Chaque phrase glisse d'un demi-ton et se rattrape,
+// et le troisième temps arrive toujours en retard. 16 mesures de 6 croches.
+const ACCORDS_VALSE = ['G3 B3 D4', 'G#3 B3 F4', 'A3 C4 E4', 'F#3 A3 C4', 'G3 B3 D4', 'G#3 B3 D4', 'A3 C4 E4', 'F#3 A3 C4', 'G3 B3 E4', 'F#3 A3 D#4', 'G3 C4 E4', 'G3 B3 D4', 'G3 C4 E4', 'G3 C4 Eb4', 'F#3 C4 D4', 'G3 B3 D4'];
+const VALSE: Morceau = {
+  pas: 0.31,
+  longueur: 96,
+  voix: [
+    {
+      timbre: 'scie',
+      volume: 0.204,
+      notes: chant(`D5:4 C#5:1 D5:1 | F5:4 E5:1 F5:1 | E5:4 D#5:1 E5:1 | C5:4 A4:2 |
+        B4:4 A#4:1 B4:1 | E5:4 D5:2 | C5:3 B4:1 A4:2 | F#4:5 -:1 |
+        G5:4 F#5:1 G5:1 | A5:4 F#5:2 | G5:3 F#5:1 E5:2 | D5:5 -:1 |
+        E5:2 G5:2 C6:2 | C6:3 G5:1 Eb5:2 | D5:2 C5:2 F#4:2 | G4:5 -:1`, 96),
+    },
+    { timbre: 'harpe', volume: 0.076, notes: accords(ACCORDS_VALSE, 6, [[2, 1], [4.22, 1]]) },
+    // De petites bulles remplissent les silences.
+    {
+      timbre: 'goutte',
+      volume: 0.085,
+      notes: chant(`-:6 | -:6 | -:6 | -:3 F#5:1 A5:1 C6:1 | -:6 | -:6 | -:6 | -:2 A4:1 C5:1 D5:1 F#5:1 |
+        -:6 | -:6 | -:6 | -:2 G5:1 F#5:1 G5:1 B5:1 | -:6 | -:6 | -:6 | -:2 D5:1 G5:1 B5:1 G5:1`, 96),
+    },
+    { timbre: 'nappe', volume: 0.025, notes: accords(ACCORDS_VALSE, 6, [[0, 6]]) },
+    { timbre: 'basse', volume: 0.17, notes: motif(['G2', 'G#2', 'A2', 'D2', 'B2', 'E2', 'A2', 'D2', 'E2', 'B2', 'C2', 'B2', 'C2', 'C2', 'D2', 'G2'], 6, [[0, 0, 2]]) },
+  ],
+};
+
+// La station : fa majeur, rapide et légère. Les machines font bip, et personne ne leur a demandé. 16 mesures.
+const ACCORDS_STATION = ['F4 A4 C5', 'D4 G4 B4', 'E4 G4 B4', 'E4 A4 C5', 'F4 A4 C5', 'D4 G4 B4', 'E4 G4 C5', 'E4 G4 C5', 'F4 A4 D5', 'E4 G4 B4', 'F4 A4 C5', 'E4 A4 C5', 'F4 A4 D5', 'F4 Bb4 D5', 'D4 G4 B4', 'D4 F4 B4'];
+const STATION: Morceau = {
+  pas: 60 / 128 / 4,
+  longueur: 256,
+  voix: [
+    {
+      timbre: 'bip',
+      volume: 0.204,
+      notes: chant(`C5:1 -:1 C5:1 -:1 E5:2 -:1 C5:1 A5:3 G5:1 E5:4 | D5:1 -:1 D5:1 -:1 G5:2 -:1 D5:1 B5:3 A5:1 G5:4 |
+        G5:2 E5:2 B4:2 E5:2 G5:3 A5:1 G5:2 E5:2 | C5:2 E5:2 A5:4 -:2 G5:2 E5:2 C5:2 |
+        C5:1 -:1 C5:1 -:1 E5:2 -:1 C5:1 A5:3 G5:1 E5:4 | D5:1 -:1 D5:1 -:1 G5:2 -:1 D5:1 C6:3 B5:1 G5:4 |
+        E5:2 G5:2 C6:4 -:2 B5:2 G5:2 E5:2 | D5:2 E5:2 C5:4 -:8 |
+        A5:4 F5:2 D5:2 F5:4 E5:2 D5:2 | G5:4 E5:2 B4:2 E5:6 -:2 | A5:4 C6:2 A5:2 G5:4 F5:2 E5:2 | E5:6 C5:2 A4:4 -:4 |
+        D5:2 F5:2 A5:4 G5:2 F5:2 D5:4 | D5:2 F5:2 Bb5:4 A5:2 F5:2 D5:4 |
+        B4:2 D5:2 G5:2 B5:2 A5:2 G5:2 D5:2 B4:2 | D5:1 -:1 D5:1 -:1 D5:1 -:1 G5:2 F5:4 D5:4`, 256),
+    },
+    // Un télégraphe, au fond, qui n'attend aucune réponse.
+    { timbre: 'automate', volume: 0.042, notes: motif(['C6', 'B5', 'B5', 'A5', 'C6', 'B5', 'G5', 'C6', 'A5', 'B5', 'C6', 'A5', 'A5', 'Bb5', 'B5', 'B5'], 16, [[0, 1, 1], [0, 3, 1], [0, 6, 1], [0, 9, 1], [0, 11, 1], [0, 12, 1], [0, 14, 1]]) },
+    { timbre: 'claquement', volume: 0.054, notes: accords(ACCORDS_STATION, 16, [[2, 1], [6, 1], [10, 1], [14, 1]]) },
+    {
+      timbre: 'basse',
+      volume: 0.324,
+      notes: motif(['F2', 'G2', 'E2', 'A2', 'F2', 'G2', 'C2', 'C2', 'D2', 'E2', 'F2', 'A2', 'D2', 'Bb2', 'G2', 'G2'], 16, [[0, 0, 2], [12, 3, 1], [0, 6, 2], [0, 8, 1], [12, 11, 1], [7, 14, 2]]),
+    },
+  ],
+  batterie: ['k---h---k-k-h---', ...Array<string>(6).fill('k-h-s-h-k-k-s-hh'), 'k-h-s-h-----s-ss', ...Array<string>(7).fill('k-hhs-h-k-hhs-h-'), 'k-h-s-h-s-s-s-ss'],
+};
+
+// ODILE : une politesse de robot, toujours la même, redite trois fois, chaque fois un demi-ton plus haut. Puis elle insiste.
+const plusHaut = (partition: string): Note[] => {
+  const { notes, longueur } = lireVoix(partition);
+  if (longueur !== 64) throw new Error(`Politesse de ${longueur} pas au lieu de 64`);
+  return [0, 1, 2].flatMap((cran) => notes.map((n) => ({ ...n, hauteur: n.hauteur + cran, debut: n.debut + cran * 64 })));
+};
+const ensuite = (partition: string): Note[] => chant(partition, 64).map((n) => ({ ...n, debut: n.debut + 192 }));
+const ODILE: Morceau = {
+  pas: 60 / 138 / 4,
+  longueur: 256,
+  voix: [
+    {
+      timbre: 'automate',
+      volume: 0.221,
+      notes: [
+        ...plusHaut(`E5:2 C#5:2 A4:2 C#5:2 E5:2 E5:2 E5:4 | D5:2 B4:2 G#4:2 B4:2 D5:2 D5:2 D5:4 |
+          C#5:2 D5:2 E5:2 F#5:2 G#5:2 A5:2 E5:2 C#5:2 | B4:2 D5:2 G#4:2 B4:2 A4:2 -:2 A4:2 -:2`),
+        ...ensuite(`F5:2 F5:2 C5:4 A4:2 C5:2 F5:4 | G5:2 G5:2 D5:4 Bb4:2 D5:2 G5:4 |
+          A5:2 F#5:2 D5:2 F#5:2 A5:4 F#5:4 | G#5:2 E5:2 D5:2 B4:2 G#4:4 -:4`),
+      ],
+    },
+    // Dessous, la mécanique qui tourne, dent après dent.
+    {
+      timbre: 'claquement',
+      volume: 0.085,
+      notes: [
+        ...plusHaut(`${'A3:1 E4:1 C#4:1 E4:1 '.repeat(4)} | ${'G#3:1 E4:1 D4:1 E4:1 '.repeat(4)} | ${'A3:1 E4:1 C#4:1 E4:1 '.repeat(4)} | ${'G#3:1 E4:1 D4:1 E4:1 '.repeat(2)} A3:1 E4:1 C#4:1 E4:1 A3:4`),
+        ...ensuite(`${'A3:1 F4:1 C4:1 F4:1 '.repeat(4)} | ${'Bb3:1 G4:1 D4:1 G4:1 '.repeat(4)} | ${'A3:1 F#4:1 D4:1 F#4:1 '.repeat(4)} | ${'G#3:1 E4:1 D4:1 E4:1 '.repeat(4)}`),
+      ],
+    },
+    {
+      timbre: 'gronde',
+      volume: 0.221,
+      notes: [
+        ...plusHaut(`A2:2 -:2 E2:2 -:2 A2:2 -:2 E2:2 -:2 | E2:2 -:2 B2:2 -:2 E2:2 -:2 B2:2 -:2 | A2:2 -:2 E2:2 -:2 A2:2 -:2 E2:2 -:2 | E2:2 -:2 E2:2 -:2 A2:4 -:4`),
+        ...ensuite(`F2:2 -:2 C3:2 -:2 F2:2 -:2 C3:2 -:2 | G2:2 -:2 D3:2 -:2 G2:2 -:2 D3:2 -:2 | D2:2 -:2 A2:2 -:2 D2:2 -:2 A2:2 -:2 | E2:2 -:2 E2:2 -:2 E2:2 E2:2 E2:2 E2:2`),
+      ],
+    },
+  ],
+  batterie: [...Array<string>(3).fill('k-h-s-h-k-h-s-h-'), 'k-h-s-h-k---s---'],
+};
+
+export const MORCEAUX: Record<NomMorceau, Morceau> = { titre: TITRE, ballade: BALLADE, adieu: ADIEU, egouts: EGOUTS, raoul: RAOUL, valse: VALSE, station: STATION, odile: ODILE };

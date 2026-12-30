@@ -1,35 +1,45 @@
-// Niveau 2, « La station ». Étape 2 : tout se joue, rien n'est encore habillé.
-// L'ouverture et les fins sont de simples écrans de texte, les musiques sont empruntées aux égouts.
+// Niveau 2, « La station ».
 import { MESSAGES_STATION } from '../affichage/messages';
 import { REGLAGES_STATION } from '../reglages';
-import { ecranDeTexte } from '../scenes/texte';
-import type { NomMorceau } from '../son/morceaux';
+import { ETOILE, FINS_STATION, OUVERTURE_STATION, REINCARNATION, REPERES_OUVERTURE_STATION, REPERES_REINCARNATION } from '../scenes/deroule';
+import { dessinerEntierStation, dessinerEtoile, dessinerGrainStation } from '../scenes/fins-station';
+import { dessinerOuvertureStation } from '../scenes/ouverture-station';
+import { dessinerReincarnation } from '../scenes/reincarnation';
 import { TEXTES, TEXTES_STATION } from '../textes';
-import type { Fiche, SceneDeFin } from './fiche';
+import type { Fiche } from './fiche';
 import { STATION_MONDE } from './station-monde';
-
-/** Durée d'un écran de texte, en s. */
-const LECTURE = 3.5;
-
-const fin = (type: keyof typeof TEXTES_STATION.fins, musique: NomMorceau): SceneDeFin => ({
-  ...TEXTES_STATION.fins[type],
-  duree: LECTURE,
-  reperes: [],
-  musique,
-  // Le titre s'efface quand l'écran de score l'écrit à son tour.
-  dessiner: (ctx, t) => ecranDeTexte(ctx, t, t < LECTURE ? TEXTES_STATION.fins[type].titre : ''),
-});
 
 export const STATION: Fiche = {
   nom: TEXTES.station,
+  affiche: { decor: 'espace', sousTitre: TEXTES_STATION.phrase },
   monde: STATION_MONDE,
   reglages: REGLAGES_STATION,
   habits: { rat: 'aspirobot', goutte: 'désinfectant', lingette: 'dans l’air', passage: 'débouche-toilettes', kakette: 'en apesanteur' },
   boss: { nom: TEXTES_STATION.odileArrive, replique: TEXTES_STATION.odileReplique },
   chrono: 'cargo',
-  ouverture: { duree: LECTURE, reperes: [], dessiner: (ctx, t) => ecranDeTexte(ctx, t, TEXTES.station, TEXTES_STATION.phrase) },
-  fins: { entier: fin('entier', 'ballade'), grain: fin('grain', 'ballade'), etoile: fin('etoile', 'adieu') },
+  reincarnation: {
+    duree: REINCARNATION.duree,
+    pose: REINCARNATION.titre + 0.3,
+    reperes: REPERES_REINCARNATION,
+    // La ballade de la première vie porte le cœur jusqu'à la vitre, puis elle s'éteint avec lui.
+    musique: (t) => (t < REINCARNATION.eclat ? 'ballade' : undefined),
+    dessiner: dessinerReincarnation,
+  },
+  ouverture: { duree: OUVERTURE_STATION.duree, reperes: REPERES_OUVERTURE_STATION, dessiner: dessinerOuvertureStation },
+  fins: {
+    entier: { ...FINS_STATION.entier, ...TEXTES_STATION.fins.entier, musique: () => 'valse', dessiner: dessinerEntierStation },
+    grain: { ...FINS_STATION.grain, ...TEXTES_STATION.fins.grain, musique: () => 'valse', dessiner: dessinerGrainStation },
+    etoile: {
+      ...FINS_STATION.etoile,
+      ...TEXTES_STATION.fins.etoile,
+      silence: ETOILE.silence,
+      // La musique du moment joue jusqu'à la porte, puis le vide la coupe. Au sol, il y a de l'air : la ballade revient, au ralenti.
+      musique: (t) => (t < ETOILE.silence ? 'la même' : t < ETOILE.sol ? undefined : 'adieu'),
+      dessiner: dessinerEtoile,
+    },
+  },
   messages: MESSAGES_STATION,
-  musiques: { ouverture: 'ballade', parcours: 'egouts', boss: 'raoul', victoire: 'ballade' },
+  musiques: { ouverture: 'valse', parcours: 'station', boss: 'odile', victoire: 'valse' },
+  bruits: { rat: 'aspirobot', sortieOuverte: 'sas' },
   caseRecord: 'kaka-record-2',
 };

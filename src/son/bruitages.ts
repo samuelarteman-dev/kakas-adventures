@@ -5,8 +5,10 @@ import { souffle, ton } from './instruments';
 export type NomBruit =
   | 'saut' | 'atterrissage' | 'grain' | 'choc' | 'bulle' | 'dissous' | 'miettes' | 'rat' | 'lingette' | 'lingettePartie'
   | 'passage' | 'eau' | 'goutte' | 'bouchon' | 'alerte' | 'porte' | 'gratte' | 'charge' | 'percute' | 'dent' | 'rugit'
-  | 'croque' | 'vie' | 'battement' | 'grille' | 'chasse' | 'plouf' | 'pop' | 'coeur' | 'glisse' | 'vanne';
+  | 'croque' | 'vie' | 'battement' | 'grille' | 'chasse' | 'plouf' | 'pop' | 'coeur' | 'glisse' | 'vanne'
+  | 'poussee1' | 'poussee2' | 'poussee3' | 'bulleDEau' | 'aspirobot' | 'aspiration' | 'etouffe' | 'bouton' | 'sas' | 'bip';
 
+export type BruitsDe = Partial<Record<Evenement, NomBruit | readonly NomBruit[]>>;
 type Fabrique = (ctx: BaseAudioContext, sortie: AudioNode, t: number) => void;
 
 /** Des bulles qui montent, l'une après l'autre. */
@@ -14,6 +16,15 @@ const bulles = (nombre: number, volume: number, ecart = 0.06): Fabrique => (ctx,
   for (let i = 0; i < nombre; i++) {
     const f = 260 + ((i * 137) % 5) * 90;
     ton(ctx, s, t + i * ecart, { de: f, a: f * 2.3, duree: 0.09, volume });
+  }
+};
+
+/** Une petite poussée de gaz. Chaque note : retard, fréquence de départ, d'arrivée, durée. */
+const prout = (c: BaseAudioContext, s: AudioNode, t: number, notes: readonly (readonly [number, number, number, number])[]): void => {
+  for (const [retard, de, a, duree] of notes) {
+    ton(c, s, t + retard, { de, a, duree, volume: 0.17, forme: 'sawtooth', filtre: 640 });
+    ton(c, s, t + retard, { de: de * 2.02, a: a * 2.02, duree: duree * 0.8, volume: 0.05, forme: 'square', filtre: 1100 });
+    souffle(c, s, t + retard, { de: 900, a: 600, duree, volume: 0.06 });
   }
 };
 
@@ -132,10 +143,56 @@ export const BRUITAGES: Record<NomBruit, Fabrique> = {
     souffle(c, s, t, { de: 520, a: 130, duree: 0.7, volume: 0.42 });
     [311, 466, 622].forEach((f) => ton(c, s, t + 0.01, { de: f, a: f * 0.985, duree: 1.3, volume: 0.07, forme: 'square', filtre: 2400 }));
   },
+
+  // La station. Trois petites poussées discrètes : dans l'espace, personne n'est censé les entendre.
+  poussee1: (c, s, t) => prout(c, s, t, [[0, 118, 84, 0.15]]),
+  poussee2: (c, s, t) => prout(c, s, t, [[0, 150, 128, 0.05], [0.06, 132, 96, 0.1]]),
+  poussee3: (c, s, t) => prout(c, s, t, [[0, 104, 188, 0.17]]),
+  bulleDEau: (c, s, t) => {
+    ton(c, s, t, { de: 190, a: 620, duree: 0.13, volume: 0.2 });
+    bulles(4, 0.12, 0.045)(c, s, t + 0.06);
+    souffle(c, s, t, { de: 700, a: 1500, duree: 0.16, volume: 0.14 });
+  },
+  aspirobot: (c, s, t) => {
+    // La coque claque, deux bips vexés, et le moteur qui tourne dans le vide.
+    souffle(c, s, t, { de: 1500, a: 700, duree: 0.06, volume: 0.3, q: 2 });
+    ton(c, s, t, { de: 240, a: 110, duree: 0.09, volume: 0.2, forme: 'triangle' });
+    ton(c, s, t + 0.07, { de: 1175, duree: 0.07, volume: 0.08, forme: 'square', filtre: 3200 });
+    ton(c, s, t + 0.17, { de: 784, duree: 0.13, volume: 0.08, forme: 'square', filtre: 3200 });
+    ton(c, s, t + 0.1, { de: 310, a: 70, duree: 0.7, volume: 0.07, forme: 'sawtooth', filtre: 900 });
+  },
+  aspiration: (c, s, t) => {
+    souffle(c, s, t, { de: 260, a: 1700, duree: 1.7, volume: 0.62, attaque: 0.35, q: 0.7 });
+    ton(c, s, t, { de: 78, a: 205, duree: 1.6, volume: 0.16, forme: 'sawtooth', attaque: 0.3, filtre: 700 });
+  },
+  etouffe: (c, s, t) => {
+    // Un moteur qui tousse : cinq hoquets de plus en plus bas, puis un sifflet bouché.
+    for (let i = 0; i < 5; i++) {
+      ton(c, s, t + i * 0.11, { de: 210 - i * 26, a: 120 - i * 14, duree: 0.08, volume: 0.17, forme: 'sawtooth', filtre: 900 });
+      souffle(c, s, t + i * 0.11, { de: 900 - i * 110, duree: 0.07, volume: 0.24, q: 2 });
+    }
+    ton(c, s, t + 0.55, { de: 900, a: 210, duree: 0.4, volume: 0.09, forme: 'square', filtre: 1800 });
+  },
+  bouton: (c, s, t) => {
+    ton(c, s, t, { de: 210, a: 90, duree: 0.09, volume: 0.36 });
+    souffle(c, s, t, { de: 2400, duree: 0.03, volume: 0.26, q: 2 });
+    ton(c, s, t + 0.06, { de: 392, duree: 0.2, volume: 0.13, forme: 'square', filtre: 1700 });
+    ton(c, s, t + 0.06, { de: 415, duree: 0.2, volume: 0.13, forme: 'square', filtre: 1700 });
+  },
+  sas: (c, s, t) => {
+    ton(c, s, t, { de: 95, a: 36, duree: 0.35, volume: 0.42 });
+    souffle(c, s, t, { de: 5200, a: 900, duree: 1.1, volume: 0.36, type: 'highpass', attaque: 0.03 });
+    souffle(c, s, t + 0.1, { de: 480, a: 160, duree: 0.9, volume: 0.36 });
+    ton(c, s, t + 0.85, { de: 130, a: 48, duree: 0.3, volume: 0.3 });
+  },
+  bip: (c, s, t) => {
+    ton(c, s, t, { de: 1047, duree: 0.09, volume: 0.1 });
+    ton(c, s, t, { de: 1047, duree: 0.05, volume: 0.035, forme: 'square', filtre: 3000 });
+  },
 };
 
-/** Le bruit de chaque événement des règles. */
-export const BRUIT_DE: Partial<Record<Evenement, NomBruit>> = {
+/** Le bruit de chaque événement des règles. Plusieurs noms : on en tire un au hasard. */
+export const BRUIT_DE: BruitsDe = {
   saut: 'saut',
   atterrissage: 'atterrissage',
   bouchon: 'bouchon',
@@ -157,14 +214,13 @@ export const BRUIT_DE: Partial<Record<Evenement, NomBruit>> = {
   raoulPercute: 'percute',
   dent: 'dent',
   sortieOuverte: 'grille',
-  // La station emprunte ces bruits aux égouts, en attendant les siens (étape 3).
-  poussee: 'pop',
-  bulle: 'eau',
+  poussee: ['poussee1', 'poussee2', 'poussee3'],
+  bulle: 'bulleDEau',
   odileArrive: 'porte',
   odileVise: 'alerte',
-  odileAspire: 'gratte',
-  odileEtouffe: 'lingette',
+  odileAspire: 'aspiration',
+  odileEtouffe: 'etouffe',
   odileTombe: 'percute',
   odileRecrache: 'lingettePartie',
-  bouton: 'dent',
+  bouton: 'bouton',
 };

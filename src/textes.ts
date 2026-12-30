@@ -57,6 +57,7 @@ export const TEXTES = {
 /** Les textes du niveau 2, mot pour mot. */
 export const TEXTES_STATION = {
   phrase: "Dans l'espace, personne ne t'entend pousser.",
+  reincarnation: "Ils s'aimaient trop pour une seule vie.",
   aideDepart: 'Elle est tout au bout de la station.',
   aideSaut: 'Ici, tu pèses trois fois rien.',
   aideBulle: "L'eau flotte. Elle ronge toujours.",

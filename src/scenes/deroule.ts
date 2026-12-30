@@ -79,3 +79,112 @@ export const FINS: Record<Exclude<TypeFin, 'etoile'>, { duree: number; reperes: 
     ],
   },
 };
+
+// Le niveau 2, « La station ».
+
+/** La réincarnation : 8 secondes au maximum. */
+export const REINCARNATION = {
+  texte: 0.4, // « Ils s'aimaient trop… »
+  nuages: 1, // le cœur les traverse
+  noir: 2.6, // le ciel s'éteint, les étoiles s'allument
+  station: 3.3, // un point, puis un monstre
+  eclat: 5.5, // le cœur éclate contre le hublot
+  titre: 5.9,
+  duree: 8,
+} as const;
+
+export const REPERES_REINCARNATION: readonly Repere[] = [
+  [0.1, 'bulle'],
+  [REINCARNATION.nuages, 'bulle'],
+  [REINCARNATION.noir, 'bulle'],
+  [REINCARNATION.eclat, 'bulleDEau'],
+  [REINCARNATION.eclat + 0.05, 'coeur'],
+];
+
+/** L'ouverture de la station : 12 secondes au maximum. */
+export const OUVERTURE_STATION = {
+  rose: 0.4, // l'arrondi entre par le haut
+  couple: 1.5, // ils apparaissent
+  pret: 2, // les yeux fermés, prêts à tomber
+  etonnes: 2.9, // ils ne tombent pas : ils se regardent
+  valse: 3.8,
+  coeur: 6,
+  aspire: 7.1, // les toilettes démarrent, le papier s'envole
+  glisse: 7.5, // leurs mains glissent
+  lachent: 8.2,
+  disparue: 9, // Kakette est dans le conduit, Kaka tient la sangle
+  regard: 9.3,
+  lache: 10.5,
+  duree: 11.6,
+} as const;
+
+export const REPERES_OUVERTURE_STATION: readonly Repere[] = [
+  [OUVERTURE_STATION.couple, 'pop'],
+  [OUVERTURE_STATION.coeur, 'coeur'],
+  [OUVERTURE_STATION.aspire, 'aspiration'],
+  [OUVERTURE_STATION.lachent, 'glisse'],
+  [OUVERTURE_STATION.disparue - 0.1, 'pop'],
+  [OUVERTURE_STATION.lache, 'glisse'],
+  [OUVERTURE_STATION.lache + 0.8, 'pop'],
+];
+
+export const ENTIER_STATION = {
+  elan: 0.8,
+  rate: 1.7, // ils se croisent sans se toucher
+  mur: 2.8, // chacun arrive au mur d'en face
+  retour: 3.3,
+  mains: 4.5,
+  coeur: 4.9,
+  detache: 6, // le cargo, vu du dehors
+  terre: 7.4, // elle monte dans le hublot
+  or: 8.4,
+  duree: 10,
+} as const;
+export const GRAIN_STATION = { bras: 0.6, effrite: 1.5, part: 3, arrive: 5.8, garde: 6.5, detache: 7.9, duree: 10 } as const;
+export const ETOILE = {
+  sas: 0.5, // la porte saute
+  silence: 2.2, // dehors : plus un son
+  chute: 4.4, // il s'approche de la Terre
+  flamme: 5.5,
+  sol: 7, // la rivière, la nuit
+  passe: 7.6, // l'étoile filante
+  fenetre: 8.8,
+  duree: 10,
+} as const;
+
+/** Les fins du niveau 2. */
+export const FINS_STATION: Record<'entier' | 'grain' | 'etoile', { duree: number; reperes: readonly Repere[] }> = {
+  entier: {
+    duree: ENTIER_STATION.duree,
+    reperes: [
+      [ENTIER_STATION.elan, 'poussee1'],
+      [ENTIER_STATION.mur, 'atterrissage'],
+      [ENTIER_STATION.retour, 'poussee2'],
+      [ENTIER_STATION.coeur, 'coeur'],
+      [ENTIER_STATION.detache, 'sas'],
+      [ENTIER_STATION.or, 'coeur'],
+    ],
+  },
+  grain: {
+    duree: GRAIN_STATION.duree,
+    reperes: [
+      [GRAIN_STATION.effrite, 'bulle'],
+      [GRAIN_STATION.effrite + 0.8, 'bulle'],
+      [GRAIN_STATION.arrive, 'grain'],
+      [GRAIN_STATION.garde + 0.3, 'coeur'],
+      [GRAIN_STATION.detache, 'sas'],
+    ],
+  },
+  etoile: {
+    duree: ETOILE.duree,
+    // Après le sas, rien : dans l'espace, on n'entend rien. Le monde sonne à nouveau quand une fenêtre s'allume.
+    reperes: [
+      [0, 'bip'],
+      [0.18, 'bip'],
+      [0.34, 'bip'],
+      [ETOILE.sas, 'sas'],
+      [ETOILE.sas + 0.1, 'aspiration'],
+      [ETOILE.fenetre, 'grain'],
+    ],
+  },
+};

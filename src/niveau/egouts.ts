@@ -12,12 +12,13 @@ import { NIVEAU } from './niveau';
 const fin = (type: keyof typeof FINS, musique: NomMorceau): SceneDeFin => ({
   ...FINS[type],
   ...TEXTES.fins[type],
-  musique,
+  musique: () => musique,
   dessiner: (ctx, t, categorie, decor) => dessinerFin(ctx, type, t, categorie, decor),
 });
 
 export const EGOUTS: Fiche = {
   nom: TEXTES.egouts,
+  affiche: { decor: 'couchant', sousTitre: TEXTES.sousTitre },
   monde: NIVEAU,
   reglages: REGLAGES_ORIGINE,
   habits: { rat: 'rat', goutte: 'javel', lingette: 'dans l’eau', passage: 'bouée', kakette: 'sur un nénuphar' },

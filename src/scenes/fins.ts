@@ -25,7 +25,7 @@ export function dessinerFin(ctx: Ctx, type: TypeFin, t: number, categorie: Categ
 }
 
 /** La rivière au coucher du soleil, la berge à gauche. */
-function riviere(ctx: Ctx, t: number, decor: Decor): void {
+export function riviere(ctx: Ctx, t: number, decor: Pick<Decor, 'fond'>): void {
   const [loin, milieu, pres] = decor.fond('riviere');
   ctx.drawImage(loin!, -100, 0);
   animerFond(ctx, 'riviere', 0, -100, 0, t);
@@ -50,7 +50,7 @@ function berge(ctx: Ctx, decor: Decor): void {
 const nenuphar = (ctx: Ctx, l: number, x: number, y: number): void => coller(ctx, image(`nénuphar ${l}`, () => dessinerNenuphar(l)), x - l / 2, y);
 
 /** Kaka ou Kakette, dont une part a déjà fondu. */
-function fondant(ctx: Ctx, categorie: Categorie, noeud: boolean, x: number, y: number, fondu: number): void {
+export function fondant(ctx: Ctx, categorie: Categorie, noeud: boolean, x: number, y: number, fondu: number): void {
   const etape = Math.round(Math.min(1, fondu) * 28);
   if (etape >= 28) return;
   const toile = image(`fonte ${categorie} ${noeud} ${etape}`, () => dessinerCaca({ categorie, noeud, yeux: etape > 0 ? 'fermes' : 'ouverts' }).eroder((etape / 28) * 1.02));
@@ -66,7 +66,7 @@ function bulles(ctx: Ctx, x: number, y: number, t: number, force: number, large 
   }
 }
 
-function coeur(ctx: Ctx, x: number, y: number, age: number, grand: boolean): void {
+export function coeur(ctx: Ctx, x: number, y: number, age: number, grand: boolean): void {
   if (age <= 0 || age >= 1) return;
   const toile = image(`cœur ${grand}`, () => dessinerCoeur(grand));
   const e = grand && age > 0.1 ? 2 : 1;
@@ -125,14 +125,19 @@ function dessinerEntier(ctx: Ctx, t: number, categorie: Categorie, decor: Decor)
   const monte = part(t, E.bulles, E.duree - 0.6);
   if (monte > 0) {
     const [r, cy] = [entre(0.5, 2.1, doux(Math.min(1, monte * 1.6))), entre(RIVIERE - 4, 74, doux(monte)) + houle * 1.5];
-    for (let i = 0; i < 30; i++) {
-      const a = (i / 30) * Math.PI * 2;
-      const x = 206 + 16 * Math.sin(a) ** 3 * r + Math.sin(t * 3 + i) * 0.8;
-      const y = cy - (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * r;
-      if (y > RIVIERE) continue;
-      const taille = 2 + (i % 3);
-      coller(ctx, image(`bulle ${taille}`, () => dessinerBulle(taille)), x - taille, y - taille);
-    }
+    coeurDeBulles(ctx, 206, cy, r, t);
+  }
+}
+
+/** Le cœur de bulles qui sort de la rivière : trente bulles, dont on ne voit que celles hors de l'eau. */
+export function coeurDeBulles(ctx: Ctx, cx: number, cy: number, r: number, t: number, eau = RIVIERE): void {
+  for (let i = 0; i < 30; i++) {
+    const a = (i / 30) * Math.PI * 2;
+    const x = cx + 16 * Math.sin(a) ** 3 * r + Math.sin(t * 3 + i) * 0.8;
+    const y = cy - (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * r;
+    if (y > eau) continue;
+    const taille = 2 + (i % 3);
+    coller(ctx, image(`bulle ${taille}`, () => dessinerBulle(taille)), x - taille, y - taille);
   }
 }
 
@@ -190,21 +195,22 @@ function dessinerGrainFinal(ctx: Ctx, t: number, decor: Decor): void {
   if (t > G.serre) grosPlan(ctx, lx, 132);
 }
 
-/** Le soleil se couche, la nuit tombe, et Kakette regarde toujours vers les égouts. */
-function dessinerGameOver(ctx: Ctx, t: number, decor: Decor): void {
+/** Assombrit tout ce qui est déjà peint, vers le bleu de la nuit. */
+function assombrir(ctx: Ctx, force: number): void {
+  const vers = (fin: number): number => Math.round(255 + (fin - 255) * force);
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.fillStyle = `rgb(${vers(44)}, ${vers(52)}, ${vers(116)})`;
+  ctx.fillRect(0, 0, VUE_LARGEUR, VUE_HAUTEUR);
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+/**
+ * La rivière et son village, du couchant à la nuit noire. `couche` et `nuit` vont de 0 à 1.
+ * `bord` peint la berge, que seul le niveau 1 possède. `fenetre` : l'éclat de chaque fenêtre du village.
+ */
+export function riviereLaNuit(ctx: Ctx, t: number, decor: Pick<Decor, 'fond'>, couche: number, nuit: number, bord: () => void, fenetre: (rang: number) => number): void {
   const eau = THEMES.riviere.eau;
   const [, milieu, pres] = decor.fond('riviere');
-  const couche = doux(part(t, O.couchant - 0.4, O.nuit - 0.4));
-  const nuit = doux(part(t, O.couchant + 0.5, O.nuit + 0.4));
-  /** Assombrit tout ce qui est déjà peint, vers le bleu de la nuit. */
-  const assombrir = (force: number): void => {
-    const vers = (fin: number): number => Math.round(255 + (fin - 255) * force);
-    ctx.globalCompositeOperation = 'multiply';
-    ctx.fillStyle = `rgb(${vers(44)}, ${vers(52)}, ${vers(116)})`;
-    ctx.fillRect(0, 0, VUE_LARGEUR, VUE_HAUTEUR);
-    ctx.globalCompositeOperation = 'source-over';
-  };
-
   coller(ctx, image('ciel sans soleil', () => peindreFonds('riviere', false)[0]), -100, 0);
   coller(ctx, image('soleil qui part', soleil), 200 - 28, 134 - 28 + couche * 44);
   // Le ciel passe au bleu : le couchant s'éteint par-dessous.
@@ -221,8 +227,8 @@ function dessinerGameOver(ctx: Ctx, t: number, decor: Decor): void {
     const l = (26 + Math.sin(y * 1.7 + t * 3) * 12 - (y - RIVIERE) * 0.2) * (1 - couche);
     if (l > 1) rect(ctx, 200 - l / 2 + Math.sin(y + t * 2) * 4, y, l, 1, eau.surface);
   }
-  berge(ctx, decor);
-  assombrir(nuit * 0.8);
+  bord();
+  assombrir(ctx, nuit * 0.8);
 
   // Les étoiles s'allument une à une, puis les fenêtres du village.
   for (let i = 0; i < 46; i++) {
@@ -231,15 +237,24 @@ function dessinerGameOver(ctx: Ctx, t: number, decor: Decor): void {
     ctx.globalAlpha = Math.min(1, age * 2) * (0.65 + 0.35 * Math.sin(t * 2 + i * 1.7));
     rect(ctx, hasard(i, 92) * VUE_LARGEUR, 6 + hasard(i, 93) ** 1.4 * 104, 1, i % 7 ? 1 : 2, i % 3 ? '#DDE4FF' : '#FFF3D0');
   }
-  ctx.globalAlpha = nuit;
-  for (const [vx, vy] of VILLAGE) rect(ctx, vx - 60 - 3, vy + 8 + (vy === 121 ? -2 : 3), 3, 4, '#FFD98A');
+  for (const [i, [vx, vy]] of VILLAGE.entries()) {
+    ctx.globalAlpha = fenetre(i);
+    rect(ctx, vx - 60 - 3, vy + 8 + (vy === 121 ? -2 : 3), 3, 4, '#FFD98A');
+  }
   ctx.globalAlpha = 1;
+}
+
+/** Le soleil se couche, la nuit tombe, et Kakette regarde toujours vers les égouts. */
+function dessinerGameOver(ctx: Ctx, t: number, decor: Decor): void {
+  const couche = doux(part(t, O.couchant - 0.4, O.nuit - 0.4));
+  const nuit = doux(part(t, O.couchant + 0.5, O.nuit + 0.4));
+  riviereLaNuit(ctx, t, decor, couche, nuit, () => berge(ctx, decor), () => nuit);
 
   const houle = Math.sin(t * 1.8);
   const [lx, ly] = [212, 156 + houle];
   nenuphar(ctx, 46, lx, 153 + houle);
   collerCaca(ctx, { categorie: 'gros', noeud: true, yeux: clignement(t, 1.9) ? 'fermes' : 'ouverts' }, lx, ly, true);
-  assombrir(nuit * 0.35);
+  assombrir(ctx, nuit * 0.35);
   coeur(ctx, lx, 128, part(t, O.coeur, O.coeur + 1.5), false);
   if (t > O.nuit) grosPlan(ctx, lx - 26, 128);
 }

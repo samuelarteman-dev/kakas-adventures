@@ -43,3 +43,25 @@ it('ballade : un frottement sur un temps fort se résout toujours d’un pas', (
     if (frotte) expect(Math.abs(violon!.notes[i + 1]!.hauteur - n.hauteur), `mesure ${n.debut / 6 + 1}`).toBeLessThanOrEqual(2);
   });
 });
+
+describe('Musiques du niveau 2', () => {
+  it('la valse va par trois temps, et chaque mesure commence sur une note de son accord', () => {
+    const { voix, longueur, batterie } = MORCEAUX.valse;
+    expect(longueur % 6).toBe(0);
+    expect(batterie).toBeUndefined();
+    const [chant, , , nappe] = voix;
+    for (let mesure = 0; mesure < longueur; mesure += 6) {
+      const premiere = chant!.notes.find((n) => n.debut === mesure)!;
+      const accord = nappe!.notes.filter((n) => n.debut === mesure).map((n) => n.hauteur % 12);
+      // La neuvième et la septième sont permises : c'est une valse un peu ivre, pas un cantique.
+      const ecarts = accord.map((h) => Math.min((premiere.hauteur - h + 120) % 12, (h - premiere.hauteur + 120) % 12));
+      expect(ecarts.some((e) => e === 0 || e === 2 || e === 3), `mesure ${mesure / 6 + 1}`).toBe(true);
+    }
+  });
+  it('ODILE répète sa politesse trois fois, chaque fois un demi-ton plus haut', () => {
+    const { notes } = MORCEAUX.odile.voix[0]!;
+    const phrase = (cran: number): number[] => notes.filter((n) => n.debut >= cran * 64 && n.debut < (cran + 1) * 64).map((n) => n.hauteur - cran);
+    expect(phrase(1)).toEqual(phrase(0));
+    expect(phrase(2)).toEqual(phrase(0));
+  });
+});

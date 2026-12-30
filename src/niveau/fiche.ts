@@ -5,6 +5,7 @@ import type { Categorie, Reglages } from '../reglages';
 import type { Monde, TypeFin } from '../regles/monde';
 import type { Evenement } from '../regles/partie';
 import type { Repere } from '../scenes/deroule';
+import type { BruitsDe } from '../son/bruitages';
 import type { NomMorceau } from '../son/morceaux';
 
 /** Une scène jouée sans le joueur : l'ouverture, une fin. */
@@ -15,16 +16,33 @@ export interface Scene {
 }
 
 export interface Ouverture extends Scene {
-  dessiner(ctx: Ctx, t: number): void;
+  dessiner(ctx: Ctx, t: number, decor: Decor): void;
+}
+
+/** Le passage d'une vie à la suivante. Sa musique est celle de la vie d'avant. */
+export interface Reincarnation extends Ouverture {
+  musique(t: number): NomMorceau | undefined;
+  /** L'instant où l'image se pose : les décors du niveau se peignent à partir de là, sans qu'aucun à-coup se voie. */
+  pose: number;
 }
 
 export interface SceneDeFin extends Scene {
   titre: string;
   texte: string;
-  musique: NomMorceau;
+  /** La musique de la scène, instant par instant. Rien : le silence. */
+  musique(t: number): NomMorceau | 'la même' | undefined;
+  /** L'instant où tout son s'arrête net, s'il y en a un. */
+  silence?: number;
   /** Force de la pluie pendant la scène, de 0 à 1, s'il en reste. */
   pluie?(t: number): number;
-  dessiner(ctx: Ctx, t: number, categorie: Categorie, decor: Decor): void;
+  /** `restes` : Kaka a perdu sa dernière vie, il n'en reste que des miettes. */
+  dessiner(ctx: Ctx, t: number, categorie: Categorie, decor: Decor, restes: boolean): void;
+}
+
+/** L'écran titre quand ce niveau est choisi. */
+export interface Affiche {
+  decor: 'couchant' | 'espace';
+  sousTitre: string;
 }
 
 /** De quoi les mêmes dangers ont l'air ici. Leurs règles ne changent jamais. */
@@ -39,6 +57,7 @@ export interface Habits {
 export interface Fiche {
   /** Le bouton du choix ajoute son rang devant : « 1. Les égouts ». */
   nom: string;
+  affiche: Affiche;
   /** Les zones avec leur rôle, leur décor et leur place, le boss, et la fin d'une partie ratée. */
   monde: Monde;
   /** La physique, le chrono et tout ce qui se règle. */
@@ -47,11 +66,15 @@ export interface Fiche {
   boss: { nom: string; replique: string };
   /** Comment on voit le temps passer. */
   chrono: 'pluie' | 'cargo';
+  /** Jouée avant l'ouverture, quand on arrive d'une vie précédente. */
+  reincarnation?: Reincarnation;
   ouverture: Ouverture;
   fins: Readonly<Partial<Record<TypeFin, SceneDeFin>>>;
   /** Les messages à l'écran, événement par événement. */
   messages: Readonly<Partial<Record<Evenement, string>>>;
   musiques: Readonly<Record<'ouverture' | 'parcours' | 'boss' | 'victoire', NomMorceau>>;
+  /** Les événements qui sonnent autrement ici. */
+  bruits?: BruitsDe;
   /** La case du record dans la mémoire du navigateur. On ne la renomme jamais. */
   caseRecord: string;
 }

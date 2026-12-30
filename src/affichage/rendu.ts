@@ -1,4 +1,5 @@
 // Dessine une image du jeu : décor, objets, personnages, effets, compteurs et messages.
+import { battements } from './alerte';
 import {
   dessinerBouee, dessinerCoeur, dessinerCoeurVide, dessinerEtiquette, dessinerFeuille, dessinerGoutte, dessinerGrain, dessinerGraineDeVie, dessinerLingette, dessinerNenuphar,
   dessinerRat, dessinerTrognon,
@@ -156,11 +157,6 @@ export function dessinerJeu(ctx: Ctx, scene: Scene): void {
   if (raoul && arene) for (const goutte of gouttesDeRaoul(raoul, arene, reglages)) dessinerJavel(ctx, goutte, camera, habits.goutte);
   effets.particules.dessiner(ctx, camera);
   if (alerte) dessinerAlerte(ctx, phase, reste, VUE_HAUTEUR);
-}
-
-/** Le battement de l'alerte accélère sans à-coup : sa vitesse grandit avec le temps passé. */
-function battements(temps: number, reglages: Reglages): number {
-  return temps * 2 + (temps * temps * 5) / reglages.chrono.duree;
 }
 
 /** L'ombre d'abord, qui grandit, puis la goutte. */

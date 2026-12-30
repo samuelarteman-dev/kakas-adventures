@@ -31,15 +31,18 @@ const PENCHE = 7;
 const FLEURS = [
   ['#F49AC8', '#FFD0E8', '#FFE9A0'], ['#FFFFFF', '#F2F7E4', '#FFD27A'], ['#B49AEA', '#DCCDF8', '#FFE9A0'], ['#F0A070', '#FFD0AC', '#FFF0C0'],
 ] as const;
-/** Une plante amoureuse, 44 × 36, le pied au milieu du bas. Elle se penche et regarde du même côté. */
+/** La place du pied dans l'image d'une plante. Elle se penche d'un seul côté : inutile de peindre l'autre. */
+const piedDePlante = (penche: number): number => (penche < 0 ? 20 : 9);
+/** Une plante amoureuse, 30 × 36. Elle se penche et regarde du même côté. */
 function dessinerPlante(genre: number, penche: number, yeux: boolean): Calque {
-  const c = new Calque(44, 36);
+  const c = new Calque(30, 36);
+  const pied = piedDePlante(penche);
   const haut = [22, 16, 25, 19][genre]!;
   const [petale, clair, coeur] = FLEURS[genre]!;
-  let tete = 22;
+  let tete = pied;
   for (let i = 0; i < haut; i++) {
     const p = i / haut;
-    tete = 22 + penche * p * p * 1.5;
+    tete = pied + penche * p * p * 1.5;
     c.rect(tete, 35 - i, 2, 1, '#3E7A34').point(tete, 35 - i, '#5EA64A');
     if (i === 5 || i === 11) c.ovale(tete - 4, 34 - i, 3.4, 1.6, '#4E9440').ovale(tete + 5, 33 - i, 3.4, 1.6, '#5EA64A');
   }
@@ -203,7 +206,7 @@ export function animerStation(ctx: Ctx, decor: DecorStation, plan: number, x: nu
           const ecart = (kaka - (x + px)) / 16;
           const penche = Math.round(Math.max(-PENCHE, Math.min(PENCHE, ecart)) + Math.sin(t * 1.3 + graine) * 0.8);
           const cligne = modulo(t + hasard(graine, 723) * 6, 4.2) > 0.14;
-          coller(ctx, image(`plante ${graine % 4} ${penche} ${cligne}`, () => dessinerPlante(graine % 4, penche, cligne)), x + px - 22, y + by - 37);
+          coller(ctx, image(`plante ${graine % 4} ${penche} ${cligne}`, () => dessinerPlante(graine % 4, penche, cligne)), x + px - piedDePlante(penche), y + by - 37);
           const age = modulo(t * 0.42 + hasard(graine, 724) * 3, 3);
           if (age < 1 && Math.abs(ecart) < 5) coller(ctx, image('petit cœur', petitCoeur), x + px + penche + Math.sin(age * 8) * 2, y + by - 42 - age * 15);
         }

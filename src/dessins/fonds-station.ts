@@ -40,7 +40,7 @@ const ovaleCreux = (c: Calque, x: number, y: number, r: number, epais: number, t
 };
 
 /** Le cadre d'un hublot, avec ses boulons. Le dedans se peint à part : la Terre y tourne. */
-function hublot(c: Calque, x: number, y: number, r: number, [sombre, moyen, clair]: Trio): void {
+export function hublot(c: Calque, x: number, y: number, r: number, [sombre, moyen, clair]: Trio): void {
   c.ovale(x + 1, y + 2, r + 7, r + 7, sombre).ovale(x, y, r + 6, r + 6, moyen);
   ovaleCreux(c, x, y, r + 6, 1, sombre);
   ovaleCreux(c, x, y, r + 1, 2, sombre);
