@@ -300,4 +300,4 @@ Une ligne par choix que le document ne tranche pas.
 - Il ouvre les deux niveaux, gagnés ou pas, sans toucher au niveau retenu par le jeu.
 - Chaque niveau a ses curseurs et sa mémoire. La vitesse au sol et la dissolution sont communes : elles se règlent dans les égouts, et n'agissent pour l'instant que là.
 
-**Un texte manque** : « Secoue-toi ! Saute, saute, saute. », l'aide de la première lingette, n'est ni dans tes textes communs ni dans ceux du niveau 2. La station reprend celui des égouts.
+**La première lingette** : « Secoue-toi ! Saute, saute, saute. » sert dans les deux niveaux. Tu as choisi de le garder.
