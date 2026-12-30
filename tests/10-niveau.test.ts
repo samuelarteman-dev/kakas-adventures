@@ -61,6 +61,9 @@ function decorCalme(taille: number, bouchonsCasses: boolean): Partie {
 const cle = (p: Partie): string => `${Math.round(p.kaka.x / 6)},${Math.round(p.kaka.y / 4)}`;
 const sortie = (zone(5).col + 1) * TUILE;
 
+/** Tout ce que Kaka a touché au moins une fois, toutes tailles confondues. */
+const touches = new Set<number>();
+
 function explorer(departs: Partie[]): { places: Map<string, Partie>; impasses: string[] } {
   const places = new Map(departs.map((p) => [cle(p), p]));
   const venuDe = new Map<string, Set<string>>();
@@ -77,6 +80,7 @@ function explorer(departs: Partie[]): { places: Map<string, Partie>; impasses: s
         const fini = pas >= essai.length || (pas > 24 && p.kaka.auSol);
         if (fini && p.kaka.auSol) break;
       }
+      for (const i of p.faits) touches.add(i);
       p.kaka.vx = 0;
       p.kaka.sautTenu = false;
       p.kaka.sautEnMemoire = 0;
@@ -123,4 +127,8 @@ describe('Aucune impasse', () => {
       expect(categorieDe(taille, R)).toBe<Categorie>(categorie);
     });
   }
+  it('les 40 grains sont tous à la portée d’au moins une taille', () => {
+    const rates = NIVEAU.objets.filter((o, i) => o.type === 'grain' && !touches.has(i));
+    expect(rates.map((o) => `zone ${o.zone}, colonne ${o.col - zone(o.zone).col}, rangée ${o.lig - zone(o.zone).lig}`)).toEqual([]);
+  });
 });
