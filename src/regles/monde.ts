@@ -47,6 +47,17 @@ export const OBJETS = {
   b: 'bulle',
   i: 'jetDroite',
   j: 'jetGauche',
+  // Les trous de cabine se posent sous le plafond, au milieu de leurs trois tuiles.
+  1: 'trou1',
+  2: 'trou2',
+  3: 'trou3',
+  C: 'trouCaca',
+  I: 'trouEssai',
+  V: 'trouSiffle',
+  M: 'mouche',
+  N: 'nuage',
+  m: 'emballage',
+  u: 'ruee',
 } as const;
 export type TypeObjet = (typeof OBJETS)[keyof typeof OBJETS];
 
@@ -71,7 +82,7 @@ export interface Point {
 export type Role = 'course' | 'chute' | 'conduit' | 'montee' | 'antre' | 'arrivee';
 
 /** Le nom du décor d'une zone : ses couleurs et ses fonds sont peints dans « dessins ». */
-export type NomDecor = 'siphon' | 'colonne' | 'grandEgout' | 'vieuxReseau' | 'antre' | 'riviere' | 'cabine' | 'conduit' | 'labo' | 'serre' | 'salleOdile' | 'cargo';
+export type NomDecor = 'siphon' | 'colonne' | 'grandEgout' | 'vieuxReseau' | 'antre' | 'riviere' | 'cabine' | 'conduit' | 'labo' | 'serre' | 'salleOdile' | 'cargo' | 'cuvette' | 'rangee' | 'paroi' | 'sousLeToit' | 'ruee' | 'carreVip' | 'porte';
 
 export interface Habillage {
   /** Pour s'y retrouver : le joueur ne le voit que dans le panneau de la page d'essai. */
@@ -91,9 +102,9 @@ export interface Zone extends Habillage {
   lignes: number;
 }
 
-export type TypeFin = 'entier' | 'grain' | 'epuration' | 'gameover' | 'etoile';
+export type TypeFin = 'entier' | 'grain' | 'epuration' | 'gameover' | 'etoile' | 'engrais';
 
-export type NomBoss = 'raoul' | 'odile';
+export type NomBoss = 'raoul' | 'odile' | 'zonzon' | 'colombin';
 
 /** Ce qu'un niveau change aux règles : qui garde chaque antre, et comment finit une partie ratée. */
 export interface ReglesDuNiveau {

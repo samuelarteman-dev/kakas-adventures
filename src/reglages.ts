@@ -62,12 +62,80 @@ export interface Reglages {
   odile: ReglagesOdile;
   battement: { duree: number; mesure: number };
   montee: { vitesse: number; delai: number; marge: number };
+  trou: ReglagesTrou;
+  pipi: { chances: number; vitesse: number; largeur: number; duree: number; flaque: number; largeurFlaque: number };
+  caca: { chances: number; vitesse: number; largeur: number; hauteur: number; perte: number; marche: number; largeurMarche: number };
+  pq: { chances: number; vitesse: number; largeur: number; hauteur: number; ecart: number; balancement: number };
+  emballage: { chances: number; vitesse: number; cote: number; ecart: number; zigzag: number; glisse: number; freinage: number };
+  ruee: { grondement: number; duree: number };
+  mouche: { largeur: number; hauteur: number; vitesse: number; course: number; danse: number; periode: number };
+  nuage: { largeur: number; hauteur: number; duree: number; planer: number; gravite: number };
+  zonzon: ReglagesZonzon;
+  colombin: ReglagesColombin;
   score: { grain: number; seconde: number; point: number };
   tailleFinEntier: number;
 }
 
 /** Une valeur par coup encore à porter au boss : 1er, 2e, 3e. */
 export type ParCoup = readonly [number, number, number];
+
+/** Un trou de cabine passe au rythme de son palier : 1, 2, ou la ruée. */
+export interface ReglagesTrou {
+  largeur: number;
+  libreMin: ParCoup;
+  libreMax: ParCoup;
+  avertissement: ParCoup;
+  /** Jamais plus de projectiles que ça, flaques et marches comprises. */
+  max: number;
+  portee: number;
+  noirMax: number;
+  essai: number;
+}
+
+export interface ReglagesZonzon {
+  largeur: number;
+  hauteur: number;
+  dos: number;
+  largeurDos: number;
+  indulgence: number;
+  mixe: ParCoup;
+  previent: ParCoup;
+  vitesse: ParCoup;
+  descente: number;
+  freine: number;
+  remonte: number;
+  touchee: number;
+  perte: number;
+  rebond: number;
+  balade: number;
+  tour: number;
+  nuage: number;
+  entree: number;
+  pleure: number;
+}
+
+export interface ReglagesColombin {
+  largeur: ParCoup;
+  hauteur: ParCoup;
+  vitesse: ParCoup;
+  hesite: ParCoup;
+  penche: ParCoup;
+  tete: ParCoup;
+  /** Une fois sur combien il siffle avant de se pencher. Zéro : jamais. */
+  siffle: ParCoup;
+  allonge: number;
+  approche: number;
+  leve: number;
+  abat: number;
+  redresse: number;
+  bain: number;
+  ressort: number;
+  perte: number;
+  rebond: number;
+  entree: number;
+  accroche: number;
+  pousse: number;
+}
 
 export interface ReglagesOdile {
   largeur: number;
@@ -297,6 +365,111 @@ export const REGLAGES_ORIGINE: Reglages = {
     delai: 4, // il attend ce temps après son arrivée, s
     marge: 3, // il s'arrête ce nombre de tuiles sous la sortie
   },
+  trou: {
+    largeur: 48, // px
+    libreMin: [1.6, 1.1, 0.6], // temps libre le plus court : palier 1, palier 2, ruée, s
+    libreMax: [3.2, 2.2, 1.3], // temps libre le plus long, s
+    avertissement: [1.1, 0.95, 0.8], // la lumière s'éteint au moins ce temps avant que ça tombe, s
+    max: 12, // projectiles à l'écran, flaques et marches comprises
+    portee: 304, // un trou plus loin que ça de Kaka est hors de l'image : il attend, px
+    noirMax: 3, // la lumière revient quand c'est tombé, et au plus tard après ce temps, s
+    essai: 0.4, // temps libre du trou d'essai, derrière sa grille, s
+  },
+  pipi: {
+    chances: 30, // sur 100
+    vitesse: 260, // px/s
+    largeur: 16, // px
+    duree: 1.2, // le jet coule pendant ce temps, s
+    flaque: 4, // puis la flaque reste, s
+    largeurFlaque: 32, // px
+  },
+  caca: {
+    chances: 25, // sur 100
+    vitesse: 260, // px/s
+    largeur: 20, // ce qui blesse : un peu moins que ce qu'on voit, px
+    hauteur: 24, // une fois au sol, il sert de marche de cette hauteur, px
+    perte: 15, // points de taille perdus
+    marche: 8, // la marche tient ce temps, puis s'affaisse, s
+    largeurMarche: 32, // px
+  },
+  pq: {
+    chances: 25, // sur 100
+    vitesse: 60, // px/s
+    largeur: 16, // px
+    hauteur: 8, // px
+    ecart: 24, // elle se balance de chaque côté du trou, px
+    balancement: 2, // durée d'un aller-retour : quatre battements, s
+  },
+  emballage: {
+    chances: 20, // sur 100
+    vitesse: 90, // px/s
+    cote: 8, // px
+    ecart: 32, // il zigzague de chaque côté du trou, px
+    zigzag: 1, // durée d'un aller-retour : deux battements, s
+    glisse: 2, // Kaka glisse pendant ce temps, s
+    freinage: 6, // il met ce nombre de fois plus de temps à s'arrêter et à tourner
+  },
+  ruee: {
+    grondement: 2, // la foule gronde avant d'arriver, s
+    duree: 8, // puis tous les trous passent au rythme de la ruée, s
+  },
+  mouche: {
+    largeur: 16, // px
+    hauteur: 12, // px
+    vitesse: 30, // px/s
+    course: 80, // elle va et vient sur 5 tuiles, px
+    danse: 20, // elle monte puis descend de cette hauteur, px
+    periode: 1, // un battement pour monter, un pour descendre, s
+  },
+  nuage: {
+    largeur: 32, // px
+    hauteur: 24, // px
+    duree: 3, // le nuage d'une mouche écrasée reste ce temps, s
+    planer: 3, // Kaka plane pendant ce temps, s
+    gravite: 0.55, // part de gravité gardée quand il plane
+  },
+  zonzon: {
+    largeur: 72, // px
+    hauteur: 48, // en vol, px
+    dos: 28, // son dos au ras du sol, px au-dessus du sol
+    largeurDos: 60, // ce qui compte pour un saut réussi, px
+    indulgence: 6, // ce qui blesse est plus petit que le dessin : ça en moins, px
+    mixe: [3, 2.6, 2.2], // temps de mix, s
+    previent: [0.9, 0.8, 0.7], // avertissement, s
+    vitesse: [130, 150, 170], // vitesse au ras du sol, px/s
+    descente: 0.35, // temps de la descente, s
+    freine: 0.6, // elle freine de l'autre côté, casque à portée, s
+    remonte: 0.6, // ratée : elle remonte, s
+    touchee: 1.5, // touchée : elle remonte, invincible, s
+    perte: 15, // points de taille perdus de face
+    rebond: 240, // rebond de Kaka sur le casque, px/s
+    balade: 130, // elle va et vient sous le plafond, de chaque côté du milieu, px
+    tour: 4, // durée d'un aller-retour : deux mesures, s
+    nuage: 58, // le nuage vert du 3e coup, px au-dessus du sol
+    entree: 3.2, // temps d'arrivée, avec sa réplique, s
+    pleure: 2.4, // elle pleure de joie avant de s'en aller, s
+  },
+  colombin: {
+    largeur: [64, 52, 40], // avant le 1er bain, le 2e, le 3e, px
+    hauteur: [64, 50, 36], // px
+    vitesse: [60, 80, 105], // px/s
+    hesite: [0.7, 0.6, 0.5], // il hésite au bord, s
+    penche: [1.4, 1.25, 1.15], // il reste penché au-dessus de la mare, s
+    tete: [28, 28, 26], // hauteur de sa tête quand il se penche, px
+    siffle: [0, 2, 1], // il siffle : jamais, une fois sur deux, à chaque fois
+    allonge: 40, // il se penche ou s'abat jusque-là devant lui, px
+    approche: 26, // à cette distance de Kaka, il lève les bras, px
+    leve: 0.45, // il lève les bras avant de s'abattre, s
+    abat: 0.6, // il s'abat vers l'avant, s
+    redresse: 0.5, // il se relève, s
+    bain: 1.6, // il se débat dans la mare, s
+    ressort: 1, // il ressort du côté de Kaka, s
+    perte: 25, // points de taille perdus
+    rebond: 240, // rebond de Kaka sur sa tête, px/s
+    entree: 3.2, // temps d'arrivée, avec sa réplique, s
+    accroche: 1.4, // au troisième bain, il s'accroche au bord, s
+    pousse: 0.8, // Kakette le pousse du pied, s
+  },
   score: {
     grain: 100, // points par grain de maïs
     seconde: 50, // points par seconde restante
@@ -317,6 +490,14 @@ export function copierReglages(source: Reglages = REGLAGES_ORIGINE): Reglages {
     conduit: { ...source.conduit },
     odile: { ...source.odile },
     montee: { ...source.montee },
+    trou: { ...source.trou },
+    pipi: { ...source.pipi },
+    caca: { ...source.caca },
+    pq: { ...source.pq },
+    emballage: { ...source.emballage },
+    nuage: { ...source.nuage },
+    zonzon: { ...source.zonzon },
+    colombin: { ...source.colombin },
   };
 }
 
@@ -333,3 +514,6 @@ export const REGLAGES_STATION: Reglages = {
   chuteMax: 160,
   hauteurPassage: 200, // on saute trop haut ici : passer au-dessus compte, quelle que soit la hauteur
 };
+
+/** Le niveau 3 se joue avec la physique des égouts. Ce qui change, c'est ce qui tombe. */
+export const REGLAGES_FESTIVAL: Reglages = REGLAGES_ORIGINE;

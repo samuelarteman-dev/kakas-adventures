@@ -1,0 +1,44 @@
+// Les mouches mélomanes, et le nuage vert qu'elles laissent. Elles dansent sur le battement du jeu.
+import { TUILE, type Reglages } from '../reglages';
+import type { Boite } from './ennemis';
+import type { Monde, Point } from './monde';
+
+/** Une mouche vivante. Sa place se calcule avec l'heure. */
+export interface Mouche {
+  /** Milieu de sa promenade, et sa hauteur la plus basse, en px. */
+  readonly x: number;
+  readonly y: number;
+  /** Les voisines dansent en décalé, selon leur colonne. */
+  readonly decalage: number;
+}
+
+/** Un nuage vert. Celui du décor ne s'en va jamais. */
+export interface Nuage extends Point {
+  fin: number;
+}
+
+export function creerMouches(modele: Monde): Mouche[] {
+  return modele.objets.filter((o) => o.type === 'mouche').map((o) => ({ x: o.x, y: o.y, decalage: (o.col % 3) / 3 }));
+}
+
+export function creerNuages(modele: Monde): Nuage[] {
+  return modele.objets.filter((o) => o.type === 'nuage').map((o) => ({ x: o.x, y: o.y - TUILE / 2, fin: Infinity }));
+}
+
+/** Où est la mouche : milieu et bas du corps, en px, et de quel côté elle va. */
+export function placeDeLaMouche(mouche: Mouche, temps: number, { mouche: m }: Reglages): Point & { sens: -1 | 1 } {
+  const demi = (m.course - m.largeur) / 2;
+  const t = (temps * m.vitesse) / (4 * demi);
+  const part = t - Math.floor(t);
+  const x = part < 0.25 ? 4 * part : part < 0.75 ? 2 - 4 * part : 4 * part - 4;
+  const danse = (1 - Math.cos((temps / m.periode + mouche.decalage) * Math.PI * 2)) / 2;
+  return { x: mouche.x + x * demi, y: mouche.y - 4 - danse * m.danse, sens: part >= 0.25 && part < 0.75 ? -1 : 1 };
+}
+
+export function boiteMouche({ x, y }: Point, { mouche: m }: Reglages): Boite {
+  return { gauche: x - m.largeur / 2, droite: x + m.largeur / 2, haut: y - m.hauteur, bas: y };
+}
+
+export function boiteNuage({ x, y }: Point, { nuage: n }: Reglages): Boite {
+  return { gauche: x - n.largeur / 2, droite: x + n.largeur / 2, haut: y - n.hauteur / 2, bas: y + n.hauteur / 2 };
+}

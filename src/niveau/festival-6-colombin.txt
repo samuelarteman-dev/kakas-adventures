@@ -1,0 +1,28 @@
+// ZONE 6, LE CARRÉ VIP : 24 tuiles de large.
+// Une tuile = 16 × 16 px, un caractère par tuile. Les lignes // sont ignorées.
+//
+//   .  vide                      #  mur ou sol              =  plateforme (on la traverse par en dessous)
+//   G  grille (Petit)            ~  flaque                  E  fosse profonde
+//   (  flaque avec courant vers la gauche                   F  porte qui se ferme      S  grille de sortie
+//   D  départ   P  rouleau de PQ neuf (point de passage)   g  grain de maïs   K  Kakette   A  arrivée
+//   t  trognon de pomme   v  graine de vie   M  mouche   N  nuage vert   m  emballage par terre
+//   LES TROUS DE CABINE se posent sous le plafond, au milieu de leurs trois tuiles :
+//   1  palier 1   2  palier 2   3  au rythme de la ruée   C  toujours un caca   I  trou d'essai, sans danger   V  trou que Colombin siffle
+//   u  début d'une ruée          a s e r  aides à l'écran : départ, premier trou, escalier fourni, mouche
+//   Un objet posé dans un liquide garde le liquide de la case à sa gauche.
+//
+// Une mare d'une tuile de profondeur au milieu, et un trou au-dessus de chaque rive.
+########################
+########################
+........V.......V.......
+........................
+........................
+........................
+........................
+........................
+........................
+..P.....................
+###########EEE##########
+########################
+########################
+########################

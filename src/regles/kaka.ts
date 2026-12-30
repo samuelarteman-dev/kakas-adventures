@@ -47,6 +47,18 @@ export interface Milieu {
   bulle?: boolean;
   /** Un souffle le porte vers le haut. */
   porte?: boolean;
+  /** Il plane : part de gravité qui lui reste. */
+  gravite?: number;
+  /** Il glisse : il met ce nombre de fois plus de temps à s'arrêter et à tourner. */
+  glisse?: number;
+  /** Des marches qui ne sont pas dans le décor : elles portent par-dessus et se traversent par en dessous. */
+  marches?: readonly Marche[];
+}
+
+export interface Marche {
+  gauche: number;
+  droite: number;
+  haut: number;
 }
 
 export type EvenementKaka = 'saut' | 'atterrissage' | 'bouchon' | 'poussee';
@@ -118,7 +130,7 @@ export function avancerKaka(
     const { conduit } = reglages;
     const duree = milieu.conduit
       ? sens === 0 ? conduit.tempsArret : conduit.tempsElan
-      : sens === 0 ? reglages.tempsArret : sens * kaka.vx < 0 ? reglages.tempsDemiTour : reglages.tempsElan;
+      : sens === 0 ? reglages.tempsArret * (milieu.glisse ?? 1) : sens * kaka.vx < 0 ? reglages.tempsDemiTour * (milieu.glisse ?? 1) : reglages.tempsElan;
     kaka.vx = vers(kaka.vx, sens * c.vitesse * milieu.allure, (c.vitesse / duree) * PAS);
   }
 
@@ -160,7 +172,7 @@ export function avancerKaka(
   }
 
   // Gravité, puis déplacement : dans cet ordre, comme dans la simulation du document.
-  const gravite = milieu.conduit ? reglages.conduit.gravite : kaka.vy < 0 ? reglages.graviteMontee : reglages.graviteDescente;
+  const gravite = milieu.conduit ? reglages.conduit.gravite : (kaka.vy < 0 ? reglages.graviteMontee : reglages.graviteDescente) * (milieu.gravite ?? 1);
   const porte = milieu.porte && kaka.vy > -reglages.souffle.haut;
   const chute = porte ? Math.max(kaka.vy - reglages.souffle.prise * PAS, -reglages.souffle.haut) : kaka.vy + gravite * PAS;
   // Trop vite pour l'endroit (feuille qui s'ouvre) : Kaka freine au lieu de s'arrêter net.
@@ -172,7 +184,7 @@ export function avancerKaka(
 
   let bouchonCasse = deplacerX(kaka, monde, categorie, c, milieu.courant, reglages.coinPieds);
   const etaitAuSol = kaka.auSol;
-  bouchonCasse = deplacerY(kaka, monde, categorie, c, reglages.coinTete) || bouchonCasse;
+  bouchonCasse = deplacerY(kaka, monde, categorie, c, reglages.coinTete, milieu.marches) || bouchonCasse;
   if (bouchonCasse) evenements.push('bouchon');
 
   if (kaka.auSol) {
@@ -239,7 +251,7 @@ function deplacerX(
   return casse;
 }
 
-function deplacerY(kaka: Kaka, monde: Monde, categorie: Categorie, c: ReglagesCategorie, coinTete: number): boolean {
+function deplacerY(kaka: Kaka, monde: Monde, categorie: Categorie, c: ReglagesCategorie, coinTete: number, marches?: readonly Marche[]): boolean {
   kaka.auSol = false;
   if (kaka.vy === 0) {
     // Il vient de se hisser sur un rebord : il est posé, pas en l'air.
@@ -268,6 +280,13 @@ function deplacerY(kaka: Kaka, monde: Monde, categorie: Categorie, c: ReglagesCa
     kaka.y = versBas ? lig * TUILE : (lig + 1) * TUILE + c.hauteur;
     kaka.vy = 0;
     kaka.auSol = versBas;
+  }
+  // Une marche posée sur le sol : même règle qu'une plateforme.
+  if (versBas && marches) {
+    for (const { gauche, droite, haut } of marches) {
+      if (piedsAvant > haut + EPS || kaka.y < haut || kaka.x + demi <= gauche || kaka.x - demi >= droite) continue;
+      Object.assign(kaka, { y: haut, vy: 0, auSol: true });
+    }
   }
   return casse;
 }

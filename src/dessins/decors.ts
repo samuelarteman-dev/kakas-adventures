@@ -3,6 +3,7 @@ import { TUILE } from '../reglages';
 import { tuileEn, TUILES, type Monde, type NomDecor, type Zone } from '../regles/monde';
 import { Calque, couleur, degrade, hasard } from './calque';
 import { detaillerFonds, detaillerTerrain } from './details';
+import { estFestival, peindreFestival } from './fonds-festival';
 import { estStation, peindreStation } from './fonds-station';
 
 export interface Theme {
@@ -19,6 +20,9 @@ export interface Theme {
   pluie: string;
   metal: readonly [string, string, string];
 }
+
+/** Au festival, le liquide n'est pas de l'eau. Jaune citron, avec des bulles : rien de réaliste. */
+const PIPI = { fond: '#F2DE2A', clair: '#FFF06A', surface: '#FFFFDC' };
 
 export const THEMES: Record<NomDecor, Theme> = {
   siphon: {
@@ -142,6 +146,77 @@ export const THEMES: Record<NomDecor, Theme> = {
     pluie: '#FFD84A',
     metal: ['#2A2620', '#A87C1E', '#FFE9A0'],
   },
+  // Le festival : une couleur dominante par zone, et du pipi jaune citron partout.
+  cuvette: {
+    graine: 13,
+    mur: ['#0F7E88', '#159AA2', '#22B4BA', '#5AD2D2', '#C6F6F2'],
+    dessus: ['#FFD9EA', '#F47FB4'],
+    contour: '#0A4650',
+    brique: [32, 16, 16],
+    eau: PIPI,
+    pluie: '#F47FB4',
+    metal: ['#A83A72', '#F47FB4', '#FFE4F0'],
+  },
+  rangee: {
+    graine: 14,
+    mur: ['#2A2464', '#3B3384', '#5448AC', '#7468CE', '#A89EF0'],
+    dessus: ['#B8FFFA', '#30B8BE'],
+    contour: '#14103A',
+    brique: [32, 16, 16],
+    eau: PIPI,
+    pluie: '#30B8BE',
+    metal: ['#1A6A78', '#30B8BE', '#C4FBF6'],
+  },
+  paroi: {
+    graine: 15,
+    mur: ['#4FA8A8', '#6CC2C0', '#8ADAD6', '#B2EFEB', '#EEFFFD'],
+    dessus: ['#FFFFFF', '#5FC2C2'],
+    contour: '#1F5E64',
+    brique: [32, 16, 16],
+    eau: PIPI,
+    pluie: '#5FC2C2',
+    metal: ['#2C7C84', '#F47FB4', '#FFFFFF'],
+  },
+  sousLeToit: {
+    graine: 16,
+    mur: ['#030705', '#06140D', '#0A3C26', '#0F4A30', '#1C7A4E'],
+    dessus: ['#8CFFB8', '#1FC46C'],
+    contour: '#010302',
+    brique: [32, 16, 16],
+    eau: PIPI,
+    pluie: '#1FC46C',
+    metal: ['#0F5A36', '#2BE07E', '#C8FFDC'],
+  },
+  ruee: {
+    graine: 17,
+    mur: ['#0E1848', '#162466', '#20368E', '#3A54B4', '#7C94E8'],
+    dessus: ['#FF9A9A', '#E8384A'],
+    contour: '#070C28',
+    brique: [32, 16, 16],
+    eau: PIPI,
+    pluie: '#E8384A',
+    metal: ['#7A1428', '#E8384A', '#FFC4C4'],
+  },
+  carreVip: {
+    graine: 18,
+    mur: ['#2C0A40', '#43115E', '#641A88', '#8A3AB0', '#C48AE4'],
+    dessus: ['#FFF0A8', '#E0AC2C'],
+    contour: '#16041F',
+    brique: [32, 16, 16],
+    eau: PIPI,
+    pluie: '#E0AC2C',
+    metal: ['#8A6A1C', '#E0AC2C', '#FFF0A8'],
+  },
+  porte: {
+    graine: 19,
+    mur: ['#F0A060', '#F5B070', '#F9C188', '#FCD4A8', '#FFEFD8'],
+    dessus: ['#FFFFFF', '#8CC46A'],
+    contour: '#7A3560',
+    brique: [32, 16, 16],
+    eau: PIPI,
+    pluie: '#FFEACB',
+    metal: ['#B8683A', '#F5B173', '#FFF3DC'],
+  },
 };
 
 const solide = (monde: Monde, col: number, lig: number): boolean => {
@@ -174,7 +249,7 @@ export function peindreTerrain(monde: Monde, zone: Zone): Calque {
   for (let y = H - 1; y >= 0; y--) for (let x = L - 1; x >= 0; x--) if (d[y * L + x]) (passer(x, y, 1, 0, 2), passer(x, y, 0, 1, 2), passer(x, y, 1, 1, 3), passer(x, y, -1, 1, 3));
 
   const [bl, bh, decale] = theme.brique;
-  const tole = estStation(zone.decor);
+  const tole = estStation(zone.decor) || estFestival(zone.decor);
   const rampe = theme.mur.map((m) => couleur(m));
   // Au changement de zone, les briques des deux couleurs se mélangent sur deux tuiles.
   const voisine = monde.zones.find((z) => z.col + z.colonnes === zone.col && z.lig + z.lignes === zone.lig + zone.lignes);
@@ -319,6 +394,15 @@ export function peindreFonds(decor: NomDecor, soleil = true): Fonds {
     case 'salleOdile':
     case 'cargo':
       peindreStation(decor, loin, milieu, pres);
+      break;
+    case 'cuvette':
+    case 'rangee':
+    case 'paroi':
+    case 'sousLeToit':
+    case 'ruee':
+    case 'carreVip':
+    case 'porte':
+      peindreFestival(decor, [loin, milieu, pres]);
       break;
     case 'colonne': {
       degrade(loin, ['#2B3850', '#31405B', '#374865', '#31405B', '#2B3850']);

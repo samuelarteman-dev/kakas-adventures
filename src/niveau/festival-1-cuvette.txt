@@ -1,0 +1,29 @@
+// ZONE 1, LA CUVETTE : 35 tuiles de long.
+// Une tuile = 16 × 16 px, un caractère par tuile. Les lignes // sont ignorées.
+//
+//   .  vide                      #  mur ou sol              =  plateforme (on la traverse par en dessous)
+//   G  grille (Petit)            ~  flaque                  E  fosse profonde
+//   (  flaque avec courant vers la gauche                   F  porte qui se ferme      S  grille de sortie
+//   D  départ   P  rouleau de PQ neuf (point de passage)   g  grain de maïs   K  Kakette   A  arrivée
+//   t  trognon de pomme   v  graine de vie   M  mouche   N  nuage vert   m  emballage par terre
+//   LES TROUS DE CABINE se posent sous le plafond, au milieu de leurs trois tuiles :
+//   1  palier 1   2  palier 2   3  au rythme de la ruée   C  toujours un caca   I  trou d'essai, sans danger   V  trou que Colombin siffle
+//   u  début d'une ruée          a s e r  aides à l'écran : départ, premier trou, escalier fourni, mouche
+//   Un objet posé dans un liquide garde le liquide de la case à sa gauche.
+//
+// De gauche à droite : le trou d'essai derrière sa grille, au-dessus d'un tunnel sûr, une marche, le premier vrai trou,
+// puis une mouche qui vole trop haut pour toucher quelqu'un qui marche.
+###################################
+###################################
+........G..I..G........1...........
+........G.....G....................
+........G.....G....................
+........G.....G....................
+........#######....................
+.a.......................r....M....
+.........s........g................
+..D..g...........##....g..##..g....
+###################################
+###################################
+###################################
+###################################

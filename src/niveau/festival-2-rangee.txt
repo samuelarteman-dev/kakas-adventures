@@ -1,0 +1,33 @@
+// ZONE 2, LA RANGÉE : 120 tuiles de long.
+// Une tuile = 16 × 16 px, un caractère par tuile. Les lignes // sont ignorées.
+//
+//   .  vide                      #  mur ou sol              =  plateforme (on la traverse par en dessous)
+//   G  grille (Petit)            ~  flaque                  E  fosse profonde
+//   (  flaque avec courant vers la gauche                   F  porte qui se ferme      S  grille de sortie
+//   D  départ   P  rouleau de PQ neuf (point de passage)   g  grain de maïs   K  Kakette   A  arrivée
+//   t  trognon de pomme   v  graine de vie   M  mouche   N  nuage vert   m  emballage par terre
+//   LES TROUS DE CABINE se posent sous le plafond, au milieu de leurs trois tuiles :
+//   1  palier 1   2  palier 2   3  au rythme de la ruée   C  toujours un caca   I  trou d'essai, sans danger   V  trou que Colombin siffle
+//   u  début d'une ruée          a s e r  aides à l'écran : départ, premier trou, escalier fourni, mouche
+//   Un objet posé dans un liquide garde le liquide de la case à sa gauche.
+//
+// De gauche à droite : L'ESCALIER FOURNI, un trou réglé qui lâche toujours un caca, et la graine de vie au-dessus.
+// Palier 1 : trois trous à 12 tuiles d'écart, une fosse, une plateforme à grains.
+// LA RUÉE : le « u » la lance, et les trois trous serrés du milieu passent à son rythme.
+// Au calme, un trognon facultatif. Palier 2 : des trous à 9 tuiles d'écart.
+// LES DANSEUSES : trois mouches qui montent et descendent en décalé, au-dessus d'une longue flaque.
+// La seconde graine de vie, dans un creux, pile sous un trou. Un endroit calme, puis la porte du mur.
+########################################################################################################################
+########################################################################################################################
+.........C...........1...........1...........1........2......2......2..........2........2.....................2........#
+.......................................................................................................................#
+.......................................................................................................................#
+.........v......................................................................................g...g..................#
+.......................................................................................................................#
+....e..g...g........................g.g.u.................................t..............................g.............F
+................g.........g.........===...........g......g...............===.......g..........M...M...M................F
+................##...g........#..............g...##......==..g..==..g.....g.......###...g....~~~~~~~~~~~~..g.....g.....F
+##########################EE#################################################################################.v.########
+##########################EE#################################################################################...########
+########################################################################################################################
+########################################################################################################################

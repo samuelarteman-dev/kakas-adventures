@@ -134,7 +134,8 @@ describe('Deux antres, deux boss', () => {
   });
   it('mourir dans le deuxième ne rend pas le premier : sa sortie reste ouverte, son entrée fermée', () => {
     const p = commencerZone(MONDE, R, 5, 100);
-    expect([p.rang, etatDuBoss(p), p.raoul!.phase]).toEqual([0, 'vaincu', 'vaincu']);
+    // Le premier reste battu, et c'est au tour du suivant.
+    expect([p.rang, etatDuBoss(p), p.raoul!.phase]).toEqual([1, 'absent', 'vaincu']);
     jusque(p, () => etatDuBoss(p) === 'combat', () => DROITE);
     p.odile!.voyants = 2;
     p.kaka.taille = 0;
