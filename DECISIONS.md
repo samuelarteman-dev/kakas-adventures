@@ -301,3 +301,72 @@ Une ligne par choix que le document ne tranche pas.
 - Chaque niveau a ses curseurs et sa mémoire. La vitesse au sol et la dissolution sont communes : elles se règlent dans les égouts, et n'agissent pour l'instant que là.
 
 **La première lingette** : « Secoue-toi ! Saute, saute, saute. » sert dans les deux niveaux. Tu as choisi de le garder.
+
+## Niveau 3, « Le festival »
+
+Étapes 1 et 2 : le niveau se joue de bout en bout, sans habillage. L'étape 3 attend ton feu vert.
+
+**Aucune contradiction trouvée dans la fiche.** Deux phrases auraient pu se gêner, voici comment je les lis :
+
+- « Jamais trois fois de suite le même projectile » parle des trous tirés au sort. L'escalier fourni, lui, lâche toujours un caca : c'est son métier.
+- « Ce qui blesse », c'est le pipi (le jet et sa flaque) et le caca. Le PQ colle et l'emballage fait glisser, mais aucun des deux n'enlève de taille. L'abri de 3 tuiles se mesure donc entre un pipi et un caca.
+
+**Le moteur (étape 1)**
+
+- La zone `montee` a sa caméra, qui suit Kaka vers le haut, et son liquide. Un niveau peut avoir plusieurs antres, chacun avec son boss et son point de passage. Rien de tout ça ne s'allume dans les niveaux 1 et 2.
+- Une seule horloge donne le battement, un tous les 0,5 seconde de jeu. Son coupé, la partie est la même.
+
+**Les trous**
+
+- Un trou ne vit que si Kaka est à moins de 304 px. Plus loin, il attend, et reprend quand Kaka approche.
+- Chaque trou a son propre hasard, tiré de la graine de la partie. Deux trous ne se volent jamais leurs tirages.
+- Si le voisin blesse encore, le trou reste allumé un peu plus longtemps. C'est comme ça qu'il reste toujours un abri.
+- Le trou d'essai lâche toujours dans le même ordre : caca, pipi, PQ, emballage. Derrière sa grille, rien ne blesse.
+- Les projectiles traversent les plateformes `=`. Seul le vrai sol les arrête. Sinon, une étagère serait un parapluie, et le niveau se jouerait dessous.
+- Un PQ disparaît au sol. Un caca tombé sur une ancienne marche la remplace.
+- Si Kaka meurt avant le pied du mur, la ruée du milieu de la rangée se rejoue à son nouveau passage. Les trous de la zone 5 sont toujours au rythme de la ruée.
+
+**Les mouches et les nuages**
+
+- Écraser la mouche du planeur donne un deuxième nuage. C'est permis : celui qui y pense l'a mérité.
+- Petit saute assez haut pour atteindre l'étagère du planeur sans nuage. Gros et Moyen en ont besoin.
+- Un robot parfait ne gagne que 0,3 seconde en passant par le haut : le vrai cadeau, ce sont les grains. Un joueur normal perd plus de temps en bas.
+
+**Le mur**
+
+- Les projectiles y entrent 200 px au-dessus de Kaka et finissent dans le liquide.
+- Après 6 secondes d'attente en bas, Gros a déjà les pieds dans le liquide. Il en sort en moins de 1,2 seconde et n'est plus rattrapé.
+
+**Les boss**
+
+- Marge pour sauter sur DJ ZONZON, mesurée dans le jeu : 0,43 à 0,58 seconde, contre 0,40 à 0,57 dans ta simulation. Au troisième coup, le nuage change la durée du saut : il reste au moins 0,35 seconde partout dans la salle.
+- Pendant sa réplique, DJ ZONZON danse sur place : sa bulle reste accrochée à elle.
+- Kaka a toujours le temps de sauter quand Colombin siffle : c'est vérifié sur des combats joués avec les projectiles, ce qui manquait à ta simulation.
+
+**Le parcours**
+
+- La zone 5 fait 115 tuiles, pour « environ 110 ».
+- Les pourcentages des graines de vie et des trognons se comptent sur la longueur des zones, plus la hauteur du mur.
+- Un joueur qui fonce sans regarder prend en moyenne 1 coup toutes les 100 tuiles au palier 1, 1,3 au palier 2, et 2,9 pendant la ruée. Ta fourchette de 1 à 3 tient.
+
+**L'affichage**
+
+- Les messages passent sous le plancher : en haut, ils cacheraient les trous. Dans le mur, c'est l'inverse, ils restent en haut.
+- Les nuages passent derrière Kaka. Il ne disparaît jamais dedans.
+- Les messages « premier ceci, premier cela » ne s'affichent qu'une fois par partie.
+
+**Ce qui est provisoire jusqu'à l'étape 3**
+
+- Les musiques et presque tous les bruits sont empruntés aux niveaux 1 et 2. Seul le loquet est neuf : c'est l'avertissement, il fallait l'entendre.
+- La réincarnation, l'ouverture et les trois fins sont des écrans de texte de 4 secondes. L'affiche du titre est celle du niveau 1.
+- L'étiquette « PUR AMOUR » est posée sur un rectangle vert. Le sac viendra.
+
+**La porte du niveau**
+
+- Si tu as déjà gagné la station avant l'arrivée du festival, il s'ouvre tout seul. Le jeu le sait grâce à ton record : une partie perdue ne compte que ses grains, donc un record au-dessus du total des grains est une victoire.
+
+**La page d'essai**
+
+- Un projectile lancé par un bouton tombe tout de suite, sans lumière éteinte : c'est un essai, pas un piège.
+- Le curseur de l'avertissement s'arrête à 0,8 seconde. En dessous, Gros n'a plus le temps de sortir.
+- Si le temps libre « au plus long » passe sous le « au plus court », c'est le plus court qui compte.

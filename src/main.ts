@@ -365,6 +365,12 @@ for (const geste of ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click']
 const ESSAI = import.meta.env.DEV ? new URLSearchParams(location.search).get('reglages') === '1' : import.meta.env.MODE === 'essai';
 if (ESSAI) {
   const enJeu = (): boolean => etape === 'jeu' && partie.etat === 'jeu';
+  /** Un bouton d'essai agit tout de suite, même si Kaka n'a pas encore bougé et que le monde l'attend. */
+  const essayer = (agir: () => void): void => {
+    if (!enJeu()) return;
+    partie.lancee = true;
+    agir();
+  };
   /** Un jeu de curseurs par niveau, dans l'ordre de `NIVEAUX`. */
   const propres = [
     { curseurs: CURSEURS, titre: 'étape 3', caseMemoire: 'kaka-reglages-etape-3' },
@@ -374,8 +380,8 @@ if (ESSAI) {
       titre: 'niveau 3, Le festival',
       caseMemoire: 'kaka-reglages-festival',
       essais: [
-        ...([['Pipi', 'pipi'], ['Caca', 'caca'], ['PQ', 'pq'], ['Emballage', 'emballage']] as const).map(([nom, sorte]) => ({ nom, agir: () => void (enJeu() && lacherSur(partie, sorte, reglages)) })),
-        { nom: 'Ruée', agir: () => void (enJeu() && annoncer(lancerRuee(partie))) },
+        ...([['Pipi', 'pipi'], ['Caca', 'caca'], ['PQ', 'pq'], ['Emballage', 'emballage']] as const).map(([nom, sorte]) => ({ nom, agir: () => essayer(() => lacherSur(partie, sorte, reglages)) })),
+        { nom: 'Ruée', agir: () => essayer(() => annoncer(lancerRuee(partie))) },
       ],
     },
   ];

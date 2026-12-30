@@ -6,18 +6,27 @@
 
 1. **Une ouverture animée** : ils naissent, ils s'aiment, on les sépare. 12 secondes au maximum. Avant elle, à partir du niveau 2, la réincarnation : 8 secondes au maximum.
 2. **Un parcours avec une seule grande règle nouvelle.** Tout le reste se joue comme avant.
-3. **Un boss**, à toucher trois fois.
+3. **Au moins un boss**, à toucher trois fois. Le festival en a deux.
 4. **Des retrouvailles**, avec une variante si Kaka arrive minuscule.
 5. **Une fin ratée**, propre au lieu.
 
 ## Ce qui ne change jamais
 
 - 4 minutes, 3 vies, une taille de 100 au départ.
-- 52 grains, 2 trognons, 2 graines de vie, 5 points de passage.
+- 52 grains, 2 trognons, 2 graines de vie.
 - Aucune impasse, quelle que soit la taille de Kaka.
 - Chaque danger se montre une première fois sans risque.
 - Le robot termine en Gros, en Moyen et en Petit. Parti en Gros, il met environ deux minutes.
 - Aucune différence entre Kaka et Kakette, hormis le nœud rouge.
+
+## Ce qui peut changer d'un niveau à l'autre
+
+| | Les égouts | La station | Le festival |
+|---|---|---|---|
+| Boss | 1 | 1 | 2 |
+| Points de passage | 5 | 5 | 3 |
+
+Un point de passage attend toujours Kaka devant chaque boss.
 
 ## La fiche
 
@@ -35,11 +44,13 @@ Un niveau tient dans une fiche, au format décrit par `src/niveau/fiche.ts`. Le 
 | Bruits propres au lieu | `src/son/bruitages.ts`, puis `bruits` dans la fiche |
 | Case du record | `caseRecord`, jamais renommée ensuite |
 
-Les rôles de zone : `course` (on court et on saute), `chute` (on tombe), `conduit` (sans gravité, on avance par poussées), `antre` (le combat, un seul écran), `arrivee` (les retrouvailles). La caméra et les règles ne regardent que le rôle. L'antre est toujours l'avant-dernière zone, l'arrivée la dernière.
+Les rôles de zone : `course` (on court et on saute), `chute` (on tombe), `conduit` (sans gravité, on avance par poussées), `montee` (on grimpe, et un liquide monte derrière), `antre` (le combat, un seul écran), `arrivee` (les retrouvailles). La caméra et les règles ne regardent que le rôle. Il y a un antre par boss, dans l'ordre de la liste `boss` donnée à `assembler`. Le dernier antre est l'avant-dernière zone, l'arrivée la dernière.
 
 ## Ce qu'une zone peut déjà contenir
 
 Un niveau futur peut reprendre ces éléments sans écrire une ligne de règle : l'eau et ses feuilles, les rats, les gouttes, les lingettes, et depuis la station les bulles d'eau, les souffles (vers le haut, la droite, la gauche) et les jets de côté. Leurs habits changent, leurs règles non.
+
+Depuis le festival : les trous de cabine et leurs quatre projectiles, la ruée, les mouches et leur nuage, les emballages au sol, la montée et son liquide. Avec eux viennent deux outils : un hasard à graine (`hasard: true` dans `assembler`), qui rend une partie rejouable au pixel près, et un battement commun, calé sur l'horloge du jeu et jamais sur le son.
 
 ## Ajouter un niveau, pas à pas
 
@@ -47,8 +58,8 @@ Un niveau futur peut reprendre ces éléments sans écrire une ligne de règle :
 2. **Assemble-les** avec `assembler` : pour chacune, un numéro, un nom, un rôle, un décor et une place. Ajoute le boss et les fins ratées.
 3. **Donne un nom à chaque décor** dans `NomDecor`. TypeScript réclame alors ses couleurs (`THEMES`) et ses fonds (`peindreFonds`) : il ne laisse rien oublier.
 4. **Pose la grande règle nouvelle** dans `src/regles/`, avec ses valeurs dans `src/reglages.ts`. Elle doit rester inactive dans les autres niveaux.
-5. **Écris la fiche**, puis ajoute-la à la fin de `NIVEAUX` dans `src/niveau/niveaux.ts`. Le choix du niveau, « Vie suivante » et le record suivent tout seuls. Pour la page d'essai, ajoute ses curseurs dans `src/panneau/valeurs.ts` et une ligne dans `propres`, à la fin de `src/main.ts`.
-6. **Prouve que rien d'autre n'a bougé** : `npm test` rejoue les parties témoins du niveau 1 (`tests/26-temoins.test.ts`).
+5. **Écris la fiche**, puis ajoute-la à la fin de `NIVEAUX` dans `src/niveau/niveaux.ts`. Le choix du niveau, « Vie suivante » et le record suivent tout seuls. Pour la page d'essai, ajoute ses curseurs dans `src/panneau/valeurs.ts` et une ligne dans `propres`, à la fin de `src/main.ts`. Cette ligne accepte aussi des boutons (`essais`), pour déclencher tout de suite ce qu'on veut essayer.
+6. **Prouve que rien d'autre n'a bougé** : `npm test` rejoue les parties témoins des niveaux 1 et 2. Ajoute celles du dernier niveau fini **avant** de toucher au code.
 7. **Prouve que le niveau se termine** : un robot en Gros, en Moyen, en Petit, comme dans `tests/robot.ts`.
 
 L'ordre de la liste est l'ordre d'ouverture : gagner un niveau (« Entier » ou « Grain ») ouvre le suivant.

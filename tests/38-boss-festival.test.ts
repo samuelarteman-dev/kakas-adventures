@@ -142,7 +142,7 @@ describe('DJ ZONZON', () => {
       expect(jusqua(q, 'remonte')).not.toContain('choc');
     }
   });
-  it('la marge pour appuyer, en sautant sur place, est de 0,3 à 0,6 seconde selon la taille et la vitesse', () => {
+  it('la marge pour appuyer, en sautant sur place, est de 0,43 à 0,58 seconde selon la taille et la vitesse', () => {
     const marges: number[] = [];
     for (const categorie of CATEGORIES) for (const diodes of [3, 2, 1] as const) {
       const p = entrer(4, TAILLES[categorie]);
@@ -162,8 +162,31 @@ describe('DJ ZONZON', () => {
       }
       marges.push(bons * PAS);
     }
-    expect(Math.min(...marges)).toBeGreaterThanOrEqual(0.3);
-    expect(Math.max(...marges)).toBeLessThanOrEqual(0.65);
+    expect(Math.min(...marges)).toBeGreaterThanOrEqual(0.4);
+    expect(Math.max(...marges)).toBeLessThanOrEqual(0.6);
+  });
+  it('au troisième coup, avec le nuage au milieu, il reste au moins 0,35 seconde de marge partout dans la salle', () => {
+    for (const categorie of CATEGORIES) for (const ecart of [-96, -48, -24, 0, 24, 48, 96]) {
+      const p = entrer(4, TAILLES[categorie]);
+      const poser = (): void => void Object.assign(p.kaka, { x: (p.salle!.gauche + p.salle!.droite) / 2, y: p.salle!.sol, vx: 0, vy: 0, auSol: true });
+      jusqua(p, 'entree', poser);
+      p.zonzon!.diodes = 1;
+      jusqua(p, 'pique', poser);
+      p.projectiles = [];
+      p.planer = 0;
+      p.kaka.x += ecart;
+      // Un saut appuyé longtemps, ou un petit saut : le joueur choisit. Un saut plané dure plus de 2 secondes.
+      const marges = [150, 8].map((appui) => {
+        let bons = 0;
+        for (let attente = 0; attente < 110; attente++) {
+          const q = copierPartie(p);
+          const vus = [...pas(q, attente), ...pas(q, appui, { ...RIEN, saut: true }), ...pas(q, 150 - appui)];
+          if (vus.includes('diode') && !vus.includes('choc')) bons++;
+        }
+        return bons * PAS;
+      });
+      expect(Math.max(...marges), `${categorie}, ${ecart} px`).toBeGreaterThanOrEqual(0.35);
+    }
   });
   it('mourir pendant le combat ne rend ni les diodes, ni l’enceinte en panne', () => {
     const p = entrer(4);
