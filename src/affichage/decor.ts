@@ -50,7 +50,7 @@ export class Decor {
   }
 
   dessinerFonds(ctx: Ctx, camera: Point, temps: number, pluie: number): void {
-    rect(ctx, 0, 0, VUE_LARGEUR, VUE_HAUTEUR, '#17181a');
+    rect(ctx, 0, 0, VUE_LARGEUR, VUE_HAUTEUR, '#000000');
     for (const zone of this.visibles(camera)) {
       ctx.save();
       ctx.beginPath();

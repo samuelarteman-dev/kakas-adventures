@@ -66,7 +66,7 @@ export function trempe(ctx: Ctx, x: number, y: number, l: number, h: number, cou
 export function rideau(ctx: Ctx, cx: number, cy: number, ouverture: number): void {
   if (ouverture >= 1) return;
   const rayon = ouverture * 420;
-  ctx.fillStyle = '#17181a';
+  ctx.fillStyle = '#000000';
   for (let y = 0; y < VUE_HAUTEUR; y += 2) {
     const d2 = rayon * rayon - (y - cy) ** 2;
     if (d2 <= 0) {

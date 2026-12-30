@@ -128,7 +128,7 @@ export function peindreTerrain(monde: Monde, zone: Zone): Calque {
         else if ((ix === 0 || iy === 0) && ton > 1) ton = Math.min(4, ton + (zone.numero === 1 || brique > 0.5 ? 1 : 0));
         else if (brique < 0.16) ton--;
       }
-      const melange = rampeVoisine && x < 36 && hasard(Math.floor(bx / bl), rangee, 17) > x / 36;
+      const melange = rampeVoisine && x < 36 && hasard(ton > 1 ? Math.floor(bx / bl) : mx >> 1, ton > 1 ? rangee : my >> 1, 17) > x / 36;
       c.pixels[y * l + x] = (melange ? rampeVoisine : rampe)[ton]!;
     }
   }

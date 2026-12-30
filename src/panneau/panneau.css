@@ -97,8 +97,9 @@
 #ouvrir-panneau {
   position: absolute;
   z-index: 1;
-  top: calc(12px + var(--marge-h));
-  right: calc(88px + var(--marge-d));
+  bottom: calc(8px + var(--marge-b));
+  left: 50%;
+  transform: translateX(-50%);
 }
 /* Sur un petit écran, le panneau passe par-dessus le jeu. */
 @media (max-width: 1000px) {
