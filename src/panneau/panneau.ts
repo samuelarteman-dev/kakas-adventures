@@ -1,12 +1,16 @@
-// Le panneau de réglages de l'étape 1. Il n'existe pas dans le jeu normal.
+// Le panneau de réglages. Il n'existe pas dans le jeu normal.
 import './panneau.css';
 import { CATEGORIES, type Categorie, type Reglages } from '../reglages';
 import { appliquer, CURSEURS, NOMS, resultat, texteACopier, valeursOrigine, type Valeurs } from './valeurs';
 
-const CASE_MEMOIRE = 'kaka-reglages-etape-1';
+const CASE_MEMOIRE = 'kaka-reglages-etape-2';
+
+/** Raccourcis pour tester une zone sans refaire tout le chemin. */
+const ZONES = ['Siphon', 'Colonne', 'Grand égout', 'Vieux réseau', 'Raoul', 'Rivière'];
 
 interface Actions {
   imposerTaille(categorie: Categorie): void;
+  allerEnZone(numero: number): void;
   recommencer(): void;
 }
 
@@ -80,6 +84,12 @@ export function creerPanneau(scene: HTMLElement, reglages: Reglages, actions: Ac
   });
   recommencer.addEventListener('click', () => actions.recommencer());
 
+  const boutonsZone = ZONES.map((nom, i) => {
+    const bouton = creer('button', { type: 'button', textContent: `${i + 1}. ${nom}` });
+    bouton.addEventListener('click', () => actions.allerEnZone(i + 1));
+    return bouton;
+  });
+
   // Curseurs, rangés par groupe.
   const rafraichir: (() => void)[] = [];
   const blocs: Node[] = [];
@@ -152,6 +162,9 @@ export function creerPanneau(scene: HTMLElement, reglages: Reglages, actions: Ac
     creer('div', { className: 'tete' }, creer('h2', { textContent: 'Réglages' }), fermer),
     creer('h3', {}, 'Taille de Kaka', tailleDuMoment),
     creer('div', { className: 'rangee' }, ...boutonsTaille.values()),
+    creer('h3', { textContent: 'Aller directement à une zone' }),
+    creer('div', { className: 'grille' }, ...boutonsZone),
+    creer('p', { textContent: 'Kaka garde sa taille du moment, et le chrono repart de 3 minutes.' }),
     recommencer,
     ...blocs,
     creer('h3', { textContent: 'Ce que ça donne' }),

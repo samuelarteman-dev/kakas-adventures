@@ -39,6 +39,8 @@ export interface Goutte {
   x: number;
   y?: number;
   sol: number;
+  /** Avancement de l'ombre, de 0 à 1. */
+  annonce: number;
 }
 
 export interface Boite {
@@ -141,9 +143,10 @@ export function creerSources(monde: Monde, reglages: Reglages): Source[] {
 /** Position d'une goutte lâchée après son annonce, `age` secondes après le début de l'ombre. */
 export function goutteA(x: number, haut: number, sol: number, age: number, reglages: Reglages): Goutte | undefined {
   if (age < 0) return undefined;
-  if (age < reglages.goutte.annonce) return { x, sol };
+  const annonce = Math.min(1, age / reglages.goutte.annonce);
+  if (annonce < 1) return { x, sol, annonce };
   const y = haut + (age - reglages.goutte.annonce) * reglages.goutte.vitesse;
-  return y < sol ? { x, y, sol } : undefined;
+  return y < sol ? { x, y, sol, annonce } : undefined;
 }
 
 /** La goutte de cette source à cet instant, et son numéro. */

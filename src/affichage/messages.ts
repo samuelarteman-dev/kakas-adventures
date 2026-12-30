@@ -1,0 +1,54 @@
+// Les messages à l'écran, chacun son tour. Sans navigateur, donc testable.
+import type { Reglages } from '../reglages';
+import type { Evenement } from '../regles/partie';
+import { TEXTES } from '../textes';
+
+const MESSAGES: Partial<Record<Evenement, string>> = {
+  aideAvance: TEXTES.aideAvance,
+  aideSaut: TEXTES.aideSaut,
+  aideEau: TEXTES.aideEau,
+  aideFeuille: TEXTES.aideFeuille,
+  aideRat: TEXTES.aideRat,
+  aideLingette: TEXTES.aideLingette,
+  passageMoyen: TEXTES.passageMoyen,
+  passagePetit: TEXTES.passagePetit,
+  passage: TEXTES.passage,
+  mortEau: TEXTES.mortEau,
+  mortChoc: TEXTES.mortChoc,
+  pluieFaiblit: TEXTES.pluieFaiblit,
+  raoulArrive: `${TEXTES.raoulArrive}\n${TEXTES.raoulReplique}`,
+  raoulVaincu: TEXTES.raoulVaincu,
+};
+/** Ceux-là n'attendent pas : ils effacent tout le reste. */
+const URGENTS: readonly Evenement[] = ['mortEau', 'mortChoc', 'aideLingette', 'raoulVaincu'];
+
+export class Messages {
+  private file: string[] = [];
+  private age = 0;
+
+  annoncer(evenement: Evenement): void {
+    const texte = MESSAGES[evenement];
+    if (!texte) return;
+    if (URGENTS.includes(evenement)) this.vider();
+    if (this.file.length === 0) this.age = 0;
+    if (!this.file.includes(texte)) this.file.push(texte);
+  }
+
+  /** Un message reste moins longtemps quand un autre attend derrière lui. */
+  avancer(ecoule: number, reglages: Reglages): void {
+    this.age += ecoule;
+    const duree = this.file.length > 1 ? reglages.dureeMessageMin : reglages.dureeMessage;
+    if (this.file.length === 0 || this.age < duree) return;
+    this.file.shift();
+    this.age = 0;
+  }
+
+  vider(): void {
+    this.file = [];
+    this.age = 0;
+  }
+
+  get actuel(): string | undefined {
+    return this.file[0];
+  }
+}

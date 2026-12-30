@@ -75,7 +75,7 @@ export function resultat(categorie: Categorie, reglages: Reglages): string {
 
 /** Le texte du bouton « Copier mes réglages ». */
 export function texteACopier(valeurs: Valeurs, reglages: Reglages): string {
-  const lignes = ["Mes réglages, Kaka's Adventures, étape 1"];
+  const lignes = ["Mes réglages, Kaka's Adventures, étape 2"];
   let groupe = '';
   for (const c of CURSEURS) {
     if (c.groupe !== groupe) {

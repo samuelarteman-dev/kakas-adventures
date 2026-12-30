@@ -173,7 +173,7 @@ export const REGLAGES_ORIGINE: Reglages = {
     charges: [1, 1, 2], // charges à la suite avant d'être sonné
     sonne: [2.8, 2.5, 2.2], // temps sonné, s
     gouttes: [0, 2, 3], // gouttes de javel sur le sommet par charge
-    entree: 2.6, // temps d'arrivée, avec sa réplique, s
+    entree: 3.2, // temps d'arrivée, avec sa réplique, s
     percute: 0.4, // temps entre le choc contre le mur et la suite, s
     releve: 1.5, // temps pour se relever, invincible et sans danger, s
     bascule: 1, // les marches reviennent en place ce temps après son passage, s

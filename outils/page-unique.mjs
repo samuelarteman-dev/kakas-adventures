@@ -3,8 +3,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const DESCRIPTION =
-  "Page d'essai d'un jeu de plateforme 2D, décor gris et formes simples. On court et on saute avec un rectangle " +
-  "qui rétrécit dans l'eau, au clavier ou au doigt, et on règle vitesse, saut et gravité avec des curseurs.";
+  "Page d'essai d'un jeu de plateforme 2D, décor gris et formes simples. En 3 minutes, un rectangle qui rétrécit " +
+  "dans l'eau traverse six zones d'égout, rats, javel et un rat géant, au clavier ou au doigt. Curseurs de réglage compris.";
 
 const lire = (chemin) => readFileSync(new URL(`../dist/${chemin}`, import.meta.url), 'utf8');
 let page = lire('index.html');

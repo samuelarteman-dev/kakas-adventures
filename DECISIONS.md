@@ -61,3 +61,57 @@ Une ligne par choix que le document ne tranche pas.
 - Outils de fabrication : Vite, TypeScript et Vitest (pour les tests). Aucun n'est livré avec le jeu.
 - `npm run page` réunit le jeu en une seule page, panneau compris, pour l'essayer d'un clic.
 - `src/textes.ts` ne contient que les textes déjà affichés. Les autres arrivent avec leurs scènes.
+
+## Étape 2
+
+### Niveau
+
+- Les six zones forment un seul monde continu, sans écran de chargement : la colonne tombe sous la bonde du siphon, le reste se suit tout en bas.
+- L'eau impossible à éviter est un coude noyé dans le siphon, que Kaka traverse en plongeant. Partout ailleurs, l'eau se contourne ou se saute.
+- Le rat obligatoire de la zone 3 : une fosse étroite dont deux rats occupent tout le fond, sous un mur infranchissable. On y tombe forcément sur une tête.
+- Les trous ont tous un fond, avec ou sans eau : pas de mort par chute, le document n'en parle pas.
+- Dans la colonne, la feuille s'ouvre dès que le saut est appuyé pendant la chute, autant de fois qu'on veut.
+- 40 grains : une trentaine sur le chemin, une dizaine dans les détours.
+
+### Ennemis
+
+- Kaka rebondit plus haut sur un rat quand le saut est tenu.
+- Un rat fait aussi demi-tour devant un mur ou un autre rat, pas seulement au bord.
+- Une goutte tombe quand son ombre est complète, 0,7 seconde après le début de l'ombre.
+- Les gouttes voisines tombent en décalé, avec un rythme fixe : on peut l'apprendre.
+- Une seule lingette à la fois s'accroche à Kaka, et elle ne se raccroche pas après être partie.
+- Le changement de taille dû à un choc affiche le même message que celui dû à l'eau.
+
+### Raoul
+
+- La porte se ferme derrière Kaka, et Raoul prend 3,2 secondes pour se présenter.
+- Quand il se relève, il ne blesse pas et ne peut pas être touché : 1,5 seconde, comme son invincibilité.
+- Entre deux charges à la suite, il marque un arrêt de 0,4 seconde contre le mur.
+- Debout ou en pleine charge, lui sauter sur la tête blesse Kaka : la tête ne compte que quand il est sonné.
+- Les gouttes suivent des séries fixes, avec toujours 28 px libres au moins, à gauche, à droite ou au milieu.
+- Après une mort, le combat reprend depuis l'entrée de Raoul, avec les dents qui lui restent.
+
+### Chrono, mort et score
+
+- Le chrono démarre au premier appui du joueur, pas à l'ouverture de la page.
+- Il s'arrête à la troisième dent : une fois Raoul vaincu, l'épuration n'est plus possible.
+- La dernière seconde entamée compte dans le score.
+- À l'épuration, Kaka n'est pas arrivé : la taille et le temps valent 0, seuls les grains comptent.
+- Au retour à un point de passage, rats, lingettes et bouchons reviennent. Les grains déjà pris restent pris.
+- La limite entre les fins suit la taille affichée : 33,2 s'affiche 34, donc fin « Entier ».
+
+### Affichage
+
+- Toujours des formes simples et du gris. En couleur : Kaka, l'eau, les grains, la javel, les yeux de Raoul, le nœud de Kakette, les drapeaux des points de passage.
+- En haut de l'écran : la taille, le nombre de grains, le chrono. Des chiffres, aucun texte ajouté.
+- Le chrono passe en rouge à 30 secondes. La pluie qu'on voit et qu'on entend faiblir arrive à l'étape 3.
+- Un message reste 2,5 secondes, ou 1,3 seconde si un autre attend. La mort, la lingette et la victoire passent devant.
+- Dans la colonne, Kaka reste vers le haut de l'écran pour qu'on voie où il tombe.
+- Sur l'écran de fin, le bouton attend 0,7 seconde et un appui neuf : un saut tenu à l'arrivée ne relance pas la partie.
+- Le record, l'écran titre et le bouton du son arrivent à l'étape 3, comme prévu en section 12.
+
+### Panneau et tests
+
+- Six boutons ajoutés au panneau pour aller directement à une zone. Le jeu normal ne les montre pas.
+- Le joueur robot n'a que les trois commandes d'un joueur. Ses appuis sont rejoués dans une partie neuve pour vérifier le résultat.
+- Le décor d'essai de l'étape 1 ne sert plus qu'aux tests.

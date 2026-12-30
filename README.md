@@ -1,6 +1,6 @@
 # Kaka's Adventures
 
-Jeu de plateforme 2D dans le navigateur. Étape 1 sur 3 : la physique du saut, dans un décor d'essai gris.
+Jeu de plateforme 2D dans le navigateur. Étape 2 sur 3 : le niveau complet, encore en gris et en formes simples.
 
 ## Lancer le jeu sur ton ordinateur
 
@@ -13,11 +13,11 @@ Jeu de plateforme 2D dans le navigateur. Étape 1 sur 3 : la physique du saut, d
 ## Vérifier
 
 - `npm run build` fabrique le jeu dans le dossier `dist`.
-- `npm test` lance les tests automatiques.
+- `npm test` lance les tests automatiques, joueur robot compris (une quinzaine de secondes).
 
 ## Se repérer
 
 - `src/reglages.ts` : toutes les valeurs réglables.
-- `src/niveau/` : les décors, un caractère par tuile.
+- `src/niveau/` : les six zones, un caractère par tuile, légende en tête de chaque fichier.
 - `src/regles/` : les règles du jeu, sans aucun lien avec le navigateur.
 - `DECISIONS.md` : les choix faits en route.

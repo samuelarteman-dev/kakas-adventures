@@ -44,4 +44,13 @@ export class Ecran {
     this.ctx.fillStyle = couleur;
     this.ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
   }
+
+  /** Texte en px du jeu. `y` est la ligne de base des lettres. */
+  texte(texte: string, x: number, y: number, taille: number, couleur: string, ancrage: CanvasTextAlign = 'left'): void {
+    const e = this.echelle;
+    this.ctx.font = `700 ${taille * e}px system-ui, sans-serif`;
+    this.ctx.textAlign = ancrage;
+    this.ctx.fillStyle = couleur;
+    this.ctx.fillText(texte, Math.round(x * e), Math.round(y * e));
+  }
 }

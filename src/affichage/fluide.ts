@@ -1,0 +1,24 @@
+// Entre deux calculs, l'affichage montre une position intermédiaire : mouvement fluide à 120 Hz.
+import type { Partie } from '../regles/partie';
+
+/** L'image à montrer à la fraction `f` (de 0 à 1) entre deux états qui se suivent. */
+export function entreDeux(avant: Partie, apres: Partie, f: number): Partie {
+  if (avant === apres) return apres;
+  const mi = (a: number | undefined, b: number): number => (a === undefined ? b : a + (b - a) * f);
+  const { kaka, raoul } = apres;
+  return {
+    ...apres,
+    temps: mi(avant.temps, apres.temps),
+    kaka: { ...kaka, x: mi(avant.kaka.x, kaka.x), y: mi(avant.kaka.y, kaka.y) },
+    rats: apres.rats.map((r, i) => ({ ...r, x: mi(avant.rats[i]?.x, r.x) })),
+    raoul: raoul && {
+      ...raoul,
+      x: mi(avant.raoul?.x, raoul.x),
+      // Une nouvelle série de gouttes repart de zéro : rien à raccorder.
+      gouttes: raoul.gouttes.map((g, i) => {
+        const age = avant.raoul?.gouttes[i]?.age;
+        return { ...g, age: mi(age !== undefined && age <= g.age ? age : undefined, g.age) };
+      }),
+    },
+  };
+}

@@ -63,6 +63,7 @@ button {
   font-size: clamp(16px, 2.6vw, 26px);
   font-weight: 700;
   text-align: center;
+  white-space: pre-line;
   pointer-events: none;
 }
 
@@ -126,6 +127,14 @@ button {
   margin: 0;
   font-size: 22px;
   font-weight: 700;
+}
+.voile .recit {
+  max-width: 28em;
+  font-weight: 400;
+}
+#ecran-fin {
+  gap: clamp(8px, 2.5vh, 16px);
+  background: #17181ae6;
 }
 .voile button {
   min-height: 64px;
