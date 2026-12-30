@@ -88,7 +88,7 @@ describe('Le niveau 2 s’ouvre et reste ouvert', () => {
   };
   it('fermé tant que le niveau 1 n’est pas gagné, ouvert ensuite, et encore ouvert à la visite suivante', () => {
     const m = memoire();
-    expect(NIVEAUX.map((n) => n.nom)).toEqual(['Les égouts', 'La station']);
+    expect(NIVEAUX.map((n) => n.nom).slice(0, 2)).toEqual(['Les égouts', 'La station']);
     expect(new NiveauxOuverts(NIVEAUX.length, () => m).nombre).toBe(1);
     // Jouer sans gagner ne change rien.
     expect(new NiveauxOuverts(NIVEAUX.length, () => m).nombre).toBe(1);

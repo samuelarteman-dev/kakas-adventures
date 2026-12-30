@@ -9,6 +9,7 @@ import { categorieDe } from '../regles/kaka';
 import { tuileEn, zoneEn, type Point } from '../regles/monde';
 import { etatDuBoss, type Evenement, type Partie } from '../regles/partie';
 import type { Reglages } from '../reglages';
+import { vientDeTomber } from '../regles/projectiles';
 import { gouttesDeRaoul, type Phase } from '../regles/raoul';
 import type { NomBruit } from '../son/bruitages';
 import { versToile } from './images';
@@ -20,6 +21,9 @@ const ECUME = ['#FFFFFF', '#CFEFFF', '#7CC6F2'];
 const JAVEL = ['#EEFF2E', '#B8CC00', '#FFFFFF'];
 const DESINFECTANT = ['#5AF0F0', '#12B8C8', '#FFFFFF'];
 const VERT = ['#5FAE3A', '#9CDB6A', '#E4F7C4', '#3E7F2A'];
+const CITRON = ['#FFF06A', '#F2DE2A', '#FFFFDC'];
+const OLIVE = ['#66782E', '#465420', '#2C3614'];
+const NUAGE = ['#6FE07A', '#8CF29A', '#D2FFD8'];
 const POUSSIERE = ['#E8DCC8', '#BFB09C', '#94867A'];
 
 /** Raoul change d'humeur : on l'entend. */
@@ -42,7 +46,7 @@ export function impacts(avant: Partie, partie: Partie, reglages: Reglages): Poin
 }
 
 /** Un coup qui porte fige l'image un instant, en s. Le joueur le sent dans les doigts. */
-const ARRETS: Partial<Record<Evenement, number>> = { rat: 0.05, choc: 0.07, bouchon: 0.05, dent: 0.12, raoulVaincu: 0.2, bouton: 0.12, odileVaincue: 0.2 };
+const ARRETS: Partial<Record<Evenement, number>> = { rat: 0.05, choc: 0.07, bouchon: 0.05, dent: 0.12, raoulVaincu: 0.2, bouton: 0.12, odileVaincue: 0.2, mouche: 0.05, diode: 0.12, zonzonVaincue: 0.2, bain: 0.12, colombinRebond: 0.05 };
 
 /** Temps que met Kaka à regrossir à l'image, et sa barre à se remplir, en s. */
 const CROISSANCE = 0.5;
@@ -150,6 +154,50 @@ export class Effets {
           p.jeter(partie.odile!.x, partie.salle!.sol - 2, { nombre: 26, couleurs: POUSSIERE, cote: 130, haut: 60, poids: 160, duree: 0.6, taille: 3, etendue: [60, 2] });
           this.tremblement = 5;
           break;
+        case 'mouche':
+          p.jeter(x, y, { nombre: 16, couleurs: NUAGE, cote: 70, haut: 60, poids: 20, duree: 0.6, taille: 3, etendue: [16, 8] });
+          break;
+        case 'marcheEnCaca': {
+          const { projectiles, temps } = partie;
+          for (const c of projectiles) if (vientDeTomber(c, temps, reglages) && c.sorte === 'caca') p.jeter(c.x, c.sol - 2, { nombre: 16, couleurs: OLIVE, cote: 90, haut: 80, duree: 0.45, taille: 3, etendue: [28, 2] });
+          this.tremblement = Math.max(this.tremblement, 1.5);
+          break;
+        }
+        case 'emballage':
+          p.jeter(x, y - 2, { nombre: 10, couleurs: ['#FFFFFF', '#C9B4FF', '#8A5CFF'], cote: 80, haut: 50, duree: 0.45, etendue: [16, 2] });
+          break;
+        case 'nuage':
+          p.jeter(x, y - 8, { nombre: 14, couleurs: NUAGE, cote: 40, haut: 50, poids: -30, duree: 0.8, taille: 3, etendue: [22, 14] });
+          break;
+        case 'ruee':
+          this.tremblement = 5;
+          break;
+        case 'diode':
+          p.jeter(x, y, { nombre: 18, couleurs: ['#FF3B3B', '#1FC46C', '#FFFFFF'], cote: 120, haut: 140, duree: 0.6 });
+          this.tremblement = 5;
+          break;
+        case 'enceinteEnPanne': {
+          const { zonzon, salle } = partie;
+          const cote = zonzon!.panne < 0 ? salle!.gauche + 88 : salle!.droite - 88;
+          p.jeter(cote, salle!.sol - 32, { nombre: 30, couleurs: ['#1FC46C', '#0C2A1C', '#FFD84A'], cote: 90, haut: 90, duree: 0.8, taille: 3, etendue: [48, 8] });
+          break;
+        }
+        case 'zonzonVaincue':
+          p.jeter(x, y, { nombre: 30, couleurs: ['#1FC46C', '#C8FFDC', '#FFFFFF'], cote: 150, haut: 170, duree: 0.9, taille: 3 });
+          break;
+        case 'colombinAbat':
+          this.tremblement = 5;
+          break;
+        case 'colombinRebond':
+          p.jeter(x, y, { nombre: 8, couleurs: BRUN, cote: 80, haut: 60, duree: 0.4 });
+          break;
+        case 'bain':
+          p.jeter(partie.colombin!.x, partie.salle!.sol, { nombre: 44, couleurs: CITRON, cote: 130, haut: 220, duree: 0.9, taille: 3, etendue: [44, 2] });
+          this.tremblement = 6;
+          break;
+        case 'colombinVaincu':
+          p.jeter(partie.colombin!.x, partie.salle!.sol, { nombre: 26, couleurs: CITRON, cote: 90, haut: 150, duree: 0.8, taille: 3, etendue: [24, 2] });
+          break;
         case 'bouton':
           p.jeter(x, y, { nombre: 18, couleurs: ['#FF6A5A', '#D8202A', '#FFFFFF', '#3AF07A'], cote: 120, haut: 140, duree: 0.6 });
           this.tremblement = 5;
@@ -183,7 +231,7 @@ export class Effets {
     const sousLesPieds = profondeur(tuileEn(monde, Math.floor(x / TUILE), Math.floor((y - 1) / TUILE)), reglages);
     const mouille = etat === 'jeu' && sousLesPieds > 0;
     if (mouille && !this.dansLeau) {
-      p.jeter(x, y - Math.min(12, sousLesPieds), { nombre: sousLesPieds > 8 ? 22 : 8, couleurs: ECUME, cote: 62, haut: sousLesPieds > 8 ? 150 : 70, duree: 0.5, etendue: [16, 2] });
+      p.jeter(x, y - Math.min(12, sousLesPieds), { nombre: sousLesPieds > 8 ? 22 : 8, couleurs: partie.trous.length > 0 ? CITRON : ECUME, cote: 62, haut: sousLesPieds > 8 ? 150 : 70, duree: 0.5, etendue: [16, 2] });
       bruits.push('eau');
     }
     this.dansLeau = mouille;

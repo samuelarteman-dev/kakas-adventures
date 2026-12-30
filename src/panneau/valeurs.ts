@@ -1,5 +1,5 @@
 // Les valeurs du panneau de réglages, sans navigateur : bornes, calculs et texte à copier.
-import { CATEGORIES, REGLAGES_ORIGINE, REGLAGES_STATION, TUILE, type Categorie, type ParCoup, type Reglages } from '../reglages';
+import { CATEGORIES, REGLAGES_FESTIVAL, REGLAGES_ORIGINE, REGLAGES_STATION, TUILE, type Categorie, type ParCoup, type Reglages } from '../reglages';
 import { hauteurOrigine, mesurerSaut, vitessePourHauteur } from '../regles/saut';
 
 export const NOMS: Record<Categorie, string> = { gros: 'Gros', moyen: 'Moyen', petit: 'Petit' };
@@ -12,6 +12,8 @@ export interface Curseur {
   min: number;
   max: number;
   origine: number;
+  /** De combien il avance à chaque cran. 1 si rien n'est dit. */
+  cran?: number;
 }
 
 const O = REGLAGES_ORIGINE;
@@ -58,6 +60,27 @@ export const CURSEURS_STATION: readonly Curseur[] = [
   ...COUPS.map((nom, i) => ({ id: `odile-${i}`, groupe: 'Vitesse de la tête d’ODILE', nom, unite: 'px/s', min: 30, max: 250, origine: S.odile.vitesse[i]! })),
 ];
 
+const F = REGLAGES_FESTIVAL;
+const PALIERS = ['palier 1', 'palier 2', 'ruée'] as const;
+const CHUTES = [['pipi', 'Pipi'], ['caca', 'Caca'], ['pq', 'PQ'], ['emballage', 'Emballage']] as const;
+const secondes = { unite: 's', cran: 0.1 } as const;
+
+/** Les valeurs propres au festival. */
+export const CURSEURS_FESTIVAL: readonly Curseur[] = [
+  ...PALIERS.flatMap((palier, i) => [
+    { id: `libre-min-${i}`, groupe: 'Temps libre d’un trou', nom: `Au plus court, ${palier}`, ...secondes, min: 0.2, max: 6, origine: F.trou.libreMin[i]! },
+    { id: `libre-max-${i}`, groupe: 'Temps libre d’un trou', nom: `Au plus long, ${palier}`, ...secondes, min: 0.2, max: 8, origine: F.trou.libreMax[i]! },
+  ]),
+  // Jamais moins de 0,8 s : Gros en met 0,68 à sortir d'un trou.
+  ...PALIERS.map((palier, i) => ({ id: `avertissement-${i}`, groupe: 'Avertissement, lumière éteinte', nom: `Au minimum, ${palier}`, ...secondes, cran: 0.05, min: 0.8, max: 3, origine: F.trou.avertissement[i]! })),
+  ...CHUTES.map(([sorte, nom]) => ({ id: `chute-${sorte}`, groupe: 'Vitesse de chute', nom, unite: 'px/s', min: 20, max: 500, origine: F[sorte].vitesse })),
+  { id: 'liquide', groupe: 'Le mur', nom: 'Montée du liquide', unite: 'px/s', min: 0, max: 60, origine: F.montee.vitesse },
+  { id: 'nuage-duree', groupe: 'Nuage vert', nom: 'Un nuage de mouche reste', ...secondes, min: 0.5, max: 10, origine: F.nuage.duree },
+  { id: 'nuage-planer', groupe: 'Nuage vert', nom: 'Kaka plane pendant', ...secondes, min: 0.5, max: 10, origine: F.nuage.planer },
+  ...COUPS.map((nom, i) => ({ id: `zonzon-${i}`, groupe: 'Vitesse de DJ ZONZON au ras du sol', nom, unite: 'px/s', min: 40, max: 300, origine: F.zonzon.vitesse[i]! })),
+  ...(['Avant le 1er bain', 'Avant le 2e', 'Avant le 3e'] as const).map((nom, i) => ({ id: `colombin-${i}`, groupe: 'Vitesse de Colombin', nom, unite: 'px/s', min: 20, max: 250, origine: F.colombin.vitesse[i]! })),
+];
+
 export type Valeurs = Record<string, number>;
 
 export function valeursOrigine(curseurs = CURSEURS): Valeurs {
@@ -87,8 +110,20 @@ export function appliquer(valeurs: Valeurs, reglages: Reglages, origine: Reglage
     gravite: lire('conduit-gravite', conduit.gravite),
     chuteMax: lire('conduit-chute', conduit.chuteMax),
   });
-  reglages.odile.vitesse = odile.vitesse.map((v, i) => lire(`odile-${i}`, v)) as unknown as ParCoup;
+  const parCoup = (nom: string, valeurs: ParCoup): ParCoup => [lire(`${nom}-0`, valeurs[0]), lire(`${nom}-1`, valeurs[1]), lire(`${nom}-2`, valeurs[2])];
+  reglages.odile.vitesse = parCoup('odile', odile.vitesse);
+
+  const { trou, montee, nuage, zonzon, colombin } = origine;
+  Object.assign(reglages.trou, { libreMin: parCoup('libre-min', trou.libreMin), libreMax: parCoup('libre-max', trou.libreMax), avertissement: parCoup('avertissement', trou.avertissement) });
+  for (const [sorte] of CHUTES) reglages[sorte].vitesse = lire(`chute-${sorte}`, origine[sorte].vitesse);
+  reglages.montee.vitesse = lire('liquide', montee.vitesse);
+  Object.assign(reglages.nuage, { duree: lire('nuage-duree', nuage.duree), planer: lire('nuage-planer', nuage.planer) });
+  reglages.zonzon.vitesse = parCoup('zonzon', zonzon.vitesse);
+  reglages.colombin.vitesse = parCoup('colombin', colombin.vitesse);
 }
+
+/** Un nombre tel qu'on l'écrit en français : 1,6. */
+export const enClair = (n: number): string => String(Math.round(n * 100) / 100).replace('.', ',');
 
 /** Ce que donnent les réglages du moment, mesuré avec la vraie physique. */
 export function resultat(categorie: Categorie, reglages: Reglages): string {
@@ -107,8 +142,8 @@ export function texteACopier(valeurs: Valeurs, reglages: Reglages, curseurs = CU
       lignes.push('', groupe);
     }
     const valeur = valeurs[c.id]!;
-    const change = valeur === c.origine ? '' : ` (changé, avant : ${c.origine})`;
-    lignes.push(`- ${c.nom} : ${valeur} ${c.unite}${change}`);
+    const change = valeur === c.origine ? '' : ` (changé, avant : ${enClair(c.origine)})`;
+    lignes.push(`- ${c.nom} : ${enClair(valeur)} ${c.unite}${change}`);
   }
   lignes.push('', 'Résultat');
   for (const c of CATEGORIES) lignes.push(`- ${NOMS[c]} : ${resultat(c, reglages)}`);

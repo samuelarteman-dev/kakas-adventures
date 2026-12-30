@@ -5,6 +5,7 @@ export const TEXTES = {
   depart: 'Tirer la chasse',
   egouts: 'Les égouts',
   station: 'La station',
+  festival: 'Le festival',
   record: 'Record : {score}',
   passer: 'Passer',
   aideAvance: "Avance. Elle t'attend.",
@@ -85,6 +86,46 @@ export const TEXTES_STATION = {
       texte: "Kaka a traversé le ciel en trois secondes. En bas, quelqu'un a fait un vœu.",
     },
   },
+} as const;
+
+/** Les textes du niveau 3, mot pour mot. */
+export const TEXTES_FESTIVAL = {
+  phrase: "Trois jours de musique. Aucune chasse d'eau.",
+  reincarnation: 'Retombés sur Terre. Au pire endroit possible.',
+  aideDepart: "Colombin l'a emmenée. Rattrape-les.",
+  aideTrou: "Lumière éteinte : quelqu'un s'assoit.",
+  aideMarche: 'Le caca sec fait une bonne marche.',
+  aideGlisse: 'Ça glisse !',
+  aidePQ: 'Ça colle ! Saute, saute, saute.',
+  aideMouche: 'Mouche mélomane. Vise le casque.',
+  aideNuage: 'Tu planes.',
+  ruee: 'Fin du concert ! Ils arrivent tous !',
+  montee: 'La fosse monte. Grimpe !',
+  passage: 'Un rouleau plein ! Miracle.',
+  benne: 'La benne arrive !',
+  zonzonArrive: "DJ ZONZON, tête d'affiche",
+  zonzonReplique: "« J'entends les couleurs. »",
+  zonzonCombat: 'Quand elle pique, saute sur le casque.',
+  zonzonVaincue: 'DJ ZONZON a perdu le rythme.',
+  colombinArrive: 'COLOMBIN, roi de la fosse',
+  colombinReplique: '« Dégage, crottin. »',
+  colombinCombat: 'Attends-le au bord. Il se penche, tu sautes.',
+  colombinVaincu: 'Colombin a pris un bain. Le dernier.',
+  fins: {
+    entier: {
+      titre: 'Pass trois jours',
+      texte: 'Ils ont fini par voir un concert. De loin, au propre, ensemble.',
+    },
+    grain: {
+      titre: 'Premier rang',
+      texte: "Kakette le porte à bout de bras. Il n'a jamais été aussi haut.",
+    },
+    engrais: {
+      titre: 'Pur engrais',
+      texte: "Ils ont fini dans le même sac. Les tomates n'ont jamais été aussi belles.",
+    },
+  },
+  sac: 'PUR AMOUR',
 } as const;
 
 /** Inscription dessinée sur les lingettes, demandée en section 6. */

@@ -6,13 +6,14 @@ import {
 } from '../dessins/bestiaire';
 import { hasard } from '../dessins/calque';
 import { halo } from '../dessins/details';
+import { dessinerRouleau } from '../dessins/objets-festival';
 import { dessinerAspirobot, dessinerDebouche, dessinerDesinfectant } from '../dessins/objets-station';
 import { blocDeTexte, largeurTexte } from '../dessins/police';
 import type { Fiche } from '../niveau/fiche';
 import { TUILE, VUE_HAUTEUR, VUE_LARGEUR, type Reglages } from '../reglages';
 import { goutteDe, type Goutte } from '../regles/ennemis';
 import { categorieDe } from '../regles/kaka';
-import type { Point } from '../regles/monde';
+import { zoneEn, type Point } from '../regles/monde';
 import { bullesEn, combatGagne, feuilleOuverte, plusDeBoss, secondesRestantes, type Partie } from '../regles/partie';
 import { gouttesDeRaoul } from '../regles/raoul';
 import { ETIQUETTE_LINGETTE } from '../textes';
@@ -20,8 +21,13 @@ import { AnimationKaka, clignement, collerCaca } from './animation';
 import { Decor, dessinerEau, dessinerTuilesVives } from './decor';
 import type { Effets } from './effets';
 import { caler, coller, image, rect, type Ctx } from './images';
+import {
+  auFestival, dessinerBenne, dessinerCielFestival, dessinerEtatDeKaka, dessinerFondFestival, dessinerPQColle, dessinerSolFestival, placeDeKakette,
+} from './rendu-festival';
 import { dessinerRaoul } from './rendu-raoul';
 import { dessinerAlerte, dessinerAspirobotRetourne, dessinerBulles, dessinerCargo, dessinerJets, dessinerOdile, dessinerSouffles } from './rendu-station';
+
+const PASSAGES = { 'bouée': dessinerBouee, 'débouche-toilettes': dessinerDebouche, 'rouleau de PQ': dessinerRouleau } as const;
 
 /** Temps d'un clignotement de Kaka invincible, en s. */
 const CLIGNOTEMENT = 0.08;
@@ -48,19 +54,24 @@ export function dessinerJeu(ctx: Ctx, scene: Scene): void {
   const visible = (p: Point): boolean =>
     p.x > camera.x - 70 && p.x < camera.x + VUE_LARGEUR + 70 && p.y > camera.y - 40 && p.y < camera.y + VUE_HAUTEUR + 60;
 
+  const festival = auFestival(partie);
   const reste = partie.chrono / reglages.chrono.duree;
   const alerte = chrono === 'cargo' && !plusDeBoss(partie);
   const phase = battements(temps, reglages);
   decor.dessinerFonds(ctx, camera, horloge, chrono === 'pluie' ? reste : 0, { alerte: alerte ? 1 - reste : 0, phase: alerte ? phase : horloge, kaka: kaka.x - camera.x });
   if (arene) dessinerVieuxTuyau(ctx, arene.sommetGauche - camera.x, arene.sommet - camera.y);
+  if (festival) dessinerFondFestival(ctx, partie, camera, horloge, reglages);
   dessinerEau(ctx, monde, camera, horloge, reglages, false);
   decor.dessinerMurs(ctx, camera);
   dessinerTuilesVives(ctx, monde, modele, camera, horloge);
   dessinerSouffles(ctx, monde, camera, horloge, reglages);
   if (salle && effets.lumiere > 0) dessinerLumiere(ctx, salle.droite - camera.x, salle.sol - camera.y, effets.lumiere);
 
+  if (festival) dessinerSolFestival(ctx, partie, camera, horloge, reglages);
+
   modele.objets.forEach((o, i) => {
-    if (!visible(o)) return;
+    // Au festival, Kakette vient de l'antre à pied : on la suit même si la porte n'est pas encore à l'écran.
+    if (!visible(o) && !(o.type === 'kakette' && habits.kakette === 'à la porte')) return;
     const [x, y] = place(o);
     const fait = partie.faits.has(i);
     switch (o.type) {
@@ -81,7 +92,7 @@ export function dessinerJeu(ctx: Ctx, scene: Scene): void {
         break;
       }
       case 'passage':
-        coller(ctx, image(`${habits.passage} ${fait}`, () => (habits.passage === 'bouée' ? dessinerBouee(fait) : dessinerDebouche(fait))), x - 12, y - 42);
+        coller(ctx, image(`${habits.passage} ${fait}`, () => PASSAGES[habits.passage](fait)), x - 12, y - 42);
         break;
       case 'source':
         rect(ctx, x - 6, y - TUILE, 12, 4, '#120B22');
@@ -90,6 +101,11 @@ export function dessinerJeu(ctx: Ctx, scene: Scene): void {
         rect(ctx, x - 2, y - TUILE + 3, 4, 2, habits.goutte === 'javel' ? '#EEFF2E' : '#5AF0F0');
         break;
       case 'kakette': {
+        if (habits.kakette === 'à la porte') {
+          const ici = placeDeKakette(partie, o, effets.lumiere);
+          if (ici) collerCaca(ctx, { categorie: 'gros', noeud: true, yeux: clignement(horloge, 1.2) ? 'fermes' : 'ouverts' }, ici.x - camera.x, y - 1 - Math.abs(Math.sin(ici.x * 0.12)) * (ici.x < o.x ? 5 : 0), ici.x >= o.x);
+          break;
+        }
         const apesanteur = habits.kakette === 'en apesanteur';
         const flotte = Math.sin(horloge * 1.8) * (apesanteur ? 4 : 1) - (apesanteur ? 12 : 0);
         if (!apesanteur) coller(ctx, image('nénuphar', dessinerNenuphar), x - 23, y - 5 + flotte);
@@ -120,6 +136,10 @@ export function dessinerJeu(ctx: Ctx, scene: Scene): void {
       const accrochee = etat === 'accrochee';
       const [x, y] = place(accrochee ? kaka : { x: lingette.x, y: lingette.y + Math.sin(horloge * 3 + lingette.x) * (habits.lingette === 'dans l’air' ? 2 : 1) });
       if (x < -60 || x > VUE_LARGEUR + 60) continue;
+      if (habits.lingette === 'en PQ') {
+        dessinerPQColle(ctx, x, y, horloge);
+        continue;
+      }
       const etiquette = image('étiquette', () => dessinerEtiquette(ETIQUETTE_LINGETTE));
       const haut = accrochee ? y - 50 : y - 32;
       rect(ctx, x, haut + 13, 1, y - 5 - haut - 13, '#1E3A2A');
@@ -131,6 +151,7 @@ export function dessinerJeu(ctx: Ctx, scene: Scene): void {
   lingettes('flotte');
 
   // Kaka. Il clignote quand il est invincible.
+  if (festival && partie.etat !== 'mort') dessinerEtatDeKaka(ctx, partie, camera, horloge, reglages);
   if (partie.etat !== 'mort' && Math.floor(kaka.invincible / CLIGNOTEMENT) % 2 === 0) {
     const [x, y] = place(kaka);
     const options = animation.options(partie, reglages);
@@ -148,6 +169,7 @@ export function dessinerJeu(ctx: Ctx, scene: Scene): void {
   lingettes('accrochee');
   dessinerEau(ctx, monde, camera, horloge, reglages, true);
   dessinerBulles(ctx, bulles, camera, reglages, true);
+  if (festival) dessinerCielFestival(ctx, partie, camera, horloge, reglages);
 
   for (const s of partie.sources) {
     const { goutte } = goutteDe(s, temps, reglages);
@@ -233,7 +255,7 @@ export function dessinerCompteurs(ctx: Ctx, partie: Partie, reglages: Reglages, 
   cadre(166, 52);
   if (urgent) rect(ctx, 167, 5, 50, 13, Math.floor(horloge * 3) % 2 ? '#DE202E' : '#96101E');
   if (chrono === 'pluie') dessinerNuage(ctx, 170, 6, horloge, secondes / reglages.chrono.duree);
-  else dessinerCargo(ctx, 170, 6, horloge, secondes / reglages.chrono.duree);
+  else (chrono === 'cargo' ? dessinerCargo : dessinerBenne)(ctx, 170, 6, horloge, secondes / reglages.chrono.duree);
   const lisible = `${Math.floor(secondes / 60)}:${String(secondes % 60).padStart(2, '0')}`;
   texte(lisible, 213 - largeurTexte(lisible), 8);
 
@@ -270,8 +292,8 @@ export function dessinerMessage(ctx: Ctx, texte: string, tous: Fiche['boss'], en
     fondSombre(ctx, milieu - nom.width - 6, haut, nom.width * 2 + 12, nom.height * 2 + 4);
     ctx.drawImage(nom, milieu - nom.width, haut + 2, nom.width * 2, nom.height * 2);
     const replique = image(`réplique ${boss.nom}`, () => blocDeTexte(boss.replique, 300, ENCRE));
-    // ODILE attend au plafond, au fond de la salle : sa bulle se range à sa gauche.
-    if (enBas) bulleDeParole(ctx, 262 - replique.width, 36, replique, 'droite');
+    // ODILE et DJ ZONZON attendent au plafond, au fond de la salle : leur bulle se range à gauche.
+    if (boss.attend === 'au plafond') bulleDeParole(ctx, 262 - replique.width, 36, replique, 'droite');
     else bulleDeParole(ctx, VUE_LARGEUR - replique.width - 24, 54, replique, 'bas');
     return;
   }
@@ -281,9 +303,15 @@ export function dessinerMessage(ctx: Ctx, texte: string, tous: Fiche['boss'], en
   coller(ctx, bloc, x + 7, y + 4);
 }
 
-/** Dans la salle d'ODILE, les messages passent sous le plancher : en haut, ils cacheraient sa tête et ses voyants. */
+/** Sous le plancher : c'est là que se lisent les messages quand le plafond compte. */
 const BAS = 160;
-export function messageEnBas({ odile, salle, kaka }: Pick<Partie, 'odile' | 'salle' | 'kaka'>): boolean {
+/**
+ * Dans la salle d'ODILE, un message en haut cacherait sa tête et ses voyants. Au festival, il cacherait les trous,
+ * sauf dans la montée : là, c'est en bas que tout se joue.
+ */
+export function messageEnBas(partie: Partie): boolean {
+  const { odile, salle, kaka, monde } = partie;
+  if (auFestival(partie)) return zoneEn(monde, kaka)?.role !== 'montee';
   return odile !== undefined && salle !== undefined && kaka.x > salle.gauche;
 }
 

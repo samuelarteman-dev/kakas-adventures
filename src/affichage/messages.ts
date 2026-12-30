@@ -1,7 +1,7 @@
 // Les messages à l'écran, chacun son tour. Sans navigateur, donc testable.
 import type { Reglages } from '../reglages';
 import type { Evenement } from '../regles/partie';
-import { TEXTES, TEXTES_STATION } from '../textes';
+import { TEXTES, TEXTES_FESTIVAL, TEXTES_STATION } from '../textes';
 
 type Table = Readonly<Partial<Record<Evenement, string>>>;
 
@@ -43,8 +43,31 @@ export const MESSAGES_STATION: Table = {
   odileTombe: TEXTES_STATION.odileTombe,
   odileVaincue: TEXTES_STATION.odileVaincue,
 };
+export const MESSAGES_FESTIVAL: Table = {
+  ...MESSAGES_COMMUNS,
+  aideAvance: TEXTES_FESTIVAL.aideDepart,
+  aideSaut: TEXTES_FESTIVAL.aideTrou,
+  aideEau: TEXTES_FESTIVAL.aideMarche,
+  aideRat: TEXTES_FESTIVAL.aideMouche,
+  aideLingette: TEXTES_FESTIVAL.aidePQ,
+  aideGlisse: TEXTES_FESTIVAL.aideGlisse,
+  aideNuage: TEXTES_FESTIVAL.aideNuage,
+  ruee: TEXTES_FESTIVAL.ruee,
+  montee: TEXTES_FESTIVAL.montee,
+  passage: TEXTES_FESTIVAL.passage,
+  pluieFaiblit: TEXTES_FESTIVAL.benne,
+  zonzonArrive: `${TEXTES_FESTIVAL.zonzonArrive}\n${TEXTES_FESTIVAL.zonzonReplique}`,
+  zonzonCombat: TEXTES_FESTIVAL.zonzonCombat,
+  zonzonVaincue: TEXTES_FESTIVAL.zonzonVaincue,
+  colombinArrive: `${TEXTES_FESTIVAL.colombinArrive}\n${TEXTES_FESTIVAL.colombinReplique}`,
+  colombinCombat: TEXTES_FESTIVAL.colombinCombat,
+  colombinVaincu: TEXTES_FESTIVAL.colombinVaincu,
+};
 /** Ceux-là n'attendent pas : ils effacent tout le reste. */
-const URGENTS: readonly Evenement[] = ['mortEau', 'mortChoc', 'derniereChance', 'aideLingette', 'raoulVaincu', 'odileTombe', 'odileVaincue'];
+const URGENTS: readonly Evenement[] = [
+  'mortEau', 'mortChoc', 'derniereChance', 'aideLingette', 'raoulVaincu', 'odileTombe', 'odileVaincue',
+  'aideGlisse', 'aideNuage', 'ruee', 'montee', 'zonzonVaincue', 'colombinVaincu',
+];
 /** Kaka a regrossi : ces deux-là ne sont plus vrais. */
 const PERIMES: readonly (string | undefined)[] = [TEXTES.passageMoyen, TEXTES.passagePetit];
 

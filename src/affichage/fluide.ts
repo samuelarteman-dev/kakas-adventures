@@ -5,7 +5,7 @@ import type { Partie } from '../regles/partie';
 export function entreDeux(avant: Partie, apres: Partie, f: number): Partie {
   if (avant === apres) return apres;
   const mi = (a: number | undefined, b: number): number => (a === undefined ? b : a + (b - a) * f);
-  const { kaka, raoul } = apres;
+  const { kaka, raoul, zonzon, colombin } = apres;
   return {
     ...apres,
     temps: mi(avant.temps, apres.temps),
@@ -16,6 +16,8 @@ export function entreDeux(avant: Partie, apres: Partie, f: number): Partie {
       // Renvoyée à son point de départ : elle y est d'un coup.
       return { ...l, x: mi(x !== undefined && Math.abs(x - l.x) < 8 ? x : undefined, l.x) };
     }),
+    zonzon: zonzon && { ...zonzon, x: mi(avant.zonzon?.x, zonzon.x), dos: mi(avant.zonzon?.dos, zonzon.dos) },
+    colombin: colombin && { ...colombin, x: mi(avant.colombin?.x, colombin.x) },
     raoul: raoul && {
       ...raoul,
       x: mi(avant.raoul?.x, raoul.x),

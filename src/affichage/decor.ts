@@ -11,6 +11,9 @@ import { animerStation, CALME, type Ambiance } from './vie-station';
 
 const modulo = (a: number, n: number): number => ((a % n) + n) % n;
 
+/** Hauteur d'une zone ordinaire, en tuiles : c'est par là qu'on entre dans une montée. */
+const ENTREE = 14;
+
 /** Largeur d'une tranche de murs, en px. */
 const TRANCHE = 1024;
 
@@ -86,7 +89,8 @@ export class Decor {
     for (const zone of this.modele.zones) {
       if (!zone.pilier) continue;
       const x = zone.col * TUILE - camera.x - 14;
-      const y = zone.lig * TUILE - camera.y;
+      // On entre dans une montée par le bas.
+      const y = (zone.role === 'montee' ? zone.lig + zone.lignes - ENTREE : zone.lig) * TUILE - camera.y;
       if (x < -30 || x > VUE_LARGEUR || y > VUE_HAUTEUR || y < -VUE_HAUTEUR) continue;
       const { metal, contour } = THEMES[zone.decor];
       if (estStation(zone.decor)) {

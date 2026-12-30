@@ -169,7 +169,7 @@ export const THEMES: Record<NomDecor, Theme> = {
   },
   paroi: {
     graine: 15,
-    mur: ['#4FA8A8', '#6CC2C0', '#8ADAD6', '#B2EFEB', '#EEFFFD'],
+    mur: ['#46AE9E', '#60C8B6', '#7CE0CC', '#A8F2E2', '#EAFFFA'],
     dessus: ['#FFFFFF', '#5FC2C2'],
     contour: '#1F5E64',
     brique: [32, 16, 16],

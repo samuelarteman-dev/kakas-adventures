@@ -2,7 +2,7 @@
 import allure from './panneau.css?inline';
 import { CATEGORIES, type Categorie, type Reglages } from '../reglages';
 import type { Zone } from '../regles/monde';
-import { appliquer, NOMS, resultat, texteACopier, valeursOrigine, type Curseur, type Valeurs } from './valeurs';
+import { appliquer, enClair, NOMS, resultat, texteACopier, valeursOrigine, type Curseur, type Valeurs } from './valeurs';
 
 /** Ce que le panneau sait d'un niveau. */
 export interface NiveauReglable {
@@ -16,6 +16,8 @@ export interface NiveauReglable {
   titre: string;
   /** Où ses curseurs survivent à une page rechargée. */
   caseMemoire: string;
+  /** Des boutons propres à ce niveau, pour déclencher tout de suite ce qu'on veut essayer. */
+  essais?: readonly { nom: string; agir(): void }[];
 }
 
 interface Actions {
@@ -126,6 +128,16 @@ export function creerPanneau(scene: HTMLElement, niveaux: readonly NiveauReglabl
       return bouton;
     });
   const grilleZones = creer('div', { className: 'grille' });
+  const essais = creer('div');
+  const boutonsEssai = (niveau: NiveauReglable): Node[] => {
+    if (!niveau.essais) return [];
+    const boutons = niveau.essais.map(({ nom, agir }) => {
+      const bouton = creer('button', { type: 'button', textContent: nom });
+      bouton.addEventListener('click', agir);
+      return bouton;
+    });
+    return [creer('h3', { textContent: 'Faire tomber sur Kaka' }), creer('div', { className: 'grille' }, ...boutons)];
+  };
 
   // Curseurs du niveau choisi, rangés par groupe.
   let rafraichir: (() => void)[] = [];
@@ -144,7 +156,7 @@ export function creerPanneau(scene: HTMLElement, niveaux: readonly NiveauReglabl
       const lecture = creer('output');
       const curseur = creer('input', { type: 'range', id: c.id });
       // Les bornes d'abord : sinon le navigateur ramène la valeur entre 0 et 100.
-      Object.assign(curseur, { min: String(c.min), max: String(c.max), step: '1' });
+      Object.assign(curseur, { min: String(c.min), max: String(c.max), step: String(c.cran ?? 1) });
       const etiquette = creer('label', { htmlFor: c.id }, c.nom, lecture, curseur);
       curseur.addEventListener('input', () => {
         valeursDe[rang]![c.id] = curseur.valueAsNumber;
@@ -154,7 +166,7 @@ export function creerPanneau(scene: HTMLElement, niveaux: readonly NiveauReglabl
       rafraichir.push(() => {
         const valeur = valeursDe[rang]![c.id]!;
         curseur.value = String(valeur);
-        lecture.textContent = `${valeur} ${c.unite}`;
+        lecture.textContent = `${enClair(valeur)} ${c.unite}`;
         etiquette.classList.toggle('change', valeur !== c.origine);
       });
     }
@@ -210,6 +222,7 @@ export function creerPanneau(scene: HTMLElement, niveaux: readonly NiveauReglabl
     grilleZones,
     creer('p', { textContent: 'Kaka garde sa taille du moment, et le chrono repart de 4 minutes.' }),
     recommencer,
+    essais,
     blocs,
     creer('h3', { textContent: 'Ce que ça donne' }),
     ...resultats,
@@ -236,6 +249,7 @@ export function creerPanneau(scene: HTMLElement, niveaux: readonly NiveauReglabl
     rang = nouveau;
     boutonsNiveau.forEach((b, i) => (b.ariaPressed = String(i === rang)));
     grilleZones.replaceChildren(...boutonsZone(niveaux[rang]!.zones));
+    essais.replaceChildren(...boutonsEssai(niveaux[rang]!));
     rafraichir = [];
     blocs.replaceChildren(...creerCurseurs(niveaux[rang]!.curseurs));
     toutAppliquer();

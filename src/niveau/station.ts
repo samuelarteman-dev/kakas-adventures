@@ -15,7 +15,7 @@ export const STATION: Fiche = {
   monde: STATION_MONDE,
   reglages: REGLAGES_STATION,
   habits: { rat: 'aspirobot', goutte: 'désinfectant', lingette: 'dans l’air', passage: 'débouche-toilettes', kakette: 'en apesanteur' },
-  boss: [{ nom: TEXTES_STATION.odileArrive, replique: TEXTES_STATION.odileReplique, musique: 'odile' }],
+  boss: [{ nom: TEXTES_STATION.odileArrive, replique: TEXTES_STATION.odileReplique, attend: 'au plafond', musique: 'odile' }],
   chrono: 'cargo',
   reincarnation: {
     duree: REINCARNATION.duree,

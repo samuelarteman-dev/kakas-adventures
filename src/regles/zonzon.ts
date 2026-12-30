@@ -111,15 +111,15 @@ export function avancerZonzon(
   z.reste -= PAS;
   const fini = z.reste <= 1e-6;
   /** Elle danse sous le plafond, en rythme. */
-  const flotter = (): void => {
-    const cible = milieu + r.balade * Math.sin((temps / r.tour) * Math.PI * 2);
+  const flotter = (cible = milieu + r.balade * Math.sin((temps / r.tour) * Math.PI * 2)): void => {
     z.x += Math.max(-220 * PAS, Math.min(220 * PAS, cible - z.x));
     z.dos += (haut + 4 * Math.sin((temps / reglages.battement.duree) * Math.PI) - z.dos) * 0.12;
   };
 
   switch (z.phase) {
     case 'entree':
-      flotter();
+      // Le temps de sa réplique, elle danse sur place.
+      flotter(z.depuis.x);
       if (!fini) break;
       entrer(z, 'mixe', pourCeCoup(z, r.mixe));
       evenements.push('zonzonCombat');

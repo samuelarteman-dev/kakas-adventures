@@ -16,16 +16,16 @@ import { brancherClavier } from './commandes/clavier';
 import { Manette } from './commandes/commandes';
 import { brancherTactile } from './commandes/tactile';
 import { dessinerCaca } from './dessins/caca';
-import { lireSon, MeilleurScore, NiveauxOuverts, retenirSon } from './memoire';
+import { lireSon, MeilleurScore, NiveauxOuverts, prouveUneVictoire, retenirSon } from './memoire';
 import type { SceneDeFin } from './niveau/fiche';
 import { NIVEAUX } from './niveau/niveaux';
 import { creerPanneau, type Panneau } from './panneau/panneau';
-import { CURSEURS, CURSEURS_STATION } from './panneau/valeurs';
+import { CURSEURS, CURSEURS_FESTIVAL, CURSEURS_STATION } from './panneau/valeurs';
 import { copierReglages, PAS, type Categorie } from './reglages';
 import { nouvelleGraine } from './regles/hasard';
 import { Horloge } from './regles/horloge';
 import { categorieDe, imposerTaille, tailleAffichee } from './regles/kaka';
-import { avancerPartie, changerVies, commencerZone, copierPartie, creerPartie, etatDuBoss, plusDeBoss, type Fin, type Partie } from './regles/partie';
+import { avancerPartie, changerVies, commencerZone, copierPartie, creerPartie, etatDuBoss, lacherSur, lancerRuee, plusDeBoss, type Evenement, type Fin, type Partie } from './regles/partie';
 import type { Repere } from './scenes/deroule';
 import { rideau } from './scenes/outils';
 import { dessinerTitre } from './scenes/titre';
@@ -70,6 +70,11 @@ element<HTMLLinkElement>('link[rel=icon]').href = versToile(dessinerCaca({ categ
 const ouverts = new NiveauxOuverts(NIVEAUX.length);
 const reglagesDe = NIVEAUX.map((n) => copierReglages(n.reglages));
 const records = NIVEAUX.map((n) => new MeilleurScore(undefined, n.caseRecord));
+// Un niveau gagné avant que le suivant existe l'ouvre quand même.
+NIVEAUX.forEach(({ monde, reglages: r }, i) => {
+  const grains = monde.objets.filter((o) => o.type === 'grain').length;
+  if (i < ouverts.nombre && prouveUneVictoire(records[i]!.valeur, grains, r.score.grain)) ouverts.gagner(i);
+});
 let rang = ouverts.nombre - 1;
 let fiche = NIVEAUX[rang]!;
 let reglages = reglagesDe[rang]!;
@@ -364,6 +369,15 @@ if (ESSAI) {
   const propres = [
     { curseurs: CURSEURS, titre: 'étape 3', caseMemoire: 'kaka-reglages-etape-3' },
     { curseurs: CURSEURS_STATION, titre: 'niveau 2, La station', caseMemoire: 'kaka-reglages-station' },
+    {
+      curseurs: CURSEURS_FESTIVAL,
+      titre: 'niveau 3, Le festival',
+      caseMemoire: 'kaka-reglages-festival',
+      essais: [
+        ...([['Pipi', 'pipi'], ['Caca', 'caca'], ['PQ', 'pq'], ['Emballage', 'emballage']] as const).map(([nom, sorte]) => ({ nom, agir: () => void (enJeu() && lacherSur(partie, sorte, reglages)) })),
+        { nom: 'Ruée', agir: () => void (enJeu() && annoncer(lancerRuee(partie))) },
+      ],
+    },
   ];
   const niveaux = NIVEAUX.map((n, i) => ({ nom: n.nom, zones: n.monde.zones, reglages: reglagesDe[i]!, origine: n.reglages, ...propres[i]! }));
   panneau = creerPanneau(scene, niveaux, rang, {
@@ -393,19 +407,24 @@ if (ESSAI) {
   });
 }
 
+/** Un événement des règles se lit à l'écran, et s'entend. */
+function annoncer(evenement: Evenement): void {
+  messages.annoncer(evenement);
+  const bruit = fiche.bruits?.[evenement] ?? BRUIT_DE[evenement];
+  // On ne tire au sort que s'il y a plusieurs bruits.
+  if (typeof bruit === 'string') son.bruit(bruit);
+  else if (bruit) son.bruit(bruit[Math.floor(Math.random() * bruit.length)]!);
+}
+
 /** Un pas de calcul du jeu, et tout ce qu'il déclenche à l'image et au son. */
 function avancerJeu(): void {
   precedente = copierPartie(partie);
   const evenements = avancerPartie(partie, manette.lire(), reglages);
-  for (const evenement of evenements) {
-    messages.annoncer(evenement);
-    const bruit = fiche.bruits?.[evenement] ?? BRUIT_DE[evenement];
-    // On ne tire au sort que s'il y a plusieurs bruits.
-    if (typeof bruit === 'string') son.bruit(bruit);
-    else if (bruit) son.bruit(bruit[Math.floor(Math.random() * bruit.length)]!);
-  }
+  for (const evenement of evenements) annoncer(evenement);
   // Le chrono de la station s'entend : ses bips se rapprochent, et montent un peu.
-  if (fiche.chrono === 'cargo' && !plusDeBoss(partie) && unBipEntre(precedente.chrono, partie.chrono, reglages)) {
+  // Au festival, seule la fin s'entend : les bips de marche arrière de la benne.
+  const bips = fiche.chrono === 'cargo' || (fiche.chrono === 'benne' && partie.chrono < reglages.chrono.alerte);
+  if (bips && !plusDeBoss(partie) && unBipEntre(precedente.chrono, partie.chrono, reglages)) {
     son.bruit('bip', 1 - 0.6 * (partie.chrono / reglages.chrono.duree));
   }
   for (const bruit of effets.reagir(evenements, precedente, partie, reglages)) son.bruit(bruit);

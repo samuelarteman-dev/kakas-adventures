@@ -51,6 +51,12 @@ export class NiveauxOuverts {
   }
 }
 
+/**
+ * Ce record prouve-t-il une victoire ? Une partie perdue ne compte que ses grains : au-dessus du total des grains, elle a été gagnée.
+ * Sans ça, celui qui a fini le dernier niveau devrait le regagner le jour où un nouveau niveau arrive.
+ */
+export const prouveUneVictoire = (record: number, grains: number, parGrain: number): boolean => record > grains * parGrain;
+
 /** Le meilleur score d'un niveau, dans la case donnée par sa fiche. 0 s'il n'y en a pas, ou si la mémoire contient n'importe quoi. */
 export class MeilleurScore {
   private meilleur: number;

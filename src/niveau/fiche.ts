@@ -49,15 +49,17 @@ export interface Affiche {
 export interface Habits {
   rat: 'rat' | 'aspirobot';
   goutte: 'javel' | 'désinfectant';
-  lingette: 'dans l’eau' | 'dans l’air';
-  passage: 'bouée' | 'débouche-toilettes';
-  kakette: 'sur un nénuphar' | 'en apesanteur';
+  lingette: 'dans l’eau' | 'dans l’air' | 'en PQ';
+  passage: 'bouée' | 'débouche-toilettes' | 'rouleau de PQ';
+  kakette: 'sur un nénuphar' | 'en apesanteur' | 'à la porte';
 }
 
 /** Son nom s'affiche en grand, et sa réplique dans une bulle. */
 export interface Boss {
   nom: string;
   replique: string;
+  /** Où il se tient quand il se présente : sa bulle se range à côté. */
+  attend: 'au sol' | 'au plafond';
   musique: NomMorceau;
 }
 
@@ -73,7 +75,7 @@ export interface Fiche {
   /** Un boss par antre, dans l'ordre. */
   boss: readonly Boss[];
   /** Comment on voit le temps passer. */
-  chrono: 'pluie' | 'cargo';
+  chrono: 'pluie' | 'cargo' | 'benne';
   /** Jouée avant l'ouverture, quand on arrive d'une vie précédente. */
   reincarnation?: Reincarnation;
   ouverture: Ouverture;
