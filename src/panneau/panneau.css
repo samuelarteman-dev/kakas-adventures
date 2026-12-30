@@ -1,0 +1,103 @@
+#panneau {
+  position: relative;
+  z-index: 5;
+  flex: 0 0 auto;
+  width: 340px;
+  max-width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: calc(16px + var(--marge-h)) calc(16px + var(--marge-d)) calc(24px + var(--marge-b)) 16px;
+  background: #f3f3f0;
+  color: #17181a;
+  color-scheme: light;
+}
+#panneau h2 {
+  margin: 0;
+  font-size: 22px;
+}
+#panneau h3 {
+  margin: 24px 0 4px;
+  font-size: 17px;
+}
+#panneau p {
+  margin: 4px 0;
+  font-size: 14px;
+}
+#panneau .tete,
+#panneau .rangee {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#panneau button,
+#ouvrir-panneau {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid #17181a;
+  border-radius: 6px;
+  background: #fff;
+  color: #17181a;
+  font-size: 15px;
+  font-weight: 600;
+}
+#panneau .rangee button {
+  flex: 1;
+}
+#panneau .rangee button[aria-pressed='true'] {
+  background: #17181a;
+  color: #fff;
+}
+#panneau .large {
+  width: 100%;
+  margin-top: 8px;
+}
+#panneau .principal {
+  background: #ffd84a;
+}
+#panneau label {
+  display: block;
+  margin-top: 10px;
+  font-size: 15px;
+}
+#panneau output {
+  float: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+#panneau .change output {
+  color: #b3261e;
+}
+#panneau input[type='range'] {
+  display: block;
+  width: 100%;
+  height: 36px;
+  margin: 0;
+  accent-color: #8a4b20;
+  touch-action: pan-y;
+}
+#panneau textarea {
+  width: 100%;
+  height: 160px;
+  margin-top: 8px;
+  font: 13px/1.4 ui-monospace, monospace;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#ouvrir-panneau {
+  position: absolute;
+  z-index: 1;
+  top: calc(12px + var(--marge-h));
+  right: calc(88px + var(--marge-d));
+}
+/* Sur un petit écran, le panneau passe par-dessus le jeu. */
+@media (max-width: 1000px) {
+  #panneau {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+  }
+}

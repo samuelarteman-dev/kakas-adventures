@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>KAKA'S ADVENTURES</title>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#17181a" />
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <main id="scene">
+      <canvas id="jeu"></canvas>
+      <p id="message" role="status" hidden></p>
+      <div id="tactile" hidden>
+        <button type="button" data-action="gauche" aria-label="Aller à gauche">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4 6 12l10 8z" /></svg>
+        </button>
+        <button type="button" data-action="droite" aria-label="Aller à droite">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 4 10 8-10 8z" /></svg>
+        </button>
+        <button type="button" data-action="saut" aria-label="Sauter">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 8-10 8 10z" /></svg>
+        </button>
+        <button type="button" id="bouton-pause" aria-label="Pause">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z" /></svg>
+        </button>
+      </div>
+      <div id="ecran-pause" class="voile" hidden>
+        <h2></h2>
+        <button type="button"></button>
+      </div>
+      <div id="ecran-portrait" class="voile" hidden><p></p></div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

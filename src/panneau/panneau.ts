@@ -1,0 +1,206 @@
+// Le panneau de réglages de l'étape 1. Il n'existe pas dans le jeu normal.
+import './panneau.css';
+import { CATEGORIES, type Categorie, type Reglages } from '../reglages';
+import { appliquer, CURSEURS, NOMS, resultat, texteACopier, valeursOrigine, type Valeurs } from './valeurs';
+
+const CASE_MEMOIRE = 'kaka-reglages-etape-1';
+
+interface Actions {
+  imposerTaille(categorie: Categorie): void;
+  recommencer(): void;
+}
+
+export interface Panneau {
+  /** Montre la taille du moment. Appelé à chaque image. */
+  montrerTaille(taille: number, categorie: Categorie): void;
+}
+
+function creer<K extends keyof HTMLElementTagNameMap>(
+  balise: K,
+  proprietes: Partial<HTMLElementTagNameMap[K]> = {},
+  ...enfants: (Node | string)[]
+): HTMLElementTagNameMap[K] {
+  const el = Object.assign(document.createElement(balise), proprietes);
+  el.append(...enfants);
+  return el;
+}
+
+/** Les curseurs déplacés survivent à une page rechargée, tant que l'origine n'a pas bougé. */
+function relire(): Valeurs {
+  const valeurs = valeursOrigine();
+  try {
+    const memoire = JSON.parse(localStorage.getItem(CASE_MEMOIRE) ?? 'null') as {
+      origine: Valeurs;
+      valeurs: Valeurs;
+    } | null;
+    if (!memoire || JSON.stringify(memoire.origine) !== JSON.stringify(valeurs)) return valeurs;
+    for (const c of CURSEURS) {
+      const v = memoire.valeurs[c.id];
+      if (typeof v === 'number' && v >= c.min && v <= c.max) valeurs[c.id] = v;
+    }
+  } catch {
+    // Mémoire du navigateur absente ou illisible : on garde les valeurs d'origine.
+  }
+  return valeurs;
+}
+
+function memoriser(valeurs: Valeurs): void {
+  try {
+    localStorage.setItem(CASE_MEMOIRE, JSON.stringify({ origine: valeursOrigine(), valeurs }));
+  } catch {
+    // Navigation privée ou mémoire pleine : tant pis, le jeu continue.
+  }
+}
+
+export function creerPanneau(scene: HTMLElement, reglages: Reglages, actions: Actions): Panneau {
+  let valeurs = relire();
+
+  const ouvrir = creer('button', { type: 'button', id: 'ouvrir-panneau', textContent: 'Réglages' });
+  const panneau = creer('aside', { id: 'panneau', ariaLabel: 'Réglages' });
+  const basculer = (ouvert: boolean): void => {
+    panneau.hidden = !ouvert;
+    ouvrir.hidden = ouvert;
+  };
+  ouvrir.addEventListener('click', () => basculer(true));
+  const fermer = creer('button', { type: 'button', textContent: 'Fermer' });
+  fermer.addEventListener('click', () => basculer(false));
+
+  // Taille de Kaka.
+  const tailleDuMoment = creer('output');
+  const boutonsTaille = new Map<Categorie, HTMLButtonElement>();
+  for (const c of CATEGORIES) {
+    const bouton = creer('button', { type: 'button', textContent: NOMS[c] });
+    bouton.addEventListener('click', () => actions.imposerTaille(c));
+    boutonsTaille.set(c, bouton);
+  }
+  const recommencer = creer('button', {
+    type: 'button',
+    className: 'large',
+    textContent: 'Recommencer au départ',
+  });
+  recommencer.addEventListener('click', () => actions.recommencer());
+
+  // Curseurs, rangés par groupe.
+  const rafraichir: (() => void)[] = [];
+  const blocs: Node[] = [];
+  let groupe = '';
+  for (const c of CURSEURS) {
+    if (c.groupe !== groupe) {
+      groupe = c.groupe;
+      blocs.push(creer('h3', { textContent: groupe }));
+      if (groupe === 'Gravité') {
+        blocs.push(creer('p', { textContent: 'Change la durée du saut. La hauteur choisie au-dessus ne bouge pas.' }));
+      }
+    }
+    const lecture = creer('output');
+    const curseur = creer('input', { type: 'range', id: c.id });
+    // Les bornes d'abord : sinon le navigateur ramène la valeur entre 0 et 100.
+    Object.assign(curseur, { min: String(c.min), max: String(c.max), step: '1' });
+    const etiquette = creer('label', { htmlFor: c.id }, c.nom, lecture, curseur);
+    curseur.addEventListener('input', () => {
+      valeurs[c.id] = curseur.valueAsNumber;
+      toutAppliquer();
+    });
+    blocs.push(etiquette);
+    rafraichir.push(() => {
+      const valeur = valeurs[c.id]!;
+      curseur.value = String(valeur);
+      lecture.textContent = `${valeur} ${c.unite}`;
+      etiquette.classList.toggle('change', valeur !== c.origine);
+    });
+  }
+  const resultats = CATEGORIES.map((c) => {
+    const ligne = creer('p');
+    rafraichir.push(() => (ligne.textContent = `${NOMS[c]} : ${resultat(c, reglages)}.`));
+    return ligne;
+  });
+
+  // Affiché seulement si le navigateur refuse la copie. Il disparaît dès qu'une valeur change.
+  const secours = creer('textarea', { readOnly: true, hidden: true, ariaLabel: 'Mes réglages' });
+  const toutAppliquer = (): void => {
+    secours.hidden = true;
+    appliquer(valeurs, reglages);
+    for (const maj of rafraichir) maj();
+    memoriser(valeurs);
+  };
+
+  // Copier et revenir en arrière.
+  const copier = creer('button', {
+    type: 'button',
+    className: 'large principal',
+    textContent: 'Copier mes réglages',
+  });
+  let retourTexte = 0;
+  copier.addEventListener('click', () => {
+    void copierTexte(texteACopier(valeurs, reglages), secours).then((reussi) => {
+      copier.textContent = reussi ? 'Copié !' : 'Copie le texte ci-dessous';
+      window.clearTimeout(retourTexte);
+      retourTexte = window.setTimeout(() => (copier.textContent = 'Copier mes réglages'), 2500);
+    });
+  });
+  const origine = creer('button', {
+    type: 'button',
+    className: 'large',
+    textContent: "Remettre les valeurs d'origine",
+  });
+  origine.addEventListener('click', () => {
+    valeurs = valeursOrigine();
+    toutAppliquer();
+  });
+
+  panneau.append(
+    creer('div', { className: 'tete' }, creer('h2', { textContent: 'Réglages' }), fermer),
+    creer('h3', {}, 'Taille de Kaka', tailleDuMoment),
+    creer('div', { className: 'rangee' }, ...boutonsTaille.values()),
+    recommencer,
+    ...blocs,
+    creer('h3', { textContent: 'Ce que ça donne' }),
+    ...resultats,
+    copier,
+    secours,
+    origine,
+  );
+  // Après un clic ou un curseur lâché, le clavier revient au jeu.
+  const rendreLeClavier = (e: Event): void => {
+    const el = document.activeElement;
+    const parPointeur = e.type === 'pointerup' || (e as MouseEvent).detail > 0;
+    if (parPointeur && (el instanceof HTMLButtonElement || el instanceof HTMLInputElement)) el.blur();
+  };
+  for (const el of [panneau, ouvrir]) {
+    el.addEventListener('click', rendreLeClavier);
+    el.addEventListener('pointerup', rendreLeClavier);
+  }
+
+  scene.append(ouvrir);
+  scene.after(panneau);
+  basculer(window.matchMedia('(min-width: 1001px)').matches);
+  toutAppliquer();
+
+  let dejaMontree = '';
+  return {
+    montrerTaille(taille, categorie) {
+      const texte = `${taille} sur 100`;
+      if (texte === dejaMontree) return;
+      dejaMontree = texte;
+      tailleDuMoment.textContent = texte;
+      for (const [c, bouton] of boutonsTaille) bouton.ariaPressed = String(c === categorie);
+    },
+  };
+}
+
+/** Copie dans le presse-papiers. Si le navigateur refuse, montre le texte à copier soi-même. */
+async function copierTexte(texte: string, secours: HTMLTextAreaElement): Promise<boolean> {
+  secours.hidden = true;
+  try {
+    await navigator.clipboard.writeText(texte);
+    return true;
+  } catch {
+    secours.value = texte;
+    secours.hidden = false;
+    secours.focus();
+    secours.select();
+    const reussi = document.execCommand('copy');
+    if (reussi) secours.hidden = true;
+    return reussi;
+  }
+}

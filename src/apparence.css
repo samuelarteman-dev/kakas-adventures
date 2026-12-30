@@ -1,0 +1,144 @@
+:root {
+  color-scheme: dark;
+  --marge-h: env(safe-area-inset-top, 0px);
+  --marge-d: env(safe-area-inset-right, 0px);
+  --marge-b: env(safe-area-inset-bottom, 0px);
+  --marge-g: env(safe-area-inset-left, 0px);
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #17181a;
+  color: #f3f3f0;
+  font: 16px/1.4 system-ui, sans-serif;
+}
+body {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+button {
+  font: inherit;
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 3px solid #ffd84a;
+  outline-offset: 2px;
+}
+
+#scene {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+#jeu {
+  position: absolute;
+  image-rendering: pixelated;
+}
+#message {
+  position: absolute;
+  top: calc(18% + var(--marge-h));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 80%;
+  margin: 0;
+  padding: 0.4em 0.9em;
+  background: #17181ae0;
+  border-radius: 4px;
+  font-size: clamp(16px, 2.6vw, 26px);
+  font-weight: 700;
+  text-align: center;
+  pointer-events: none;
+}
+
+#tactile button {
+  position: absolute;
+  width: 80px;
+  height: 80px;
+  padding: 0;
+  border: 2px solid #17181a80;
+  border-radius: 18px;
+  background: #f3f3f066;
+  touch-action: none;
+}
+#tactile button.appuye {
+  background: #f3f3f0cc;
+}
+#tactile svg {
+  width: 44px;
+  fill: #17181a;
+  vertical-align: middle;
+  pointer-events: none;
+}
+#tactile [data-action='gauche'] {
+  left: calc(16px + var(--marge-g));
+  bottom: calc(20px + var(--marge-b));
+}
+#tactile [data-action='droite'] {
+  left: calc(108px + var(--marge-g));
+  bottom: calc(20px + var(--marge-b));
+}
+#tactile [data-action='saut'] {
+  right: calc(16px + var(--marge-d));
+  bottom: calc(20px + var(--marge-b));
+  width: 96px;
+  height: 96px;
+}
+#tactile #bouton-pause {
+  right: calc(12px + var(--marge-d));
+  top: calc(12px + var(--marge-h));
+  width: 64px;
+  height: 64px;
+}
+
+.voile {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  padding: 24px;
+  background: #17181ad9;
+  text-align: center;
+}
+.voile h2 {
+  margin: 0;
+  font-size: 40px;
+}
+.voile p {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+.voile button {
+  min-height: 64px;
+  padding: 0 32px;
+  border: 0;
+  border-radius: 8px;
+  background: #ffd84a;
+  color: #17181a;
+  font-size: 20px;
+  font-weight: 700;
+}
+#ecran-portrait {
+  position: fixed;
+  z-index: 10;
+  background: #17181a;
+}
