@@ -1,5 +1,5 @@
 // Une partie entière : Kaka, l'eau, les ennemis, les points de passage, le chrono, les fins.
-import { PAS, type Reglages } from '../reglages';
+import { CATEGORIES, PAS, type Reglages } from '../reglages';
 import { contactEau, pertePar } from './eau';
 import {
   avancerRats,
@@ -23,6 +23,7 @@ import {
   avancerKaka,
   categorieDe,
   creerKaka,
+  imposerTaille,
   rebondir,
   tailleAffichee,
   type Commandes,
@@ -30,7 +31,7 @@ import {
   type Kaka,
   type Milieu,
 } from './kaka';
-import { piedsEn, remplacerTuiles, TUILES, zoneEn, type Monde, type Point, type TypeObjet } from './monde';
+import { piedsEn, remplacerTuiles, TUILES, zoneEn, type Monde, type Objet, type Point, type TypeObjet } from './monde';
 import {
   avancerRaoul,
   commencerCombat,
@@ -53,6 +54,9 @@ export type Evenement =
   | 'retour'
   | 'choc'
   | 'grain'
+  | 'trognon'
+  | 'graineVie'
+  | 'derniereChance'
   | 'rat'
   | 'lingette'
   | 'lingettePartie'
@@ -61,7 +65,7 @@ export type Evenement =
   | 'raoulArrive'
   | 'fin';
 
-export type TypeFin = 'entier' | 'grain' | 'epuration';
+export type TypeFin = 'entier' | 'grain' | 'epuration' | 'gameover';
 
 export interface Fin {
   type: TypeFin;
@@ -76,6 +80,36 @@ export interface Fin {
 const ZONE_COLONNE = 2;
 const ZONE_RAOUL = 5;
 const AIDES: readonly TypeObjet[] = ['aideAvance', 'aideSaut', 'aideEau', 'aideFeuille', 'aideRat'];
+const TRESORS: readonly TypeObjet[] = ['grain', 'trognon', 'graineVie', 'passage'];
+
+/** Les objets d'un niveau, triés une fois pour toutes, avec leur place dans `objets`. */
+interface Rayons {
+  aides: (readonly [number, Objet])[];
+  /** Par tranche de 4 tuiles : Kaka ne regarde que ceux qui sont près de lui. */
+  tresors: Map<number, (readonly [number, Objet])[]>;
+  arrivee: Objet | undefined;
+}
+const TRANCHE = 64;
+const rayons = new WeakMap<Monde, Rayons>();
+function rayonsDe(modele: Monde): Rayons {
+  let r = rayons.get(modele);
+  if (!r) {
+    const tous = modele.objets.map((o, i) => [i, o] as const);
+    const tresors: Rayons['tresors'] = new Map();
+    for (const [i, o] of tous) {
+      if (!TRESORS.includes(o.type)) continue;
+      const t = Math.floor(o.x / TRANCHE);
+      for (const voisine of [t - 1, t, t + 1]) tresors.set(voisine, [...(tresors.get(voisine) ?? []), [i, o]]);
+    }
+    r = {
+      aides: tous.filter(([, o]) => AIDES.includes(o.type)),
+      tresors,
+      arrivee: modele.objets.find((o) => o.type === 'arrivee'),
+    };
+    rayons.set(modele, r);
+  }
+  return r;
+}
 
 export interface Partie {
   /** Le décor tel qu'il est écrit dans les fichiers, jamais modifié. */
@@ -93,7 +127,13 @@ export interface Partie {
   chrono: number;
   /** Places déjà traitées dans `modele.objets` : grains pris, aides lues, points passés. */
   faits: ReadonlySet<number>;
+  /** Trognons mangés depuis le dernier point de passage : ils reviennent si Kaka meurt. */
+  aRendre: readonly number[];
   grains: number;
+  /** Vies restantes, vie en cours comprise. */
+  vies: number;
+  /** Cœurs dessinés, pleins ou vides : jamais moins que les vies. */
+  coeurs: number;
   rats: Rat[];
   lingettes: Lingette[];
   sources: Source[];
@@ -126,7 +166,10 @@ export function creerPartie(modele: Monde, reglages: Reglages, taille = reglages
     temps: 0,
     chrono: reglages.chrono.duree,
     faits: new Set(),
+    aRendre: [],
     grains: 0,
+    vies: reglages.vies.depart,
+    coeurs: reglages.vies.depart,
     arene,
     raoul: arene && creerRaoul(arene, reglages),
   };
@@ -150,7 +193,9 @@ export function commencerZone(modele: Monde, reglages: Reglages, numero: number,
   const partie = creerPartie(modele, reglages, taille);
   const zone = modele.zones.find((z) => z.numero === numero);
   if (!zone || numero === 1) return partie;
-  const entree = modele.objets.find((o) => o.zone === numero && (o.type === 'passage' || o.type === 'aideFeuille'));
+  const [entree] = modele.objets
+    .filter((o) => o.zone === numero && (o.type === 'passage' || o.type === 'aideFeuille'))
+    .sort((a, b) => a.col - b.col);
   const { x, y } = entree ?? piedsEn(zone.col + 1, zone.lig + 9);
   const position = { x, y };
   partie.kaka = creerKaka(position, taille);
@@ -174,9 +219,10 @@ export function secondesRestantes(partie: Partie): number {
 }
 
 function finir(partie: Partie, type: TypeFin, reglages: Reglages): Evenement {
-  const secondes = secondesRestantes(partie);
-  // À l'épuration, Kaka n'est jamais arrivé : sa taille ne rapporte rien.
-  const taille = type === 'epuration' ? 0 : tailleAffichee(partie.kaka.taille);
+  // À l'épuration comme au game over, Kaka n'est jamais arrivé : seuls ses grains comptent.
+  const arrive = type === 'entier' || type === 'grain';
+  const secondes = arrive ? secondesRestantes(partie) : 0;
+  const taille = arrive ? tailleAffichee(partie.kaka.taille) : 0;
   partie.etat = 'fin';
   partie.fin = {
     type,
@@ -207,7 +253,8 @@ export function avancerPartie(partie: Partie, commandes: Commandes, reglages: Re
     partie.chrono = Math.max(0, avant - PAS);
     const { alerte } = reglages.chrono;
     if (avant > alerte && partie.chrono <= alerte) evenements.push('pluieFaiblit');
-    if (partie.chrono <= 1e-6) {
+    // Pendant la dernière disparition, le chrono ne vole pas la vedette : c'est un game over.
+    if (partie.chrono <= 1e-6 && partie.vies > 0) {
       evenements.push(finir(partie, 'epuration', reglages));
       return evenements;
     }
@@ -216,8 +263,13 @@ export function avancerPartie(partie: Partie, commandes: Commandes, reglages: Re
   if (partie.etat === 'mort') {
     partie.attenteRetour -= PAS;
     if (partie.attenteRetour > 0) return evenements;
+    if (partie.vies <= 0) {
+      evenements.push(finir(partie, 'gameover', reglages));
+      return evenements;
+    }
     revenir(partie, commandes, reglages);
     evenements.push('retour');
+    if (partie.vies === 1) evenements.push('derniereChance');
     return evenements;
   }
 
@@ -258,10 +310,11 @@ export function avancerPartie(partie: Partie, commandes: Commandes, reglages: Re
   if (partie.etat !== 'jeu') return evenements;
 
   const categorie = categorieDe(kaka.taille, reglages);
-  if (categorie !== categorieAvant) evenements.push(categorie === 'moyen' ? 'passageMoyen' : 'passagePetit');
+  // Un message quand il rétrécit, jamais quand il regrossit.
+  if (CATEGORIES.indexOf(categorie) > CATEGORIES.indexOf(categorieAvant)) evenements.push(categorie === 'moyen' ? 'passageMoyen' : 'passagePetit');
 
   // 5. L'arrivée.
-  const arrivee = partie.modele.objets.find((o) => o.type === 'arrivee');
+  const { arrivee } = rayonsDe(partie.modele);
   if (arrivee && kaka.x >= arrivee.x && zoneEn(monde, kaka)?.numero === arrivee.zone) {
     const entier = tailleAffichee(kaka.taille) >= reglages.tailleFinEntier;
     evenements.push(finir(partie, entier ? 'entier' : 'grain', reglages));
@@ -271,14 +324,17 @@ export function avancerPartie(partie: Partie, commandes: Commandes, reglages: Re
 
 function mourir(partie: Partie, reglages: Reglages): void {
   partie.kaka.taille = 0;
+  partie.vies--;
   partie.etat = 'mort';
   partie.attenteRetour = reglages.dureeMort;
 }
 
-/** Retour au dernier point de passage. Les grains pris et les dents tombées le restent. */
+/** Retour au dernier point de passage. Grains, graines de vie et dents tombées le restent. Les trognons, non. */
 function revenir(partie: Partie, commandes: Commandes, reglages: Reglages): void {
   const taille = Math.max(partie.passage.taille, reglages.tailleMinRetour);
   Object.assign(partie, peupler(partie, reglages));
+  partie.faits = new Set([...partie.faits].filter((i) => !partie.aRendre.includes(i)));
+  partie.aRendre = [];
   partie.kaka = creerKaka(partie.passage.position, taille);
   // Un bouton gardé appuyé pendant la mort ne fait pas sauter Kaka au retour.
   partie.kaka.sautTenu = commandes.saut;
@@ -329,12 +385,12 @@ function declencherAides(partie: Partie): Evenement[] {
   const { kaka, modele, faits } = partie;
   const evenements: Evenement[] = [];
   const zone = zoneEn(modele, kaka)?.numero;
-  modele.objets.forEach((o, i) => {
-    if (o.zone !== zone || !AIDES.includes(o.type) || faits.has(i)) return;
-    if (zone === ZONE_COLONNE ? kaka.y < o.y : kaka.x < o.x) return;
+  for (const [i, o] of rayonsDe(modele).aides) {
+    if (o.zone !== zone || faits.has(i)) continue;
+    if (zone === ZONE_COLONNE ? kaka.y < o.y : kaka.x < o.x) continue;
     marquer(partie, i);
     evenements.push(o.type as Aide);
-  });
+  }
   return evenements;
 }
 
@@ -347,22 +403,45 @@ function boiteGrain({ x, y }: Point): Boite {
   return { gauche: x - 4, droite: x + 4, haut: y - 13, bas: y - 3 };
 }
 
+/** Un trognon fait 16 × 16 px, une graine de vie 16 × 20 : on prend ce qui se voit, sans les coins vides. */
+function boiteTresor({ x, y }: Point, hauteur: number): Boite {
+  return { gauche: x - 7, droite: x + 7, haut: y - hauteur, bas: y };
+}
+
+/** Une vie de plus ou de moins, entre 0 et le maximum. Elle remplit un cœur vide, ou en ajoute un. */
+export function changerVies(partie: Partie, combien: number, reglages: Reglages): void {
+  partie.vies = Math.max(0, Math.min(reglages.vies.max, partie.vies + combien));
+  partie.coeurs = Math.max(partie.coeurs, partie.vies);
+}
+
 function ramasser(partie: Partie, reglages: Reglages): Evenement[] {
   const { kaka, modele } = partie;
   const evenements: Evenement[] = [];
+  const proches = rayonsDe(modele).tresors.get(Math.floor(kaka.x / TRANCHE));
+  if (!proches) return evenements;
   const boite = boiteKaka(kaka, reglages);
-  modele.objets.forEach((o, i) => {
-    if (Math.abs(o.x - kaka.x) > 40 || Math.abs(o.y - kaka.y) > 60 || partie.faits.has(i)) return;
+  for (const [i, o] of proches) {
+    if (Math.abs(o.x - kaka.x) > 40 || Math.abs(o.y - kaka.y) > 60 || partie.faits.has(i)) continue;
     if (o.type === 'grain' && seTouchent(boite, boiteGrain(o))) {
       marquer(partie, i);
       partie.grains++;
       evenements.push('grain');
+    } else if (o.type === 'trognon' && tailleAffichee(kaka.taille) < reglages.categories.gros.tailleMax && seTouchent(boite, boiteTresor(o, 15))) {
+      marquer(partie, i);
+      partie.aRendre = [...partie.aRendre, i];
+      imposerTaille(kaka, partie.monde, Math.min(reglages.categories.gros.tailleMax, kaka.taille + reglages.trognon.gain), reglages);
+      evenements.push('trognon');
+    } else if (o.type === 'graineVie' && partie.vies < reglages.vies.max && seTouchent(boite, boiteTresor(o, 19))) {
+      marquer(partie, i);
+      changerVies(partie, 1, reglages);
+      evenements.push('graineVie');
     } else if (o.type === 'passage' && kaka.x >= o.x - 2 && zoneEn(modele, kaka)?.numero === o.zone) {
       marquer(partie, i);
       partie.passage = { position: { x: o.x, y: o.y }, taille: tailleAffichee(kaka.taille) };
+      partie.aRendre = [];
       evenements.push('passage');
     }
-  });
+  }
   return evenements;
 }
 

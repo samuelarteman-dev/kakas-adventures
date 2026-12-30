@@ -118,8 +118,8 @@ export function avancerRats(rats: readonly Rat[], reglages: Reglages): void {
   const pas = reglages.rat.vitesse * PAS;
   for (const bande of parBande(rats)) {
     const { min, max, sens } = bande[0]!;
-    const xs = bande.map((r) => r.x);
-    const [gauche, droite] = [Math.min(...xs), Math.max(...xs)];
+    let [gauche, droite] = [Infinity, -Infinity];
+    for (const { x } of bande) [gauche, droite] = [Math.min(gauche, x), Math.max(droite, x)];
     // Pas la place de faire un pas : il attend, sans trembler sur place.
     if (droite - gauche + pas > max - min) continue;
     const reste = sens < 0 ? gauche - min : max - droite;

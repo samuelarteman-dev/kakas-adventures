@@ -5,7 +5,7 @@ import { souffle, ton } from './instruments';
 export type NomBruit =
   | 'saut' | 'atterrissage' | 'grain' | 'choc' | 'bulle' | 'dissous' | 'miettes' | 'rat' | 'lingette' | 'lingettePartie'
   | 'passage' | 'eau' | 'goutte' | 'bouchon' | 'alerte' | 'porte' | 'gratte' | 'charge' | 'percute' | 'dent' | 'rugit'
-  | 'grille' | 'chasse' | 'plouf' | 'pop' | 'coeur' | 'glisse' | 'vanne';
+  | 'croque' | 'vie' | 'battement' | 'grille' | 'chasse' | 'plouf' | 'pop' | 'coeur' | 'glisse' | 'vanne';
 
 type Fabrique = (ctx: BaseAudioContext, sortie: AudioNode, t: number) => void;
 
@@ -27,6 +27,17 @@ export const BRUITAGES: Record<NomBruit, Fabrique> = {
     ton(c, s, t, { de: 988, duree: 0.07, volume: 0.14, forme: 'triangle' });
     ton(c, s, t + 0.06, { de: 1480, duree: 0.18, volume: 0.15, forme: 'triangle' });
   },
+  croque: (c, s, t) => {
+    // Trois coups de dents, puis une note qui monte.
+    for (let i = 0; i < 3; i++) {
+      souffle(c, s, t + i * 0.07, { de: 3200 - i * 500, a: 900, duree: 0.05, volume: 0.42, q: 1.6 });
+      ton(c, s, t + i * 0.07, { de: 240, a: 120, duree: 0.04, volume: 0.13, forme: 'square', filtre: 1500 });
+    }
+    ton(c, s, t + 0.24, { de: 330, a: 990, duree: 0.42, volume: 0.2, forme: 'triangle', attaque: 0.02 });
+    ton(c, s, t + 0.6, { de: 990, duree: 0.25, volume: 0.13, forme: 'triangle' });
+  },
+  vie: (c, s, t) => [659, 784, 1047, 1319, 1568].forEach((f, i) => ton(c, s, t + i * 0.08, { de: f, duree: i === 4 ? 0.6 : 0.16, volume: 0.14, forme: 'triangle' })),
+  battement: (c, s, t) => [0, 0.2, 0.8, 1].forEach((d, i) => ton(c, s, t + d, { de: i % 2 ? 72 : 92, a: 40, duree: 0.16, volume: i % 2 ? 0.3 : 0.4 })),
   choc: (c, s, t) => {
     ton(c, s, t, { de: 320, a: 80, duree: 0.22, volume: 0.24, forme: 'square', filtre: 1400 });
     souffle(c, s, t, { de: 900, a: 300, duree: 0.16, volume: 0.24 });
@@ -129,6 +140,9 @@ export const BRUIT_DE: Partial<Record<Evenement, NomBruit>> = {
   atterrissage: 'atterrissage',
   bouchon: 'bouchon',
   grain: 'grain',
+  trognon: 'croque',
+  graineVie: 'vie',
+  derniereChance: 'battement',
   choc: 'choc',
   passageMoyen: 'bulle',
   passagePetit: 'bulle',

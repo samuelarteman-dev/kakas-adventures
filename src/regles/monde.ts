@@ -27,6 +27,8 @@ export const OBJETS = {
   D: 'depart',
   P: 'passage',
   g: 'grain',
+  t: 'trognon',
+  v: 'graineVie',
   R: 'rat',
   x: 'limiteRat',
   L: 'lingette',

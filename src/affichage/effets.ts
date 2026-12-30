@@ -4,6 +4,7 @@ import { Calque } from '../dessins/calque';
 import { TUILE } from '../reglages';
 import { profondeur } from '../regles/eau';
 import { goutteDe } from '../regles/ennemis';
+import { categorieDe } from '../regles/kaka';
 import { tuileEn, zoneEn, type Point } from '../regles/monde';
 import type { Evenement, Partie } from '../regles/partie';
 import type { Reglages } from '../reglages';
@@ -15,6 +16,7 @@ import { Particules } from './particules';
 const BRUN = ['#8A4B20', '#B86C34', '#6B3716', '#3B1F0E'];
 const ECUME = ['#FFFFFF', '#CFEFFF', '#7CC6F2'];
 const JAVEL = ['#EEFF2E', '#B8CC00', '#FFFFFF'];
+const VERT = ['#5FAE3A', '#9CDB6A', '#E4F7C4', '#3E7F2A'];
 const POUSSIERE = ['#E8DCC8', '#BFB09C', '#94867A'];
 
 /** Raoul change d'humeur : on l'entend. */
@@ -39,6 +41,9 @@ export function impacts(avant: Partie, partie: Partie, reglages: Reglages): Poin
 /** Un coup qui porte fige l'image un instant, en s. Le joueur le sent dans les doigts. */
 const ARRETS: Partial<Record<Evenement, number>> = { rat: 0.05, choc: 0.07, bouchon: 0.05, dent: 0.12, raoulVaincu: 0.2 };
 
+/** Temps que met Kaka à regrossir à l'image, et sa barre à se remplir, en s. */
+const CROISSANCE = 0.5;
+
 export class Effets {
   readonly particules = new Particules();
   /** Force du tremblement, en px. */
@@ -47,6 +52,10 @@ export class Effets {
   lumiere = 0;
   /** Temps d'arrêt sur image encore à passer, en s. */
   arret = 0;
+  /** Un trognon vient d'être mangé : temps écoulé, et taille de Kaka juste avant. */
+  croissance: { age: number; depuis: number } | undefined;
+  /** Temps écoulé depuis la dernière graine de vie : le nouveau cœur bat. */
+  battement = Infinity;
   private foulee = 0;
   private dansLeau = false;
   private bulles = 0;
@@ -69,6 +78,7 @@ export class Effets {
           break;
         case 'mortEau':
         case 'mortChoc': {
+          this.croissance = undefined;
           const eau = e === 'mortEau';
           p.jeter(avant.kaka.x, avant.kaka.y - 8, {
             nombre: 40, couleurs: BRUN, cote: eau ? 34 : 120, haut: eau ? 60 : 190, poids: eau ? -60 : 520, duree: 0.95, taille: 3, etendue: [18, 16],
@@ -81,6 +91,15 @@ export class Effets {
           break;
         case 'grain':
           p.jeter(x, y - 14, { nombre: 8, couleurs: ['#FFF3A8', '#FFC61A', '#FFFFFF'], cote: 60, haut: 80, poids: 120, duree: 0.4 });
+          break;
+        case 'trognon':
+          this.croissance = { age: 0, depuis: avant.kaka.taille };
+          p.jeter(x, y - 12, { nombre: 26, couleurs: VERT, cote: 80, haut: 130, poids: 180, duree: 0.7, etendue: [18, 16] });
+          p.jeter(x, y - 14, { nombre: 6, couleurs: ['#FFF1C9', '#D8323A'], cote: 60, haut: 90, duree: 0.5 });
+          break;
+        case 'graineVie':
+          this.battement = 0;
+          p.jeter(x, y - 14, { nombre: 24, couleurs: ['#FFF3A8', '#FFC61A', '#F0304A', '#FFFFFF'], cote: 90, haut: 130, poids: 150, duree: 0.8, etendue: [16, 18] });
           break;
         case 'rat':
           p.jeter(x, y, { nombre: 12, couleurs: ['#A69DB5', '#77708A', '#D98A8A'], cote: 90, haut: 90, duree: 0.45, etendue: [16, 6] });
@@ -163,9 +182,28 @@ export class Effets {
 
   avancer(partie: Partie, ecoule: number): void {
     this.particules.avancer(ecoule);
+    this.battement += ecoule;
+    if (this.croissance && (this.croissance.age += ecoule) >= CROISSANCE) this.croissance = undefined;
     this.tremblement = Math.max(0, this.tremblement - ecoule * 14);
     const ouverte = partie.raoul?.phase === 'vaincu' || zoneEn(partie.monde, partie.kaka)?.numero === 6;
     this.lumiere = ouverte ? this.lumiere + ecoule : 0;
+  }
+
+  /** La taille montrée sur la barre : elle se remplit en une demi-seconde après un trognon. */
+  tailleMontree(taille: number): number {
+    if (!this.croissance) return taille;
+    const { age, depuis } = this.croissance;
+    return depuis + (taille - depuis) * Math.min(1, age / CROISSANCE);
+  }
+
+  /** Kaka gonfle, dépasse un peu, et se remet en place. 1 : taille normale. */
+  gonflement(reglages: Reglages, taille: number): number {
+    if (!this.croissance) return 1;
+    const { age, depuis } = this.croissance;
+    const largeur = (t: number): number => reglages.categories[categorieDe(t, reglages)].largeur;
+    const debut = Math.min(0.88, largeur(depuis) / largeur(taille));
+    const p = Math.min(1, age / CROISSANCE);
+    return 1 + (debut - 1) * (1 - p) ** 2 * Math.cos(p * 8);
   }
 
   /** Décalage de l'image, en px. */
@@ -177,6 +215,8 @@ export class Effets {
 
   vider(): void {
     this.particules.vider();
+    this.croissance = undefined;
+    this.battement = Infinity;
     this.tremblement = 0;
     this.lumiere = 0;
     this.arret = 0;

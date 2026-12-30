@@ -1,5 +1,5 @@
-// Le panneau de réglages. Il n'existe pas dans le jeu normal.
-import './panneau.css';
+// Le panneau de réglages. Il n'existe que dans la page d'essai : le jeu normal n'en contient pas une ligne.
+import allure from './panneau.css?inline';
 import { CATEGORIES, type Categorie, type Reglages } from '../reglages';
 import { appliquer, CURSEURS, NOMS, resultat, texteACopier, valeursOrigine, type Valeurs } from './valeurs';
 
@@ -11,12 +11,14 @@ const ZONES = ['Siphon', 'Colonne', 'Grand égout', 'Vieux réseau', 'Raoul', 'R
 interface Actions {
   imposerTaille(categorie: Categorie): void;
   allerEnZone(numero: number): void;
+  /** Donne une vie (1) ou en retire une (-1). */
+  changerVies(combien: 1 | -1): void;
   recommencer(): void;
 }
 
 export interface Panneau {
-  /** Montre la taille du moment. Appelé à chaque image. */
-  montrerTaille(taille: number, categorie: Categorie): void;
+  /** Montre la taille et les vies du moment. Appelé à chaque image. */
+  montrer(taille: number, categorie: Categorie, vies: number): void;
 }
 
 function creer<K extends keyof HTMLElementTagNameMap>(
@@ -58,6 +60,7 @@ function memoriser(valeurs: Valeurs): void {
 
 export function creerPanneau(scene: HTMLElement, reglages: Reglages, actions: Actions): Panneau {
   let valeurs = relire();
+  document.head.append(creer('style', { textContent: allure }));
 
   const ouvrir = creer('button', { type: 'button', id: 'ouvrir-panneau', textContent: 'Réglages' });
   const panneau = creer('aside', { id: 'panneau', ariaLabel: 'Réglages' });
@@ -77,6 +80,14 @@ export function creerPanneau(scene: HTMLElement, reglages: Reglages, actions: Ac
     bouton.addEventListener('click', () => actions.imposerTaille(c));
     boutonsTaille.set(c, bouton);
   }
+  // Vies de Kaka.
+  const viesDuMoment = creer('output');
+  const boutonsVie = ([['+ 1 vie', 1], ['- 1 vie', -1]] as const).map(([nom, combien]) => {
+    const bouton = creer('button', { type: 'button', textContent: nom });
+    bouton.addEventListener('click', () => actions.changerVies(combien));
+    return bouton;
+  });
+
   const recommencer = creer('button', {
     type: 'button',
     className: 'large',
@@ -162,9 +173,11 @@ export function creerPanneau(scene: HTMLElement, reglages: Reglages, actions: Ac
     creer('div', { className: 'tete' }, creer('h2', { textContent: 'Réglages' }), fermer),
     creer('h3', {}, 'Taille de Kaka', tailleDuMoment),
     creer('div', { className: 'rangee' }, ...boutonsTaille.values()),
+    creer('h3', {}, 'Vies', viesDuMoment),
+    creer('div', { className: 'rangee' }, ...boutonsVie),
     creer('h3', { textContent: 'Aller directement à une zone' }),
     creer('div', { className: 'grille' }, ...boutonsZone),
-    creer('p', { textContent: 'Kaka garde sa taille du moment, et le chrono repart de 3 minutes.' }),
+    creer('p', { textContent: 'Kaka garde sa taille du moment, et le chrono repart de 4 minutes.' }),
     recommencer,
     ...blocs,
     creer('h3', { textContent: 'Ce que ça donne' }),
@@ -192,11 +205,12 @@ export function creerPanneau(scene: HTMLElement, reglages: Reglages, actions: Ac
 
   let dejaMontree = '';
   return {
-    montrerTaille(taille, categorie) {
+    montrer(taille, categorie, vies) {
       const texte = `${taille} sur 100`;
-      if (texte === dejaMontree) return;
-      dejaMontree = texte;
+      if (texte + vies === dejaMontree) return;
+      dejaMontree = texte + vies;
       tailleDuMoment.textContent = texte;
+      viesDuMoment.textContent = String(vies);
       for (const [c, bouton] of boutonsTaille) bouton.ariaPressed = String(c === categorie);
     },
   };

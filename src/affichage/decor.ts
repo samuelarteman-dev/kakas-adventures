@@ -4,16 +4,19 @@ import { FOND_H, FOND_L, peindreFonds, peindreTerrain, THEMES, VITESSES, type Th
 import { TUILE, VUE_HAUTEUR, VUE_LARGEUR, type Reglages } from '../reglages';
 import { profondeur, sensDuCourant } from '../regles/eau';
 import { tuileEn, TUILES, type Monde, type Point, type Zone } from '../regles/monde';
-import { caler, coller, image, rect, versToile, type Ctx } from './images';
+import { caler, coller, enTranches, image, rect, versToile, type Ctx } from './images';
 import { animerFond } from './vie';
 
 const themeDe = (numero: number): Theme => THEMES[numero] ?? THEMES[1]!;
 const modulo = (a: number, n: number): number => ((a % n) + n) % n;
 
+/** Largeur d'une tranche de murs, en px. */
+const TRANCHE = 1024;
+
 /** Les fonds et les murs d'une zone coûtent quelques millisecondes : on les peint une fois. */
 export class Decor {
   private readonly fonds = new Map<number, HTMLCanvasElement[]>();
-  private readonly terrains = new Map<number, HTMLCanvasElement>();
+  private readonly terrains = new Map<number, HTMLCanvasElement[]>();
 
   constructor(private readonly modele: Monde) {}
 
@@ -32,15 +35,15 @@ export class Decor {
     return plans;
   }
 
-  /** Les murs peints d'une zone, pour les scènes qui s'y passent. */
+  /** Les murs peints d'une petite zone, d'un seul tenant, pour les scènes qui s'y passent. */
   murs(numero: number): HTMLCanvasElement {
-    return this.terrain(this.modele.zones.find((z) => z.numero === numero)!);
+    return this.terrain(this.modele.zones.find((z) => z.numero === numero)!)[0]!;
   }
 
-  private terrain(zone: Zone): HTMLCanvasElement {
-    let toile = this.terrains.get(zone.numero);
-    if (!toile) this.terrains.set(zone.numero, (toile = versToile(peindreTerrain(this.modele, zone))));
-    return toile;
+  private terrain(zone: Zone): HTMLCanvasElement[] {
+    let tranches = this.terrains.get(zone.numero);
+    if (!tranches) this.terrains.set(zone.numero, (tranches = enTranches(peindreTerrain(this.modele, zone), TRANCHE)));
+    return tranches;
   }
 
   private visibles(camera: Point): Zone[] {
@@ -100,12 +103,13 @@ export class Decor {
   dessinerMurs(ctx: Ctx, camera: Point): void {
     for (const zone of this.visibles(camera)) {
       // Le morceau visible, en pixels entiers de l'image : elle glisse sans jamais se déformer.
-      const [zx, zy] = [zone.col * TUILE - camera.x, zone.lig * TUILE - camera.y];
-      const [x, y] = [Math.max(0, Math.floor(-zx)), Math.max(0, Math.floor(-zy))];
-      const toile = this.terrain(zone);
-      const l = Math.min(VUE_LARGEUR + 1, toile.width - x);
-      const h = Math.min(VUE_HAUTEUR + 1, toile.height - y);
-      if (l > 0 && h > 0) ctx.drawImage(toile, x, y, l, h, zx + x, zy + y, l, h);
+      this.terrain(zone).forEach((toile, i) => {
+        const [zx, zy] = [zone.col * TUILE + i * TRANCHE - camera.x, zone.lig * TUILE - camera.y];
+        const [x, y] = [Math.max(0, Math.floor(-zx)), Math.max(0, Math.floor(-zy))];
+        const l = Math.min(VUE_LARGEUR + 1 - Math.max(0, Math.floor(zx)), toile.width - x);
+        const h = Math.min(VUE_HAUTEUR + 1, toile.height - y);
+        if (l > 0 && h > 0) ctx.drawImage(toile, x, y, l, h, zx + x, zy + y, l, h);
+      });
     }
   }
 }

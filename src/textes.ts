@@ -1,4 +1,4 @@
-// Textes du jeu, repris mot pour mot de la section 9 du document.
+// Textes du jeu, repris mot pour mot de la section 9 du document, et de la section 5 des finitions.
 export const TEXTES = {
   titre: "KAKA'S ADVENTURES",
   sousTitre: "L'amour, ça coule de source.",
@@ -16,6 +16,9 @@ export const TEXTES = {
   passage: 'Sauvé des eaux.',
   mortEau: 'Dissous.',
   mortChoc: 'En miettes.',
+  trognon: 'Des fibres ! Te revoilà en forme.',
+  graineVie: '+1 vie. Le maïs survit à tout.',
+  derniereChance: 'Dernière chance.',
   pluieFaiblit: 'La pluie faiblit !',
   raoulArrive: 'RAOUL, videur',
   raoulReplique: "« T'es pas sur la liste. »",
@@ -32,6 +35,10 @@ export const TEXTES = {
     epuration: {
       titre: "Station d'épuration",
       texte: "La pluie s'est arrêtée. Kaka a fini en engrais. Au moins, il aura servi à quelque chose.",
+    },
+    gameover: {
+      titre: 'Game over',
+      texte: 'Il ne reste rien de Kaka. Kakette, elle, attend toujours.',
     },
   },
   score: 'Score : {score}',

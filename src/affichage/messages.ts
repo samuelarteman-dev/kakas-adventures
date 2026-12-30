@@ -15,12 +15,17 @@ const MESSAGES: Partial<Record<Evenement, string>> = {
   passage: TEXTES.passage,
   mortEau: TEXTES.mortEau,
   mortChoc: TEXTES.mortChoc,
+  trognon: TEXTES.trognon,
+  graineVie: TEXTES.graineVie,
+  derniereChance: TEXTES.derniereChance,
   pluieFaiblit: TEXTES.pluieFaiblit,
   raoulArrive: `${TEXTES.raoulArrive}\n${TEXTES.raoulReplique}`,
   raoulVaincu: TEXTES.raoulVaincu,
 };
 /** Ceux-là n'attendent pas : ils effacent tout le reste. */
-const URGENTS: readonly Evenement[] = ['mortEau', 'mortChoc', 'aideLingette', 'raoulVaincu'];
+const URGENTS: readonly Evenement[] = ['mortEau', 'mortChoc', 'derniereChance', 'aideLingette', 'raoulVaincu'];
+/** Kaka a regrossi : ces deux-là ne sont plus vrais. */
+const PERIMES: readonly (string | undefined)[] = [TEXTES.passageMoyen, TEXTES.passagePetit];
 
 export class Messages {
   private file: string[] = [];
@@ -30,6 +35,10 @@ export class Messages {
     const texte = MESSAGES[evenement];
     if (!texte) return;
     if (URGENTS.includes(evenement)) this.vider();
+    if (evenement === 'trognon') {
+      if (PERIMES.includes(this.actuel)) this.age = 0;
+      this.file = this.file.filter((t) => !PERIMES.includes(t));
+    }
     if (this.file.length === 0) this.age = 0;
     if (!this.file.includes(texte)) this.file.push(texte);
   }

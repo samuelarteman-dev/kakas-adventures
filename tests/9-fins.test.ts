@@ -12,16 +12,16 @@ function arriver(taille: number): Partie {
   return p;
 }
 
-describe('Les trois fins', () => {
+describe('Les fins', () => {
   for (const [taille, fin] of [[100, 'entier'], [35, 'entier'], [34, 'entier'], [33.2, 'entier'], [33, 'grain'], [32, 'grain'], [1, 'grain']] as const) {
     it(`arrivée avec ${taille} : fin « ${fin} »`, () => expect(arriver(taille).fin?.type).toBe(fin));
   }
-  it('chrono à zéro : fin « epuration », au bout de 180 s, même sans rien faire', () => {
+  it('chrono à zéro : fin « epuration », au bout de 240 s, même sans rien faire', () => {
     const p = creerPartie(NIVEAU, R);
     avancerPartie(p, DROITE, R);
     const evenements: Evenement[] = [];
     while (p.etat !== 'fin') evenements.push(...avancerPartie(p, RIEN, R));
-    expect(p.temps).toBeCloseTo(180, 1);
+    expect(p.temps).toBeCloseTo(240, 1);
     expect(p.fin?.type).toBe('epuration');
     expect(evenements.filter((e) => e === 'pluieFaiblit')).toHaveLength(1);
   });
@@ -54,7 +54,7 @@ describe('Chrono et points de passage', () => {
   it('le chrono attend le premier appui, et ne passe pas à 30 s sans prévenir', () => {
     const p = creerPartie(NIVEAU, R);
     for (let i = 0; i < 120; i++) avancerPartie(p, RIEN, R);
-    expect(p.chrono).toBe(180);
+    expect(p.chrono).toBe(240);
     p.lancee = true;
     p.chrono = 30.01;
     expect(avancerPartie(p, RIEN, R)).toContain('pluieFaiblit');

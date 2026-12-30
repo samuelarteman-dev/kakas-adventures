@@ -34,6 +34,8 @@ export const ENTIER = { saut: 0.7, pose: 1.4, mains: 1.7, coeur: 2.3, glissade: 
 export const GRAIN = { bras: 1.1, fonte: 2.4, chute: 4.4, flotte: 4.8, arrive: 7.3, serre: 7.9, duree: 10 } as const;
 export const EPURATION = { arret: 1.3, vanne: 1.9, station: 3.3, champ: 6.3, clin: 7.6, duree: 10 } as const;
 
+export const GAMEOVER = { couchant: 0.6, nuit: 3.4, coeur: 4, duree: 6 } as const;
+
 export const FINS: Record<TypeFin, { duree: number; reperes: readonly Repere[] }> = {
   entier: {
     duree: ENTIER.duree,
@@ -65,6 +67,14 @@ export const FINS: Record<TypeFin, { duree: number; reperes: readonly Repere[] }
       [EPURATION.station, 'bulle'],
       [EPURATION.station + 1.4, 'bulle'],
       [EPURATION.clin, 'coeur'],
+    ],
+  },
+  gameover: {
+    duree: GAMEOVER.duree,
+    reperes: [
+      [GAMEOVER.couchant, 'goutte'],
+      [GAMEOVER.nuit, 'bulle'],
+      [GAMEOVER.coeur, 'coeur'],
     ],
   },
 };

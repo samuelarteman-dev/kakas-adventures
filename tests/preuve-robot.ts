@@ -9,7 +9,7 @@ import { avancerPartie, creerPartie, type Evenement } from '../src/regles/partie
 import { jouerTout } from './robot';
 import { R } from './outils';
 
-export function prouver(nom: string, taille: number): void {
+export function prouver(nom: string, taille: number, duree?: readonly [number, number]): void {
   describe(`Le robot joue tout le niveau, départ en ${nom} (${taille})`, () => {
     const joue = jouerTout(taille);
 
@@ -39,6 +39,14 @@ export function prouver(nom: string, taille: number): void {
       expect(partie.fin!.secondes).toBeGreaterThan(0);
       expect(evenements).not.toContain('retour');
     });
+    if (duree) {
+      it(`il finit en ${duree[0]} à ${duree[1]} secondes`, () => {
+        for (const t of [partie.temps, R.chrono.duree - partie.chrono]) {
+          expect(t).toBeGreaterThanOrEqual(duree[0]);
+          expect(t).toBeLessThanOrEqual(duree[1]);
+        }
+      });
+    }
     it(`l'eau lui coûte ${eau.toFixed(1)} points : l'eau obligatoire reste donc sous 20`, () => {
       expect(eau).toBeLessThanOrEqual(20);
     });
@@ -47,10 +55,10 @@ export function prouver(nom: string, taille: number): void {
       expect(horsChamp).toBeLessThan(0.25);
       expect(secousse).toBeLessThan(50);
     });
-    it('il écrase au moins un rat, passe les trois points de passage et prend les trois dents', () => {
+    it('il écrase au moins un rat, passe les cinq points de passage et prend les trois dents', () => {
       const compter = (e: Evenement): number => evenements.filter((x) => x === e).length;
       expect(compter('rat')).toBeGreaterThanOrEqual(1);
-      expect(compter('passage')).toBe(3);
+      expect(compter('passage')).toBe(5);
       expect(compter('dent')).toBe(3);
     });
   });

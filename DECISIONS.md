@@ -59,7 +59,7 @@ Une ligne par choix que le document ne tranche pas.
 ### Technique
 
 - Outils de fabrication : Vite, TypeScript et Vitest (pour les tests). Aucun n'est livré avec le jeu.
-- `npm run page` réunit le jeu en une seule page, panneau compris, pour l'essayer d'un clic.
+- `npm run page` réunit le jeu en une seule page, pour l'essayer d'un clic. (Deux pages depuis les finitions.)
 - `src/textes.ts` ne contient que les textes déjà affichés. Les autres arrivent avec leurs scènes.
 
 ## Étape 2
@@ -71,7 +71,7 @@ Une ligne par choix que le document ne tranche pas.
 - Le rat obligatoire de la zone 3 : une fosse occupée par des rats, sous un mur infranchissable. On y tombe forcément sur une tête. (Revue après ton essai, voir « Retouches ».)
 - Les trous ont tous un fond, avec ou sans eau : pas de mort par chute, le document n'en parle pas.
 - Dans la colonne, la feuille s'ouvre dès que le saut est appuyé pendant la chute, autant de fois qu'on veut.
-- 40 grains : une trentaine sur le chemin, une dizaine dans les détours.
+- 40 grains (52 depuis les finitions) : une trentaine sur le chemin, une dizaine dans les détours.
 
 ### Ennemis
 
@@ -134,7 +134,7 @@ Une ligne par choix que le document ne tranche pas.
 ### Écran titre, scènes et boutons
 
 - L'écran titre reprend l'affiche d'un film d'amour : soleil couchant, couple main dans la main, sur un rebord de toilettes. Le bouton de départ pend au bout de la chaîne de la chasse.
-- L'ouverture dure 11,5 secondes, chaque scène de fin 10 secondes. « Passer » marche pour les quatre.
+- L'ouverture dure 11,5 secondes, chaque scène de fin 10 secondes, sauf « Game over » qui en dure 6. « Passer » marche pour toutes.
 - « Tirer encore la chasse » ramène à l'écran titre (changé après ton essai : avant, le jeu repartait directement).
 - « Passer » et le bouton de l'écran de score attendent 0,7 seconde et un appui neuf : un saut tenu ne fait rien sauter.
 - Échap et P passent aussi une scène.
@@ -155,14 +155,14 @@ Une ligne par choix que le document ne tranche pas.
 
 ### Panneau
 
-- Il reste accessible avec `?reglages=1`, fermé au départ. Le jeu normal ne le montre pas.
+- Il est fermé au départ. Le jeu normal ne le contient pas (voir « Finitions »).
 
 ## Retouches après ton premier essai
 
 ### Titre et fin de partie
 
 - Le document fait démarrer le son au premier appui sur « Tirer la chasse ». Ta demande d'une musique sur l'écran titre passe devant : elle part dès que le navigateur le permet, sinon au premier appui, n'importe où.
-- Le jeu n'a pas de vies : « game over » veut donc dire partie finie, avec l'une des trois fins. Après le score, retour à l'écran titre, puis l'ouverture, que « Passer » saute.
+- À ce moment-là, le jeu n'avait pas de vies : « game over » voulait dire partie finie. (Il en a trois depuis les finitions.) Après le score, retour à l'écran titre, puis l'ouverture, que « Passer » saute.
 - Une mort en route ramène toujours à la dernière bouée, comme le demande le document.
 - Entrée et espace lancent la partie même si aucun bouton n'est choisi.
 
@@ -194,3 +194,46 @@ Une ligne par choix que le document ne tranche pas.
 - Poussière au demi-tour et pendant la course, corps étiré dans la chute, marche en quatre temps.
 - Téléphone : la zone sensible déborde largement des trois boutons, sans changer leur dessin.
 - Écarté : le petit flottement en haut du saut. Il aurait changé le tableau de la section 3. Hauteurs et longueurs de saut n'ont pas bougé.
+
+## Finitions
+
+### Trognons de pomme
+
+- « À 100 » se lit sur la taille affichée : à 99,2, la barre montre 100, donc le trognon reste en place.
+- Kaka regagne 33 points tout rond, virgule comprise : il remonte d'un cran, jamais de deux.
+- Un trognon mangé efface « Tu as fondu » et « Il ne reste presque rien de toi » s'ils attendaient encore leur tour : ils ne sont plus vrais.
+- Kaka qui regrossit garde sa place et son élan. S'il est trop à l'étroit, il est posé à la place libre la plus proche, comme avec les boutons du panneau.
+
+### Vies
+
+- Une graine de vie remplit d'abord un cœur vide. S'il n'y en a pas, elle ajoute un cœur.
+- À 5 vies, une graine reste en place. Avec deux graines dans le niveau, cela n'arrive que dans la page d'essai.
+- Le contour des cœurs vides est éclairci : d'origine, il se perdait sur le cadre sombre.
+- La dernière disparition garde son animation d'une seconde. La scène « Game over » vient après.
+- « Dernière chance. » passe devant les autres messages, avec un bruit de battement de cœur.
+
+### Fin « Game over »
+
+- Le ciel, le village, la berge et le nénuphar sont ceux des autres scènes. La nuit, les étoiles s'allument, puis les fenêtres du village.
+- Un petit cœur monte au-dessus de Kakette à la fin. Elle regarde vers les égouts jusqu'au bout.
+- La ballade est jouée une fois et demie plus lentement. Elle continue sous l'écran de score.
+
+### Niveau
+
+- La zone 3 passe de 130 à 259 tuiles, la zone 4 de 120 à 243. C'est plus que « la moitié » : le robot court si vite qu'à moitié en plus, il finissait avant tes 112 secondes. La durée mesurable est passée devant.
+- La graine de vie de la zone 3 est dans un placard sous une terrasse, porte du côté droit : on la voit en descendant, puis on revient de deux pas.
+- Le chenal monte en escalier et le courant pousse vers l'arrière. Le premier courant est une simple flaque, pour comprendre sans risque.
+- Le tuyau des deux routes est coupé en deux : on peut changer d'avis au milieu.
+- Les neuf gouttes du métronome tombent ensemble. L'eau n'y a qu'une tuile de fond : on en ressort toujours, à toutes les tailles.
+- Sur le parcours, les quatre objets sont à 9,7 %, 29,3 %, 38,6 % et 93,7 %.
+
+### Pages et panneau
+
+- Le panneau n'est plus caché dans le jeu normal, il n'y est plus du tout, même avec `?reglages=1`. Cette adresse ne sert que sur l'ordinateur de développement.
+- Seul le jeu normal part sur Netlify.
+- « - 1 vie » s'arrête à 1 : pour voir le game over, il faut disparaître.
+- Les vies données au panneau n'augmentent pas le score.
+
+### Technique
+
+- Les murs d'une zone sont découpés en tranches de 1024 px : la zone 3 dépassait la largeur d'image que certains téléphones savent garder.

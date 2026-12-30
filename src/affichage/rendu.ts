@@ -1,6 +1,10 @@
 // Dessine une image du jeu : décor, objets, personnages, effets, compteurs et messages.
-import { dessinerBouee, dessinerEtiquette, dessinerFeuille, dessinerGoutte, dessinerGrain, dessinerLingette, dessinerNenuphar, dessinerRat } from '../dessins/bestiaire';
+import {
+  dessinerBouee, dessinerCoeur, dessinerCoeurVide, dessinerEtiquette, dessinerFeuille, dessinerGoutte, dessinerGrain, dessinerGraineDeVie, dessinerLingette, dessinerNenuphar,
+  dessinerRat, dessinerTrognon,
+} from '../dessins/bestiaire';
 import { hasard } from '../dessins/calque';
+import { halo } from '../dessins/details';
 import { blocDeTexte, largeurTexte } from '../dessins/police';
 import { TUILE, VUE_HAUTEUR, VUE_LARGEUR, type Reglages } from '../reglages';
 import { goutteDe, type Goutte } from '../regles/ennemis';
@@ -53,6 +57,19 @@ export function dessinerJeu(ctx: Ctx, scene: Scene): void {
       case 'grain':
         if (!fait) coller(ctx, image('grain', dessinerGrain), x - 4, y - 13 + Math.sin(horloge * 3.5 + o.col) * 1.4);
         break;
+      case 'trognon':
+        if (!fait) coller(ctx, image('trognon', dessinerTrognon), x - 8, y - 16);
+        break;
+      case 'graineVie': {
+        if (fait) break;
+        // Elle flotte dans un halo doré : impossible de la prendre pour un grain ordinaire.
+        const haut = y - 21 + Math.sin(horloge * 2.6) * 2;
+        ctx.globalAlpha = 0.8 + 0.2 * Math.sin(horloge * 4);
+        for (const r of [26, 17]) coller(ctx, image(`halo doré ${r}`, () => halo(r, '#FFC61A')), x - r, haut + 9 - r);
+        ctx.globalAlpha = 1;
+        coller(ctx, image('graine de vie', dessinerGraineDeVie), x - 8, haut);
+        break;
+      }
       case 'passage':
         coller(ctx, image(`bouée ${fait}`, () => dessinerBouee(fait)), x - 12, y - 42);
         break;
@@ -106,7 +123,11 @@ export function dessinerJeu(ctx: Ctx, scene: Scene): void {
       const { hauteur } = reglages.categories[categorieDe(kaka.taille, reglages)];
       coller(ctx, image(`feuille ${souffle}`, () => dessinerFeuille(souffle)), x - 20, y - hauteur - 20);
     }
+    const gonfle = effets.gonflement(reglages, kaka.taille);
+    ctx.save();
+    if (gonfle !== 1) ctx.translate(x, y), ctx.scale(gonfle, gonfle), ctx.translate(-x, -y);
     collerCaca(ctx, options, x, y, animation.versGauche);
+    ctx.restore();
   }
   lingettes('accrochee');
   dessinerEau(ctx, monde, camera, horloge, reglages, true);
@@ -160,10 +181,12 @@ function dessinerLumiere(ctx: Ctx, x: number, sol: number, age: number): void {
 }
 
 const ENCRE = '#17121C';
+/** Durée du battement d'un cœur gagné, en s. */
+const BATTEMENT = 0.9;
 
-/** En haut de l'écran : taille de Kaka, grains, temps restant. */
-export function dessinerCompteurs(ctx: Ctx, partie: Partie, reglages: Reglages, horloge: number): void {
-  const { taille } = partie.kaka;
+/** En haut de l'écran : taille de Kaka, grains, temps restant, vies. */
+export function dessinerCompteurs(ctx: Ctx, partie: Partie, reglages: Reglages, horloge: number, effets: Effets): void {
+  const taille = effets.tailleMontree(partie.kaka.taille);
   const texte = (t: string, x: number, y: number, c = '#FFFFFF'): void => coller(ctx, image(`compteur ${t} ${c}`, () => blocDeTexte(t, 200, c)), x - 1, y - 1);
   const cadre = (x: number, l: number): void => {
     rect(ctx, x + 1, 4, l - 2, 15, ENCRE);
@@ -193,6 +216,17 @@ export function dessinerCompteurs(ctx: Ctx, partie: Partie, reglages: Reglages, 
   dessinerNuage(ctx, 170, 6, horloge, secondes / reglages.chrono.duree);
   const lisible = `${Math.floor(secondes / 60)}:${String(secondes % 60).padStart(2, '0')}`;
   texte(lisible, 213 - largeurTexte(lisible), 8);
+
+  // Une vie, un cœur. Une vie perdue n'en laisse que le contour.
+  cadre(222, 5 + 9 * partie.coeurs);
+  for (let i = 0; i < partie.coeurs; i++) {
+    const [x, plein] = [226 + 9 * i, i < partie.vies];
+    const toile = plein ? image('cœur false', () => dessinerCoeur()) : image('cœur vide', dessinerCoeurVide);
+    // Le cœur gagné bat deux fois.
+    const age = i === partie.vies - 1 ? effets.battement : Infinity;
+    const e = age < BATTEMENT ? 1 + 0.7 * Math.abs(Math.sin((age / BATTEMENT) * Math.PI * 2)) * (1 - age / BATTEMENT / 2) : 1;
+    ctx.drawImage(toile, caler(x + 3.5 - 3.5 * e), caler(11.5 - 3.5 * e), 7 * e, 7 * e);
+  }
 }
 
 /** Un petit nuage : il pleut de moins en moins. */
@@ -211,6 +245,7 @@ export function dessinerMessage(ctx: Ctx, texte: string): void {
   const milieu = VUE_LARGEUR / 2;
   if (texte.startsWith(TEXTES.raoulArrive)) {
     const nom = image('nom de Raoul', () => blocDeTexte(TEXTES.raoulArrive, 300, '#FFCB7A', '#14040A'));
+    fondSombre(ctx, milieu - nom.width - 6, 22, nom.width * 2 + 12, nom.height * 2 + 4);
     ctx.drawImage(nom, milieu - nom.width, 24, nom.width * 2, nom.height * 2);
     const replique = image('réplique', () => blocDeTexte(TEXTES.raoulReplique, 300, ENCRE));
     const [x, y] = [VUE_LARGEUR - replique.width - 24, 54];
@@ -219,12 +254,18 @@ export function dessinerMessage(ctx: Ctx, texte: string): void {
   }
   const bloc = image(`message ${texte}`, () => blocDeTexte(texte, 300, '#FFFFFF'));
   const [x, y] = [Math.round(milieu - bloc.width / 2) - 7, 25];
-  ctx.globalAlpha = 0.88;
-  rect(ctx, x + 1, y, bloc.width + 12, bloc.height + 7, ENCRE);
-  rect(ctx, x, y + 1, bloc.width + 14, bloc.height + 5, ENCRE);
-  ctx.globalAlpha = 1;
-  rect(ctx, x + 2, y + bloc.height + 5, bloc.width + 10, 1, '#B86C34');
+  fondSombre(ctx, x, y, bloc.width + 14, bloc.height + 7);
   coller(ctx, bloc, x + 7, y + 4);
+}
+
+/** Le même fond pour tous les messages : sombre, coins cassés, un filet brun en bas. */
+function fondSombre(ctx: Ctx, x: number, y: number, l: number, h: number): void {
+  ctx.globalAlpha = 0.88;
+  rect(ctx, x + 1, y, l - 2, h, ENCRE);
+  rect(ctx, x, y + 1, 1, h - 2, ENCRE);
+  rect(ctx, x + l - 1, y + 1, 1, h - 2, ENCRE);
+  ctx.globalAlpha = 1;
+  rect(ctx, x + 2, y + h - 2, l - 4, 1, '#B86C34');
 }
 
 function bulleDeParole(ctx: Ctx, x: number, y: number, texte: HTMLCanvasElement): void {

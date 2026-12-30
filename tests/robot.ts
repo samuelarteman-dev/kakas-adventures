@@ -50,7 +50,7 @@ export interface OptionsRobot {
 export function chercher(
   depart: Partie,
   but: (p: Partie) => boolean,
-  { prixTaille = 12, largeur = 48, dureeMax = 90, refuser = () => false }: OptionsRobot = {},
+  { prixTaille = 12, largeur = 48, dureeMax = 160, refuser = () => false }: OptionsRobot = {},
 ): { commandes: Commandes[]; partie: Partie } | undefined {
   const TENUE = 6;
   let suites: Suite[] = [{ partie: copierPartie(depart), note: 0, commandes: RIEN, pas: 0 }];
@@ -155,7 +155,7 @@ export function jouerTout(taille: number, options: OptionsRobot = {}): { command
     const suivante = tactiqueRaoul(partie);
     commandes.push(suivante);
     avancerPartie(partie, suivante, R);
-    if (commandes.length > 200 / PAS) return undefined;
+    if (commandes.length > 240 / PAS) return undefined;
   }
   return { commandes, partie };
 }

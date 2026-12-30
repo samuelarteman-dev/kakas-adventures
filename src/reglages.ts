@@ -44,6 +44,8 @@ export interface Reglages {
   dureeMessage: number;
   dureeMessageMin: number;
 
+  vies: { depart: number; max: number };
+  trognon: { gain: number };
   chrono: { duree: number; alerte: number };
   choc: { perte: number; perteRaoul: number; invincible: number };
   colonne: { chuteLibre: number; chuteFeuille: number; freinage: number };
@@ -132,8 +134,15 @@ export const REGLAGES_ORIGINE: Reglages = {
   dureeMessage: 2.5, // temps d'affichage d'un message, s
   dureeMessageMin: 1.3, // temps d'affichage quand un autre message attend, s
 
+  vies: {
+    depart: 3, // vies au début du jeu, vie en cours comprise
+    max: 5, // jamais plus, même avec toutes les graines de vie
+  },
+  trognon: {
+    gain: 33, // points de taille rendus par un trognon de pomme : toujours un cran, jamais deux
+  },
   chrono: {
-    duree: 180, // temps donné pour tout le niveau, s
+    duree: 240, // temps donné pour tout le niveau, s
     alerte: 30, // temps restant qui déclenche « La pluie faiblit ! », s
   },
   choc: {

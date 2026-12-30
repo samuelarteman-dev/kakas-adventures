@@ -1,6 +1,6 @@
 # Kaka's Adventures
 
-Jeu de plateforme 2D dans le navigateur, sur ordinateur et sur téléphone. Étape 3 sur 3 : le jeu habillé, avec musique, scènes et record.
+Jeu de plateforme 2D dans le navigateur, sur ordinateur et sur téléphone. Six zones, trois vies, 4 minutes au chrono, quatre fins, musique et record.
 
 ## Lancer le jeu sur ton ordinateur
 
@@ -23,7 +23,8 @@ Ensuite, chaque changement envoyé sur cette branche met le jeu à jour tout seu
 ## Vérifier
 
 - `npm run build` fabrique le jeu dans le dossier `dist`.
-- `npm test` lance les tests automatiques, joueur robot compris (une quinzaine de secondes).
+- `npm test` lance les tests automatiques, joueur robot compris (moins d'une minute).
+- `npm run page` fabrique deux pages à ouvrir d'un clic : `page/index.html`, le jeu normal, et `page/essai.html`, le même jeu avec le bouton « Réglages ».
 
 ## Se repérer
 
@@ -33,6 +34,6 @@ Ensuite, chaque changement envoyé sur cette branche met le jeu à jour tout seu
 - `src/regles/` : les règles du jeu, sans aucun lien avec le navigateur.
 - `src/dessins/` : les personnages, les décors et l'alphabet, pixel par pixel. `details.ts` habille les six zones.
 - `src/affichage/vie.ts` : ce qui bouge dans les fonds.
-- `src/scenes/` : l'écran titre, l'ouverture et les trois fins.
+- `src/scenes/` : l'écran titre, l'ouverture et les quatre fins.
 - `src/son/` : les musiques, note par note, et les bruitages.
 - `DECISIONS.md` : les choix faits en route.

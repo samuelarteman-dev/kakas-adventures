@@ -1,15 +1,16 @@
-// Les trois scènes de fin. Tout est joué au premier degré : c'est une tragédie.
+// Les quatre scènes de fin. Tout est joué au premier degré : c'est une tragédie.
 import { collerCaca, clignement } from '../affichage/animation';
 import type { Decor } from '../affichage/decor';
 import { caler, coller, image, rect, type Ctx } from '../affichage/images';
-import { animerFond } from '../affichage/vie';
+import { animerFond, volDOiseaux } from '../affichage/vie';
 import { dessinerBulle, dessinerCoeur, dessinerGrain, dessinerNenuphar, dessinerTournesol } from '../dessins/bestiaire';
 import { dessinerCaca } from '../dessins/caca';
 import { Calque, hasard } from '../dessins/calque';
-import { THEMES } from '../dessins/decors';
+import { peindreFonds, THEMES } from '../dessins/decors';
+import { VILLAGE } from '../dessins/details';
 import { VUE_HAUTEUR, VUE_LARGEUR, type Categorie } from '../reglages';
 import type { TypeFin } from '../regles/partie';
-import { ENTIER as E, EPURATION as P, GRAIN as G } from './deroule';
+import { ENTIER as E, EPURATION as P, GAMEOVER as O, GRAIN as G } from './deroule';
 import { bras, doux, entre, gerbe, grosPlan, nappe, part, rideau, trempe } from './outils';
 
 const RIVIERE = 160;
@@ -18,7 +19,8 @@ const BRUN = ['#8A4B20', '#B86C34', '#6B3716'];
 export function dessinerFin(ctx: Ctx, type: TypeFin, t: number, categorie: Categorie, decor: Decor): void {
   if (type === 'entier') dessinerEntier(ctx, t, categorie, decor);
   else if (type === 'grain') dessinerGrainFinal(ctx, t, decor);
-  else dessinerEpuration(ctx, t, categorie);
+  else if (type === 'epuration') dessinerEpuration(ctx, t, categorie);
+  else dessinerGameOver(ctx, t, decor);
   rideau(ctx, VUE_LARGEUR / 2, 130, part(t, 0, 0.6) * 1.2);
 }
 
@@ -188,6 +190,60 @@ function dessinerGrainFinal(ctx: Ctx, t: number, decor: Decor): void {
   if (t > G.serre) grosPlan(ctx, lx, 132);
 }
 
+/** Le soleil se couche, la nuit tombe, et Kakette regarde toujours vers les égouts. */
+function dessinerGameOver(ctx: Ctx, t: number, decor: Decor): void {
+  const eau = THEMES[6]!.eau;
+  const [, milieu, pres] = decor.fond(6);
+  const couche = doux(part(t, O.couchant - 0.4, O.nuit - 0.4));
+  const nuit = doux(part(t, O.couchant + 0.5, O.nuit + 0.4));
+  /** Assombrit tout ce qui est déjà peint, vers le bleu de la nuit. */
+  const assombrir = (force: number): void => {
+    const vers = (fin: number): number => Math.round(255 + (fin - 255) * force);
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.fillStyle = `rgb(${vers(44)}, ${vers(52)}, ${vers(116)})`;
+    ctx.fillRect(0, 0, VUE_LARGEUR, VUE_HAUTEUR);
+    ctx.globalCompositeOperation = 'source-over';
+  };
+
+  coller(ctx, image('ciel sans soleil', () => peindreFonds(6, false)[0]), -100, 0);
+  coller(ctx, image('soleil qui part', soleil), 200 - 28, 134 - 28 + couche * 44);
+  // Le ciel passe au bleu : le couchant s'éteint par-dessous.
+  ctx.globalAlpha = nuit * 0.85;
+  ctx.drawImage(image('ciel de nuit', cielDeNuit), 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.globalAlpha = 1 - nuit;
+  volDOiseaux(ctx, -60, 60, t, 0);
+  ctx.globalAlpha = 1;
+  ctx.drawImage(milieu!, -60, 8);
+  ctx.drawImage(pres!, 40, 0);
+  nappe(ctx, RIVIERE, t * 0.7, eau);
+  for (let y = RIVIERE + 4; y < VUE_HAUTEUR; y += 3) {
+    const l = (26 + Math.sin(y * 1.7 + t * 3) * 12 - (y - RIVIERE) * 0.2) * (1 - couche);
+    if (l > 1) rect(ctx, 200 - l / 2 + Math.sin(y + t * 2) * 4, y, l, 1, eau.surface);
+  }
+  berge(ctx, decor);
+  assombrir(nuit * 0.8);
+
+  // Les étoiles s'allument une à une, puis les fenêtres du village.
+  for (let i = 0; i < 46; i++) {
+    const age = nuit * 1.6 - hasard(i, 91) * 1.2;
+    if (age <= 0) continue;
+    ctx.globalAlpha = Math.min(1, age * 2) * (0.65 + 0.35 * Math.sin(t * 2 + i * 1.7));
+    rect(ctx, hasard(i, 92) * VUE_LARGEUR, 6 + hasard(i, 93) ** 1.4 * 104, 1, i % 7 ? 1 : 2, i % 3 ? '#DDE4FF' : '#FFF3D0');
+  }
+  ctx.globalAlpha = nuit;
+  for (const [vx, vy] of VILLAGE) rect(ctx, vx - 60 - 3, vy + 8 + (vy === 121 ? -2 : 3), 3, 4, '#FFD98A');
+  ctx.globalAlpha = 1;
+
+  const houle = Math.sin(t * 1.8);
+  const [lx, ly] = [212, 156 + houle];
+  nenuphar(ctx, 46, lx, 153 + houle);
+  collerCaca(ctx, { categorie: 'gros', noeud: true, yeux: clignement(t, 1.9) ? 'fermes' : 'ouverts' }, lx, ly, true);
+  assombrir(nuit * 0.35);
+  coeur(ctx, lx, 128, part(t, O.coeur, O.coeur + 1.5), false);
+  if (t > O.nuit) grosPlan(ctx, lx - 26, 128);
+}
+
 function dessinerEpuration(ctx: Ctx, t: number, categorie: Categorie): void {
   if (t < P.station) dessinerVanne(ctx, t, categorie);
   else if (t < P.champ) dessinerStation(ctx, t - P.station, t, categorie);
@@ -287,6 +343,16 @@ function dessinerChamp(ctx: Ctx, t: number): void {
 }
 
 // Les images peintes une fois.
+
+function cielDeNuit(): Calque {
+  const c = new Calque(VUE_LARGEUR, VUE_HAUTEUR);
+  ['#1B2350', '#26306A', '#374485', '#4F5B9E', '#6F74B0'].forEach((t, i) => c.rect(0, i * 36, VUE_LARGEUR, i === 4 ? VUE_HAUTEUR : 36, t));
+  // Des bandes tramées, comme le ciel du soir.
+  for (let i = 1; i < 5; i++) for (let x = 0; x < VUE_LARGEUR; x++) for (let y = -6; y < 6; y++) if ((x + y) % 2 === 0 && (y < 0 ? y > -4 || x % 4 === 0 : y < 3)) c.point(x, i * 36 + y, ['#1B2350', '#26306A', '#374485', '#4F5B9E', '#6F74B0'][y < 0 ? i : i - 1]!);
+  return c;
+}
+
+const soleil = (): Calque => new Calque(57, 57).ovale(28, 28, 27, 27, '#FFD98A').ovale(28, 28, 23, 23, '#FFEFC0');
 
 function deversoir(): Calque {
   const c = new Calque(VUE_LARGEUR, VUE_HAUTEUR);

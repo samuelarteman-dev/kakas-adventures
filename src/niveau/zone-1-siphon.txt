@@ -7,6 +7,7 @@
 //   )  (  flaque avec courant    >  <  eau profonde avec courant, vers la droite ou la gauche
 //   /  marche qui bascule (antre de Raoul)      F  porte qui se ferme      S  grille de sortie
 //   D  départ   P  point de passage   g  grain de maïs   K  Kakette   A  arrivée
+//   t  trognon de pomme   v  graine de vie
 //   R  petit rat   x  limite où les rats font demi-tour   L  lingette   J  source de gouttes de javel
 //   a s e p r  aides à l'écran : avancer, sauter, eau, feuille, rat
 //   Un objet posé dans l'eau garde l'eau de la case à sa gauche.

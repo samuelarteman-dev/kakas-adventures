@@ -8,7 +8,7 @@ import { R } from './outils';
 /** Observe les rats pendant une minute : écart minimal entre voisins, plus long arrêt, demi-tours les plus rapprochés. */
 function observer(rats: Rat[]): { ecart: number; arret: number; demiTour: number; promenade: number } {
   const suivis = rats.map((r) => ({ arret: 0, tour: 0, sens: r.sens, min: r.x, max: r.x }));
-  let [ecart, arret, demiTour] = [Infinity, 0, Infinity];
+  let [ecart, arret, demiTour, sortie] = [Infinity, 0, Infinity, -Infinity];
   for (let t = PAS; t < 60; t += PAS) {
     const avant = rats.map((r) => r.x);
     avancerRats(rats, R);
@@ -22,11 +22,12 @@ function observer(rats: Rat[]): { ecart: number; arret: number; demiTour: number
         [s.sens, s.tour] = [rat.sens, t];
       }
       [s.min, s.max] = [Math.min(s.min, rat.x), Math.max(s.max, rat.x)];
-      expect(rat.x).toBeGreaterThanOrEqual(rat.min - 1e-6);
-      expect(rat.x).toBeLessThanOrEqual(rat.max + 1e-6);
+      sortie = Math.max(sortie, rat.min - rat.x, rat.x - rat.max);
       for (const autre of rats.slice(i + 1)) if (autre.vivant && autre.y === rat.y) ecart = Math.min(ecart, Math.abs(autre.x - rat.x));
     });
   }
+  // Aucun rat ne sort jamais de sa promenade.
+  expect(sortie).toBeLessThanOrEqual(1e-6);
   const vivants = suivis.filter((_, i) => rats[i]!.vivant);
   return { ecart, arret, demiTour, promenade: Math.min(...vivants.map((s) => s.max - s.min)) };
 }

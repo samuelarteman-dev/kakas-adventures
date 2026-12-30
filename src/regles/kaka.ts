@@ -277,12 +277,13 @@ function tientEn(monde: Monde, categorie: Categorie, c: ReglagesCategorie, x: nu
 
 /**
  * Change la taille d'un coup, sans jamais coincer Kaka dans un mur : s'il grossit
- * dans un tuyau, il se retrouve à la place libre la plus proche.
+ * dans un endroit trop étroit, il se retrouve à la place libre la plus proche.
  */
 export function imposerTaille(kaka: Kaka, monde: Monde, taille: number, reglages: Reglages): void {
   kaka.taille = taille;
   const categorie = categorieDe(taille, reglages);
   const c = reglages.categories[categorie];
+  if (tientEn(monde, categorie, c, kaka.x, kaka.y)) return;
   const places: Point[] = [];
   for (let dx = -6 * TUILE; dx <= 6 * TUILE; dx++) {
     for (let dy = -6 * TUILE; dy <= TUILE; dy++) places.push({ x: dx, y: dy });

@@ -1,6 +1,6 @@
-// Les quatre musiques du jeu, écrites note par note. Mélodies originales. Sans navigateur, donc testable.
+// Les musiques du jeu, écrites note par note. Mélodies originales. Sans navigateur, donc testable.
 
-export type NomMorceau = 'titre' | 'ballade' | 'egouts' | 'raoul';
+export type NomMorceau = 'titre' | 'ballade' | 'adieu' | 'egouts' | 'raoul';
 export type Timbre = 'violon' | 'harpe' | 'nappe' | 'basse' | 'goutte' | 'claquement' | 'cuivre' | 'gronde';
 
 /** Une note : hauteur (numéro de touche de piano numérique), début et durée en pas. */
@@ -175,4 +175,7 @@ const RAOUL: Morceau = {
   batterie: ['k--ks---k-k-s-tt', 'k--ks---k-kts-tt'],
 };
 
-export const MORCEAUX: Record<NomMorceau, Morceau> = { titre: TITRE, ballade: BALLADE, egouts: EGOUTS, raoul: RAOUL };
+/** La ballade au ralenti, pour Kakette toute seule. */
+const ADIEU: Morceau = { ...BALLADE, pas: BALLADE.pas * 1.5 };
+
+export const MORCEAUX: Record<NomMorceau, Morceau> = { titre: TITRE, ballade: BALLADE, adieu: ADIEU, egouts: EGOUTS, raoul: RAOUL };

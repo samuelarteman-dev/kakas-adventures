@@ -46,6 +46,58 @@ export const dessinerGrain = (): Calque =>
     { K: '#6A3E00', J: '#FFC61A', O: '#E08E00', W: '#FFF3A8', C: '#FFF2CF' },
   );
 
+/** Les couleurs du trognon et de la graine de vie, lettre par lettre. */
+export const PALETTE_TRESORS = {
+  K: '#3B1F0E', T: '#7A4A22', F: '#5FAE3A', f: '#3E7F2A', R: '#D8323A', r: '#9C1826', H: '#FF8A7A', C: '#FFF1C9', c: '#E8CE93',
+  N: '#4A2410', k: '#6A3E00', J: '#FFC61A', O: '#E08E00', W: '#FFF3A8', E: '#FFF2CF', Q: '#F0304A', q: '#B81A34', w: '#FFC2CC',
+};
+
+/** Trognon de pomme, 16 × 16. */
+export const TROGNON = [
+  '......KK..KKK...',
+  '......KTKKFFFK..',
+  '.......KTKfFK...',
+  '...KKKKKTKKKKK..',
+  '..KRHRRRTRRRRrK.',
+  '..KRHRRRRRRRRrK.',
+  '...KRRCCCCCRrK..',
+  '....KKCCCCcKK...',
+  '.....KCNCNcK....',
+  '.....KCCNCcK....',
+  '.....KCCCCcK....',
+  '....KKCCCCcKK...',
+  '...KRRCCCCCRrK..',
+  '..KRHRRRRRRRRrK.',
+  '..KRRRRRRRRRrrK.',
+  '...KKKK.KK.KKK..',
+];
+export const dessinerTrognon = (): Calque => depuisTexte(TROGNON, PALETTE_TRESORS);
+
+/** Graine de vie, 16 × 20 : deux fois un grain de maïs, avec un cœur dessus. */
+export const GRAINE_DE_VIE = [
+  '.....kkkkkk.....',
+  '...kkJJJJJJkk...',
+  '..kJWWJJJJJJOk..',
+  '.kJWWJJJJJJJJOk.',
+  '.kJWJJJJJJJJJOk.',
+  'kJWWJQQJJQQJJJOk',
+  'kJWJQwQQQQQQJJOk',
+  'kJWJQQQQQQQqJJOk',
+  'kJJJQQQQQQQqJJOk',
+  'kJJJJQQQQQqJJJOk',
+  'kJJJJJQQQqJJJJOk',
+  '.kJJJJJQqJJJJOk.',
+  '.kJJJJJJJJJJJOk.',
+  '..kJJJJJJJJJOk..',
+  '..kOJJJJJJJOOk..',
+  '...kkEEEEEEkk...',
+  '....kEEEEEEk....',
+  '.....kEEEEk.....',
+  '......kEEk......',
+  '.......kk.......',
+];
+export const dessinerGraineDeVie = (): Calque => depuisTexte(GRAINE_DE_VIE, PALETTE_TRESORS);
+
 /** Goutte de javel, 8 × 11. */
 export const dessinerGoutte = (): Calque =>
   depuisTexte(
@@ -136,12 +188,16 @@ export function dessinerTournesol(r: number, yeux?: 'ouverts' | 'fermes'): Calqu
   return c;
 }
 
+const PETIT_COEUR = ['.KK.KK.', 'KRRKRRK', 'KRWRRRK', 'KRRRRDK', '.KRRDK.', '..KDK..', '...K...'];
+/** Une vie perdue : le contour du petit cœur, et rien dedans. Éclairci, pour se lire sur le cadre sombre. */
+export const dessinerCoeurVide = (): Calque => depuisTexte(PETIT_COEUR.map((r) => r.replace(/[^K.]/g, '.')), { K: '#A84C5E' });
+
 /** Un cœur, de 7 ou 11 px de large. */
 export function dessinerCoeur(grand = false): Calque {
   return depuisTexte(
     grand
       ? ['..KKK...KKK..', '.KRRRK.KRRRK.', 'KRWWRRKRRRRRK', 'KRWRRRRRRRRRK', 'KRRRRRRRRRRRK', '.KRRRRRRRRDK.', '..KRRRRRRDK..', '...KRRRRDK...', '....KRRDK....', '.....KDK.....', '......K......']
-      : ['.KK.KK.', 'KRRKRRK', 'KRWRRRK', 'KRRRRDK', '.KRRDK.', '..KDK..', '...K...'],
+      : PETIT_COEUR,
     { K: '#6A0C1C', R: '#F0304A', W: '#FFC2CC', D: '#B81A34' },
   );
 }

@@ -21,7 +21,7 @@ import { creerPanneau, type Panneau } from './panneau/panneau';
 import { copierReglages, PAS, type Categorie } from './reglages';
 import { Horloge } from './regles/horloge';
 import { categorieDe, imposerTaille, tailleAffichee } from './regles/kaka';
-import { avancerPartie, commencerZone, copierPartie, creerPartie, type Fin, type Partie } from './regles/partie';
+import { avancerPartie, changerVies, commencerZone, copierPartie, creerPartie, type Fin, type Partie } from './regles/partie';
 import { EPURATION, FINS, OUVERTURE, REPERES_OUVERTURE, type Repere } from './scenes/deroule';
 import { dessinerFin } from './scenes/fins';
 import { dessinerOuverture } from './scenes/ouverture';
@@ -276,9 +276,11 @@ for (const geste of ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click']
   }, true);
 }
 
-// Panneau de réglages : adresse terminée par ?reglages=1, ou page d'essai qui le demande.
+// Panneau de réglages : dans la page d'essai, et sur l'ordinateur de développement avec ?reglages=1.
+// Le jeu normal ne le contient pas : cette partie disparaît de sa construction.
+const ESSAI = import.meta.env.DEV ? new URLSearchParams(location.search).get('reglages') === '1' : import.meta.env.MODE === 'essai';
 let panneau: Panneau | undefined;
-if (new URLSearchParams(location.search).get('reglages') === '1' || document.documentElement.dataset.reglages === '1') {
+if (ESSAI) {
   const enJeu = (): boolean => etape === 'jeu' && partie.etat === 'jeu';
   panneau = creerPanneau(scene, reglages, {
     imposerTaille(categorie) {
@@ -286,8 +288,11 @@ if (new URLSearchParams(location.search).get('reglages') === '1' || document.doc
       imposerTaille(partie.kaka, partie.monde, reglages.categories[categorie].tailleMax, reglages);
       precedente = partie;
     },
+    changerVies(combien) {
+      if (enJeu() && partie.vies + combien > 0) changerVies(partie, combien, reglages);
+    },
     allerEnZone(numero) {
-      // Kaka garde sa taille du moment, et le chrono repart de 3 minutes.
+      // Kaka garde sa taille du moment, et le chrono repart de 4 minutes.
       const taille = enJeu() ? partie.kaka.taille : partie.passage.taille;
       son.demarrer();
       commencer(commencerZone(NIVEAU, reglages, numero, taille));
@@ -329,7 +334,7 @@ function jouerReperes(reperes: readonly Repere[], avant: number): void {
 /** La musique qui va avec ce qui se passe. */
 function musiqueVoulue(): NomMorceau | undefined {
   if (etape === 'titre') return 'titre';
-  if (etape !== 'jeu') return 'ballade';
+  if (etape !== 'jeu') return (etape === 'fin' || etape === 'score') && fin.type === 'gameover' ? 'adieu' : 'ballade';
   const phase = partie.raoul?.phase ?? 'absent';
   if (phase === 'vaincu') return 'ballade';
   if (phase === 'vacille') return undefined;
@@ -352,7 +357,7 @@ function dessiner(ecoule: number): void {
   const vue = entreDeux(precedente, partie, horloge.fraction);
   const place = camera.avancer(vue, ecoule);
   dessinerJeu(ctx, { partie: vue, camera: place, reglages, decor, effets, animation, horloge: anime });
-  dessinerCompteurs(ctx, vue, reglages, anime);
+  dessinerCompteurs(ctx, vue, reglages, anime, effets);
   if (messages.actuel !== undefined) dessinerMessage(ctx, messages.actuel);
   rideau(ctx, vue.kaka.x - place.x, vue.kaka.y - 10 - place.y, 0.05 + age / RIDEAU);
 }
@@ -395,7 +400,7 @@ function image(instant: number): void {
   const texte = etape === 'jeu' ? (messages.actuel ?? '') : '';
   if (message.textContent !== texte) message.textContent = texte;
   const { kaka } = partie;
-  panneau?.montrerTaille(tailleAffichee(kaka.taille), categorieDe(kaka.taille, reglages));
+  panneau?.montrer(tailleAffichee(kaka.taille), categorieDe(kaka.taille, reglages), partie.vies);
   // Les décors se peignent d'avance, une zone par image, derrière l'écran titre.
   if (etape === 'titre' || etape === 'ouverture') decor.preparerUneZone();
 }

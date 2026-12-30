@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
     "test": "vitest run",
-    "page": "npm run build && node outils/page-unique.mjs"
+    "page": "npm run build && vite build --mode essai --outDir dist-essai && node outils/page-unique.mjs"
   },
   "devDependencies": {
     "typescript": "^7.1.2",

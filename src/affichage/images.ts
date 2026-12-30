@@ -4,12 +4,21 @@ import type { Calque } from '../dessins/calque';
 export type Ctx = CanvasRenderingContext2D;
 
 export function versToile(calque: Calque): HTMLCanvasElement {
-  const toile = document.createElement('canvas');
-  toile.width = calque.l;
-  toile.height = calque.h;
+  return enTranches(calque, calque.l)[0]!;
+}
+
+/** Découpe une image très longue : beaucoup de téléphones ne savent pas garder plus de 4096 px de large. */
+export function enTranches(calque: Calque, largeur: number): HTMLCanvasElement[] {
   const donnees = new ImageData(new Uint8ClampedArray(calque.pixels.buffer), calque.l, calque.h);
-  toile.getContext('2d')!.putImageData(donnees, 0, 0);
-  return toile;
+  const tranches: HTMLCanvasElement[] = [];
+  for (let x = 0; x < calque.l; x += largeur) {
+    const toile = document.createElement('canvas');
+    toile.width = Math.min(largeur, calque.l - x);
+    toile.height = calque.h;
+    toile.getContext('2d')!.putImageData(donnees, -x, 0);
+    tranches.push(toile);
+  }
+  return tranches;
 }
 
 /**
