@@ -115,3 +115,44 @@ Une ligne par choix que le document ne tranche pas.
 - Six boutons ajoutés au panneau pour aller directement à une zone. Le jeu normal ne les montre pas.
 - Le joueur robot n'a que les trois commandes d'un joueur. Ses appuis sont rejoués dans une partie neuve pour vérifier le résultat.
 - Le décor d'essai de l'étape 1 ne sert plus qu'aux tests.
+
+## Étape 3
+
+### Image
+
+- Le jeu est peint en 384 × 216 puis agrandi sans flou. En dessous de 4 fois, l'agrandissement est un nombre entier quand on y perd moins de 12 % de place. Le reste devient des bandes noires.
+- Tous les textes sont écrits avec un alphabet en pixels dessiné pour le jeu. Aucune police téléchargée.
+- La taille de Kaka se lit sur une barre avec deux repères, un par changement de taille.
+- Un petit nuage à côté du chrono pleut de moins en moins, comme la pluie du décor.
+- Le jaune vif est réservé à la javel qui tombe. Les vieilles traînées du décor sont ternes, pour ne tromper personne.
+- Au changement de zone, les briques des deux couleurs se mélangent sur deux tuiles, et un gros tuyau cache le raccord.
+- Les points de passage sont des bouées de sauvetage, à cause du message « Sauvé des eaux. ».
+- L'antre de Raoul a des projecteurs et un cordon de velours : il est videur.
+- Sous l'eau, une ligne sur trois passe devant Kaka : on le voit tremper sans perdre son brun.
+- Aux moments forts des scènes, un gros plan montre la moitié de l'image deux fois plus grande.
+
+### Écran titre, scènes et boutons
+
+- L'écran titre reprend l'affiche d'un film d'amour : soleil couchant, couple main dans la main, sur un rebord de toilettes. Le bouton de départ pend au bout de la chaîne de la chasse.
+- L'ouverture dure 11,5 secondes, chaque scène de fin 10 secondes. « Passer » marche pour les quatre.
+- « Tirer encore la chasse » relance directement le jeu, sans repasser l'ouverture.
+- « Passer » et le bouton de l'écran de score attendent 0,7 seconde et un appui neuf : un saut tenu ne fait rien sauter.
+- Échap et P passent aussi une scène.
+- Le bouton du son est sur l'écran titre et dans la pause. Le choix est retenu d'une visite à l'autre.
+- Pendant la pause, en portrait ou quand l'onglet est caché, le son se tait.
+
+### Son
+
+- Trois musiques originales en boucle : la ballade (32 secondes), les égouts (31 secondes), Raoul (20 secondes). La ballade revient dès que Raoul est à terre.
+- Le bruit de la pluie suit le chrono, seconde par seconde. Il s'arrête quand Raoul est vaincu.
+- La goutte de javel s'entend quand elle touche le sol, pour les gouttes proches de Kaka.
+
+### Record
+
+- Un premier score supérieur à zéro est un nouveau record.
+- L'écran de score montre « Nouveau record ! » ou, à la même place, « Record : {score} ».
+- Si le navigateur refuse de retenir le record, il vit le temps de la visite.
+
+### Panneau
+
+- Il reste accessible avec `?reglages=1`, fermé au départ. Le jeu normal ne le montre pas.
