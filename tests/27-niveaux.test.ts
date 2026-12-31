@@ -1,6 +1,6 @@
-// Plusieurs niveaux : chacun s'ouvre en gagnant le précédent, garde son record, et se décrit dans sa fiche.
+// Plusieurs niveaux : tous ouverts, chacun garde son record et se décrit dans sa fiche.
 import { describe, expect, it } from 'vitest';
-import { MeilleurScore, NiveauxOuverts } from '../src/memoire';
+import { MeilleurScore, NiveauxGagnes } from '../src/memoire';
 import { NIVEAUX } from '../src/niveau/niveaux';
 
 function memoire(contenu: Record<string, string> = {}) {
@@ -10,27 +10,22 @@ const interdite = (): never => {
   throw new Error('Mémoire interdite');
 };
 
-describe('Niveaux ouverts', () => {
-  it('au départ, seul le premier', () => {
-    expect(new NiveauxOuverts(2, () => memoire()).nombre).toBe(1);
-  });
-  it('gagner un niveau ouvre le suivant, et il le reste à la visite d’après', () => {
+describe('Niveaux gagnés', () => {
+  it('un niveau gagné garde son cœur à la visite d’après', () => {
     const m = memoire();
-    new NiveauxOuverts(2, () => m).gagner(0);
-    expect(new NiveauxOuverts(2, () => m).nombre).toBe(2);
+    new NiveauxGagnes(() => m).gagner(1);
+    const gagnes = new NiveauxGagnes(() => m);
+    expect([0, 1, 2].map((r) => gagnes.a(r))).toEqual([false, true, false]);
   });
-  it('gagner le dernier n’ouvre rien, regagner le premier ne referme rien', () => {
-    const ouverts = new NiveauxOuverts(2, () => memoire({ 'kaka-niveaux': '2' }));
-    ouverts.gagner(1);
-    ouverts.gagner(0);
-    expect(ouverts.nombre).toBe(2);
+  it('l’ancienne case prouve encore les victoires d’avant', () => {
+    const gagnes = new NiveauxGagnes(() => memoire({ 'kaka-niveaux': '3' }));
+    expect([0, 1, 2].map((r) => gagnes.a(r))).toEqual([true, true, false]);
   });
-  it('une mémoire abîmée ou interdite ne donne ni niveau en trop, ni panne', () => {
-    for (const valeur of ['', 'abc', '-3', '0', '1.5']) expect(new NiveauxOuverts(2, () => memoire({ 'kaka-niveaux': valeur })).nombre).toBe(1);
-    expect(new NiveauxOuverts(2, () => memoire({ 'kaka-niveaux': '99' })).nombre).toBe(2);
-    const ouverts = new NiveauxOuverts(2, interdite);
-    ouverts.gagner(0);
-    expect(ouverts.nombre).toBe(2);
+  it('une mémoire abîmée ou interdite ne donne ni cœur en trop, ni panne', () => {
+    for (const valeur of ['', 'abc', '-3', '1.5']) expect([0, 1, 2].some((r) => new NiveauxGagnes(() => memoire({ 'kaka-gagnes': valeur, 'kaka-niveaux': valeur })).a(r))).toBe(false);
+    const gagnes = new NiveauxGagnes(interdite);
+    gagnes.gagner(0);
+    expect(gagnes.a(0)).toBe(true);
   });
 });
 

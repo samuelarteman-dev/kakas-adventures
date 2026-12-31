@@ -28,11 +28,7 @@ export function dessinerTitre(ctx: Ctx, t: number, { decor, sousTitre }: Affiche
   if (decor === 'espace') dessinerEspace(ctx, t);
   else if (decor === 'prairie') dessinerFeteAuLoin(ctx, t);
   else dessinerCouchant(ctx, t);
-  const [l1, l2] = [image('titre haut', () => grandTitre(TEXTES.titre.split(' ')[0]!)), image('titre bas', () => grandTitre(TEXTES.titre.split(' ')[1]!))];
-  coller(ctx, l1, (VUE_LARGEUR - l1.width) / 2, 3);
-  coller(ctx, l2, (VUE_LARGEUR - l2.width) / 2, 43);
-  const phrase = image(`affiche ${sousTitre}`, () => blocDeTexte(sousTitre, 300, '#FFF8DC', decor === 'espace' ? '#0A0E22' : decor === 'prairie' ? '#1A0A34' : '#5A1F3E'));
-  coller(ctx, phrase, (VUE_LARGEUR - phrase.width) / 2, 90);
+  poserLeTitre(ctx, sousTitre, decor === 'espace' ? '#0A0E22' : decor === 'prairie' ? '#1A0A34' : '#5A1F3E');
 
   if (decor === 'espace') tourne(ctx, COUPLE.x, HAUT_DU_VOL + 8, Math.sin(t * 0.5) * 0.24, () => dessinerCouple(ctx, COUPLE.x, HAUT_DU_VOL + 20 + Math.sin(t * 0.9) * 2, t, 27));
   else if (decor === 'prairie') dessinerSurLeToit(ctx, t);
@@ -43,6 +39,15 @@ export function dessinerTitre(ctx: Ctx, t: number, { decor, sousTitre }: Affiche
     const [x, y] = decor === 'espace' ? [COUPLE.x, HAUT_DU_VOL + 16] : decor === 'prairie' ? [TOIT.x, TOIT.y] : [COUPLE.x, COUPLE.y];
     coller(ctx, coeur, x - 3 + Math.sin(t * 4) * 2, y - 34 - age * 26);
   }
+}
+
+/** Le nom du jeu, toujours à la même place, et une phrase en dessous. `encre` : le contour de la phrase. */
+export function poserLeTitre(ctx: Ctx, phrase: string, encre: string): void {
+  const [l1, l2] = [image('titre haut', () => grandTitre(TEXTES.titre.split(' ')[0]!)), image('titre bas', () => grandTitre(TEXTES.titre.split(' ')[1]!))];
+  coller(ctx, l1, (VUE_LARGEUR - l1.width) / 2, 3);
+  coller(ctx, l2, (VUE_LARGEUR - l2.width) / 2, 43);
+  const bloc = image(`affiche ${phrase}`, () => blocDeTexte(phrase, 300, '#FFF8DC', encre));
+  coller(ctx, bloc, (VUE_LARGEUR - bloc.width) / 2, 90);
 }
 
 function dessinerCouchant(ctx: Ctx, t: number): void {

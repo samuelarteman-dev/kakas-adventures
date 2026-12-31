@@ -376,7 +376,7 @@ Deux documents l'ont dessiné. Le second (« version 2 ») remplace le premier l
 
 **La porte du niveau**
 
-- Si tu as déjà gagné la station avant l'arrivée du festival, il s'ouvre tout seul. Le jeu le sait grâce à ton record : une partie perdue ne compte que ses grains, donc un record au-dessus du total des grains est une victoire.
+- (Remplacé par l'aventure complète : tous les niveaux sont ouverts.) Si tu as déjà gagné la station avant l'arrivée du festival, il s'ouvre tout seul. Le jeu le sait grâce à ton record : une partie perdue ne compte que ses grains, donc un record au-dessus du total des grains est une victoire.
 
 **La page d'essai**
 
@@ -384,3 +384,25 @@ Deux documents l'ont dessiné. Le second (« version 2 ») remplace le premier l
 - Le curseur « part de tirs qui visent Kaka » règle le rythme normal et la cohue ensemble.
 - L'avertissement ne descend jamais sous ce que demande la règle. En dessous, Gros n'a plus le temps de sortir.
 - Si un temps « au plus long » passe sous le « au plus court », c'est le plus court qui compte.
+
+## L'aventure complète
+
+**Partie 1 : le festival sous verrou**
+
+- Trois parties témoins du festival, 40 images et l'empreinte de tous ses sons sont enregistrées avant le chantier. `tests/26`, `tests/48` et `node outils/images-festival.cjs comparer` les revérifient.
+
+**Partie 2 : l'écran titre et l'aventure**
+
+- Une aventure reprise à la vie 2 ou 3 commence par le passage qui y mène (le cœur de bulles, l'étoile filante), puis l'ouverture. « Passer » saute l'un et l'autre.
+- L'aventure se retient à la fin de chaque vie réussie. Une page rechargée au milieu d'un niveau recommence ce niveau, avec ce qui est déjà gagné.
+- Rejouer un niveau derrière sa porte ne touche ni à l'aventure en cours, ni à son total. Le record et le petit cœur, eux, comptent dans les deux cas.
+- Une vie ratée affiche son score et le record, mais pas de total : seules les fins heureuses y entrent.
+- Le bilan remplace le texte de la fin du festival : ses trois lignes, et « Vie 3 sur 3 : réussie » au-dessus.
+- « Retour » existe aussi sur l'écran de score de l'aventure, et dans le petit choix « Reprendre » ou « Repartir de zéro ». Sans lui, un doigt restait coincé.
+- L'écran de score d'un niveau choisi seul mène aux portes avec Échap.
+- « Tirer encore la chasse » ramène à l'affiche du niveau, comme avant.
+- Le petit cœur se donne à la fin « Entier » et à la fin « Grain ». Un record d'avant les cœurs, assez haut pour prouver une victoire, donne le sien.
+- Derrière sa porte, un niveau sans musique d'affiche fait entendre celle de son parcours.
+- La phrase « Kévin a faim. Tout recommence. » reste 3,2 secondes à l'écran. La main porte le pyjama rayé, et le nœud rouge reste sur la tomate : c'est tout ce que le jeu dira.
+- L'étincelle de l'écran titre fait son tour en 16 secondes : station, scène, cuvette, galerie, tuyau, cœur de bulles, station.
+- Un écran n'obéit qu'à un appui neuf, 0,45 seconde après son arrivée. Une touche tenue qui se répète ne compte jamais.

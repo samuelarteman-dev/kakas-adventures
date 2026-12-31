@@ -38,7 +38,7 @@ Un niveau tient dans une fiche, au format décrit par `src/niveau/fiche.ts`. Le 
 | Zones, avec leur rôle et leur décor | un fichier texte par zone dans `src/niveau/`, assemblés par `assembler` |
 | Physique et valeurs réglables | `src/reglages.ts` |
 | Habits des ennemis | `habits` dans la fiche, dessins dans `src/dessins/` |
-| Affiche de l'écran titre | `affiche` dans la fiche, dessin dans `src/scenes/titre.ts` |
+| Affiche du niveau | `affiche` dans la fiche, dessin dans `src/scenes/titre.ts` |
 | Réincarnation, ouverture et fins | `src/scenes/`, minutage dans `src/scenes/deroule.ts` |
 | Musiques | `src/son/morceaux.ts` |
 | Bruits propres au lieu | `src/son/bruitages.ts`, puis `bruits` dans la fiche |
@@ -58,8 +58,8 @@ Depuis le festival : les paires de fesses et leurs six tempéraments, leurs quat
 2. **Assemble-les** avec `assembler` : pour chacune, un numéro, un nom, un rôle, un décor et une place. Ajoute le boss et les fins ratées.
 3. **Donne un nom à chaque décor** dans `NomDecor`. TypeScript réclame alors ses couleurs (`THEMES`) et ses fonds (`peindreFonds`) : il ne laisse rien oublier.
 4. **Pose la grande règle nouvelle** dans `src/regles/`, avec ses valeurs dans `src/reglages.ts`. Elle doit rester inactive dans les autres niveaux.
-5. **Écris la fiche**, puis ajoute-la à la fin de `NIVEAUX` dans `src/niveau/niveaux.ts`. Le choix du niveau, « Vie suivante » et le record suivent tout seuls. Pour la page d'essai, ajoute ses curseurs dans `src/panneau/valeurs.ts` et une ligne dans `propres`, à la fin de `src/main.ts`. Cette ligne accepte aussi des boutons (`essais`), pour déclencher tout de suite ce qu'on veut essayer.
+5. **Écris la fiche**, puis ajoute-la à la fin de `NIVEAUX` dans `src/niveau/niveaux.ts`. « Vie suivante » et le record suivent tout seuls. Il reste à dessiner sa porte dans `src/dessins/portes.ts` et `src/scenes/portes.ts`. Pour la page d'essai, ajoute ses curseurs dans `src/panneau/valeurs.ts` et une ligne dans `propres`, à la fin de `src/main.ts`. Cette ligne accepte aussi des boutons (`essais`), pour déclencher tout de suite ce qu'on veut essayer.
 6. **Prouve que rien d'autre n'a bougé** : `npm test` rejoue les parties témoins des niveaux 1 et 2. Ajoute celles du dernier niveau fini **avant** de toucher au code.
 7. **Prouve que le niveau se termine** : un robot en Gros, en Moyen, en Petit, comme dans `tests/robot.ts`.
 
-L'ordre de la liste est l'ordre d'ouverture : gagner un niveau (« Entier » ou « Grain ») ouvre le suivant.
+L'ordre de la liste est l'ordre de l'aventure. Tous les niveaux sont ouverts à tout le monde, derrière leur porte.

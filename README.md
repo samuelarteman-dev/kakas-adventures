@@ -34,6 +34,6 @@ Ensuite, chaque changement envoyé sur cette branche met le jeu à jour tout seu
 - `src/regles/` : les règles du jeu, sans aucun lien avec le navigateur.
 - `src/dessins/` : les personnages, les décors et l'alphabet, pixel par pixel. `details.ts` habille les zones des égouts. Pour le festival : `fesses.ts`, `foule.ts` et `graffitis.ts`.
 - `src/affichage/vie.ts` : ce qui bouge dans les fonds. `vie-station.ts` et `rendu-station.ts` : la même chose pour la station, ODILE comprise. `rendu-festival.ts` : les fesses, les projectiles, la vague et les deux boss du festival.
-- `src/scenes/` : l'écran titre, la réincarnation, les ouvertures et les fins. Leur minutage est dans `deroule.ts`.
+- `src/scenes/` : l'écran titre, les trois portes, les affiches, les passages, les ouvertures, les fins et la boucle. Leur minutage est dans `deroule.ts`.
 - `src/son/` : les musiques, note par note, et les bruitages.
 - `DECISIONS.md` : les choix faits en route.

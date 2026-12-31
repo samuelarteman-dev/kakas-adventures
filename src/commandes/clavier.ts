@@ -13,7 +13,8 @@ const TOUCHES: Record<string, Action | 'pause'> = {
   p: 'pause',
 };
 
-export function brancherClavier(manette: Manette, basculerPause: () => void): void {
+/** `arreter` : la pause, ou le retour en arrière. Seule la touche Échap fait les deux. */
+export function brancherClavier(manette: Manette, arreter: (echap: boolean) => void): void {
   /** Touches tenues, repérées par leur place : Maj ou Verr. Maj ne les bloque pas. */
   const tenues = new Map<string, Action>();
 
@@ -25,7 +26,7 @@ export function brancherClavier(manette: Manette, basculerPause: () => void): vo
     if (e.target instanceof HTMLButtonElement && e.key === ' ') return;
     e.preventDefault();
     if (e.repeat) return;
-    if (action === 'pause') return basculerPause();
+    if (action === 'pause') return arreter(e.key === 'Escape');
     tenues.set(e.code, action);
     manette.appuyer(action, e.code);
   });

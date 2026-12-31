@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { Messages } from '../src/affichage/messages';
 import { messageEnBas } from '../src/affichage/rendu';
-import { NiveauxOuverts } from '../src/memoire';
+import { NiveauxGagnes } from '../src/memoire';
 import { NIVEAUX } from '../src/niveau/niveaux';
 import { STATION } from '../src/niveau/station';
 import { STATION_MONDE } from '../src/niveau/station-monde';
@@ -81,20 +81,19 @@ describe('Étoile filante', () => {
   });
 });
 
-describe('Le niveau 2 s’ouvre et reste ouvert', () => {
+describe('Le niveau 2 : ouvert à tout le monde, et son cœur se retient', () => {
   const memoire = (): { getItem(c: string): string | null; setItem(c: string, v: string): void } => {
     const contenu: Record<string, string> = {};
     return { getItem: (c) => contenu[c] ?? null, setItem: (c, v) => void (contenu[c] = v) };
   };
-  it('fermé tant que le niveau 1 n’est pas gagné, ouvert ensuite, et encore ouvert à la visite suivante', () => {
+  it('pas de cœur sans victoire, un cœur ensuite, et encore à la visite suivante', () => {
     const m = memoire();
     expect(NIVEAUX.map((n) => n.nom).slice(0, 2)).toEqual(['Les égouts', 'La station']);
-    expect(new NiveauxOuverts(NIVEAUX.length, () => m).nombre).toBe(1);
-    // Jouer sans gagner ne change rien.
-    expect(new NiveauxOuverts(NIVEAUX.length, () => m).nombre).toBe(1);
-    new NiveauxOuverts(NIVEAUX.length, () => m).gagner(0);
-    expect(new NiveauxOuverts(NIVEAUX.length, () => m).nombre).toBe(2);
-    expect(new NiveauxOuverts(NIVEAUX.length, () => m).nombre).toBe(2);
+    expect(new NiveauxGagnes(() => m).a(1)).toBe(false);
+    new NiveauxGagnes(() => m).gagner(1);
+    expect(new NiveauxGagnes(() => m).a(1)).toBe(true);
+    // Gagner la station ne dit rien des égouts.
+    expect(new NiveauxGagnes(() => m).a(0)).toBe(false);
   });
   it('trois vies et une taille de 100 au départ', () => {
     const p = creerPartie(STATION_MONDE, RS);

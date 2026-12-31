@@ -43,7 +43,7 @@ export interface SceneDeFin extends Scene {
   dessiner(ctx: Ctx, t: number, categorie: Categorie, decor: Decor, restes: boolean): void;
 }
 
-/** L'écran titre quand ce niveau est choisi. */
+/** L'affiche du niveau, derrière sa porte. */
 export interface Affiche {
   decor: 'couchant' | 'espace' | 'prairie';
   sousTitre: string;
@@ -68,7 +68,7 @@ export interface Boss {
 }
 
 export interface Fiche {
-  /** Le bouton du choix ajoute son rang devant : « 1. Les égouts ». */
+  /** Sa porte ajoute son rang devant : « 1. Les égouts ». */
   nom: string;
   affiche: Affiche;
   /** Les zones avec leur rôle, leur décor et leur place, le boss, et la fin d'une partie ratée. */
@@ -87,7 +87,7 @@ export interface Fiche {
   /** Les messages à l'écran, événement par événement. */
   messages: Readonly<Partial<Record<Evenement, string>>>;
   musiques: Readonly<Record<'ouverture' | 'parcours' | 'victoire', NomMusique>> & {
-    /** Celle de l'écran titre, si ce niveau a la sienne. */
+    /** Celle de l'affiche, et de derrière la porte. Sinon, on entend celle du parcours. */
     readonly titre?: NomMusique;
     /** Les zones qui ont leur propre scène, par numéro. */
     readonly zones?: Readonly<Partial<Record<number, NomMusique>>>;

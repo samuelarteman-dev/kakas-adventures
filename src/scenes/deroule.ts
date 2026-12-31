@@ -337,3 +337,24 @@ export const FINS_FESTIVAL: Record<'entier' | 'grain' | 'engrais', { duree: numb
     ],
   },
 };
+
+/** L'écran titre : la poignée descend, puis toute l'image part dans la cuvette. */
+export const TOURBILLON = { tire: 0.32, tourne: 0.42, duree: 1.85 } as const;
+
+/** L'entrée dans une cabine : la porte s'ouvre en grand, ils entrent, on plonge derrière eux. */
+export const ENTREE = { ouvre: 0.3, plonge: 0.35, duree: 1.05 } as const;
+
+/** La boucle : 9 secondes au maximum, de la colline du festival à la fenêtre de Kévin. */
+export const BOUCLE = { pousse: 0.3, fruits: 0.95, noeud: 1.75, main: 2.1, cueille: 2.55, assiette: 3.1, pique: 4.05, miam: 4.55, facade: 5, lumiere: 5.75, accueil: 8.2, duree: 9 } as const;
+export const REPERES_BOUCLE: readonly Repere[] = [
+  [BOUCLE.pousse, 'glisse'],
+  [BOUCLE.fruits, 'pop'],
+  [BOUCLE.fruits + 0.18, 'pop'],
+  [BOUCLE.noeud, 'coeur'],
+  [BOUCLE.cueille, 'bouchon'],
+  [BOUCLE.assiette + 0.3, 'atterrissage'],
+  [BOUCLE.assiette + 0.44, 'atterrissage'],
+  [BOUCLE.pique, 'pique'],
+  [BOUCLE.miam, 'croque'],
+  [BOUCLE.lumiere, 'bouton'],
+];

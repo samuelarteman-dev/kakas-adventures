@@ -1,6 +1,9 @@
-// Ce que le navigateur retient : un record par niveau, les niveaux ouverts et le choix du son. Jamais bloquant, rien n'est envoyé nulle part.
+// Ce que le navigateur retient : un record par niveau, les niveaux gagnés, l'aventure en cours et le choix du son. Jamais bloquant, rien n'est envoyé nulle part.
 
-const CASE_NIVEAUX = 'kaka-niveaux';
+const CASE_AVENTURE = 'kaka-aventure';
+const CASE_GAGNES = 'kaka-gagnes';
+/** Celle d'avant, quand les niveaux s'ouvraient un par un. On la lit encore, on n'y écrit plus. */
+const ANCIENNE_CASE_NIVEAUX = 'kaka-niveaux';
 const CASE_SON = 'kaka-son';
 
 /** Le seul accès à la mémoire. Navigation privée, mémoire pleine ou interdite : on fait sans. */
@@ -29,33 +32,92 @@ function lireNombre(cle: string, memoire: () => Memoire): number {
   return Number.isSafeInteger(lu) && lu > 0 ? lu : 0;
 }
 
-/** Les niveaux déjà ouverts. Le premier l'est toujours, les autres se gagnent. */
-export class NiveauxOuverts {
-  private ouverts: number;
+/**
+ * Ce record prouve-t-il une victoire ? Une partie perdue ne compte que ses grains : au-dessus du total des grains, elle a été gagnée.
+ * C'est ce qui donne son cœur à un niveau gagné avant que les cœurs existent.
+ */
+export const prouveUneVictoire = (record: number, grains: number, parGrain: number): boolean => record > grains * parGrain;
 
-  /** `total` : le nombre de niveaux du jeu. */
-  constructor(private readonly total: number, private readonly memoire: () => Memoire = duNavigateur) {
-    this.ouverts = Math.min(total, Math.max(1, lireNombre(CASE_NIVEAUX, memoire)));
+/** Les niveaux déjà gagnés : un petit cœur sous leur porte, et rien d'autre. Tous les niveaux sont ouverts à tout le monde. */
+export class NiveauxGagnes {
+  private readonly rangs: Set<number>;
+
+  constructor(private readonly memoire: () => Memoire = duNavigateur) {
+    this.rangs = new Set((lire(CASE_GAGNES, memoire) ?? '').split(',').filter((r) => /^\d$/.test(r)).map(Number));
+    // L'ancienne case comptait les niveaux ouverts : le troisième ne s'ouvrait qu'en ayant gagné les deux premiers.
+    for (let i = 0; i + 1 < Math.min(9, lireNombre(ANCIENNE_CASE_NIVEAUX, memoire)); i++) this.rangs.add(i);
   }
 
-  get nombre(): number {
-    return this.ouverts;
+  a(rang: number): boolean {
+    return this.rangs.has(rang);
   }
 
-  /** Le niveau de rang `rang` (0 pour le premier) vient d'être gagné : le suivant s'ouvre, s'il existe. */
   gagner(rang: number): void {
-    const nombre = Math.min(this.total, rang + 2);
-    if (nombre <= this.ouverts) return;
-    this.ouverts = nombre;
-    ecrire(CASE_NIVEAUX, String(nombre), this.memoire);
+    if (this.rangs.has(rang)) return;
+    this.rangs.add(rang);
+    ecrire(CASE_GAGNES, [...this.rangs].sort().join(','), this.memoire);
   }
 }
 
+/** Une vie réussie : son score et ses grains. */
+export interface VieReussie {
+  score: number;
+  grains: number;
+}
+
 /**
- * Ce record prouve-t-il une victoire ? Une partie perdue ne compte que ses grains : au-dessus du total des grains, elle a été gagnée.
- * Sans ça, celui qui a fini le dernier niveau devrait le regagner le jour où un nouveau niveau arrive.
+ * L'aventure : trois vies à la suite. Seules les fins heureuses comptent.
+ * Elle reste en mémoire d'une visite à l'autre. Sans mémoire, elle vit le temps de la visite.
  */
-export const prouveUneVictoire = (record: number, grains: number, parGrain: number): boolean => record > grains * parGrain;
+export class Aventure {
+  private vies: VieReussie[];
+
+  constructor(private readonly total: number, private readonly memoire: () => Memoire = duNavigateur) {
+    this.vies = Aventure.relire(lire(CASE_AVENTURE, memoire), total);
+  }
+
+  /** « 9850/41,8200/38 » : une vie par virgule. N'importe quoi d'autre vaut zéro aventure. */
+  private static relire(texte: string | null, total: number): VieReussie[] {
+    if (!texte || !/^\d{1,9}\/\d{1,4}(,\d{1,9}\/\d{1,4})*$/.test(texte)) return [];
+    const vies = texte.split(',').map((v) => v.split('/').map(Number)).map(([score, grains]) => ({ score: score!, grains: grains! }));
+    // Une aventure finie ne se reprend pas : la suivante repart de zéro.
+    return vies.length < total ? vies : [];
+  }
+
+  /** Le rang du niveau à jouer : 0 pour la première vie. */
+  get rang(): number {
+    return Math.min(this.vies.length, this.total - 1);
+  }
+  /** Y a-t-il de quoi reprendre ? */
+  get enCours(): boolean {
+    return this.vies.length > 0 && this.vies.length < this.total;
+  }
+  get finie(): boolean {
+    return this.vies.length >= this.total;
+  }
+  get score(): number {
+    return this.vies.reduce((somme, v) => somme + v.score, 0);
+  }
+  get grains(): number {
+    return this.vies.reduce((somme, v) => somme + v.grains, 0);
+  }
+
+  repartir(): void {
+    this.vies = [];
+    this.retenir();
+  }
+
+  /** La vie de rang `rang` se finit bien. Une vie déjà comptée ne se compte pas deux fois. */
+  reussir(rang: number, vie: VieReussie): void {
+    if (rang !== this.vies.length || this.finie) return;
+    this.vies.push(vie);
+    this.retenir();
+  }
+
+  private retenir(): void {
+    ecrire(CASE_AVENTURE, this.finie ? '' : this.vies.map((v) => `${v.score}/${v.grains}`).join(','), this.memoire);
+  }
+}
 
 /** Le meilleur score d'un niveau, dans la case donnée par sa fiche. 0 s'il n'y en a pas, ou si la mémoire contient n'importe quoi. */
 export class MeilleurScore {

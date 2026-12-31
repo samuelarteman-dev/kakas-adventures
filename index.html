@@ -28,30 +28,45 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z" /></svg>
         </button>
       </div>
-      <div id="ecran-titre" hidden>
+      <div id="ecran-accueil" class="affiche" hidden>
         <h1 class="lecture"></h1>
-        <p id="sous-titre" class="lecture"></p>
+        <p class="lecture phrase"></p>
+        <button type="button" id="bouton-aventure" class="bouton"></button>
+        <button type="button" id="bouton-niveaux" class="bouton discret"></button>
+        <button type="button" class="bouton discret bouton-son"></button>
+      </div>
+      <div id="ecran-portes" class="affiche" hidden>
+        <button type="button" class="porte"></button>
+        <button type="button" class="porte"></button>
+        <button type="button" class="porte"></button>
+        <button type="button" class="bouton discret bouton-son"></button>
+      </div>
+      <div id="ecran-titre" class="affiche" hidden>
+        <h1 class="lecture"></h1>
+        <p class="lecture phrase"></p>
         <button type="button" id="bouton-depart" class="bouton"></button>
         <p id="record"></p>
-        <div id="choix-niveau" hidden></div>
         <button type="button" class="bouton discret bouton-son"></button>
       </div>
       <button type="button" id="bouton-passer" class="bouton discret" hidden></button>
       <div id="ecran-pause" class="voile" hidden>
         <h2></h2>
         <button type="button" class="bouton" id="bouton-reprendre"></button>
+        <button type="button" class="bouton discret" id="bouton-quitter"></button>
         <button type="button" class="bouton discret bouton-son"></button>
       </div>
       <div id="ecran-fin" class="voile" hidden>
+        <p class="vie"></p>
         <h2></h2>
         <p class="recit"></p>
         <p class="score"></p>
         <p class="record"></p>
         <div class="boutons">
-          <button type="button" class="bouton" id="bouton-suivante" hidden></button>
-          <button type="button" class="bouton" id="bouton-rejouer"></button>
+          <button type="button" class="bouton" id="bouton-suite"></button>
+          <button type="button" class="bouton discret" id="bouton-autre"></button>
         </div>
       </div>
+      <button type="button" id="bouton-retour" class="bouton discret" hidden></button>
       <div id="ecran-portrait" class="voile" hidden><p></p></div>
     </main>
     <script type="module" src="/src/main.ts"></script>

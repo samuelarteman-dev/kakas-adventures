@@ -47,7 +47,7 @@ export class Son {
   /** Les bruits passent par là : un seul fil à couper pour un silence total. */
   private bruits: GainNode | undefined;
   private lecture: Lecture | undefined;
-  /** Les concerts et la foule passent par ce filtre. Les musiques des autres niveaux, jamais. */
+  /** Toutes les musiques et la foule passent par ce filtre. */
   private porte: BiquadFilterNode | undefined;
   private foules: GainNode | undefined;
   private suivi: Suivi | undefined;
@@ -134,7 +134,7 @@ export class Son {
     if (estConcert(nom)) return this.ouvrirConcert(nom, depart);
     const sortie = this.ctx.createGain();
     sortie.gain.value = VOLUME_MUSIQUE;
-    sortie.connect(this.general!);
+    sortie.connect(this.porte!);
     this.lecture = { nom, sortie, origine: maintenant + 0.15, fait: 0 };
   }
 

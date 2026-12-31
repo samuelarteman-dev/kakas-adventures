@@ -155,6 +155,21 @@ export function hasard(a: number, b = 0, c = 0): number {
   return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
 }
 
+/** Le même dessin en plus petit : chaque pixel est la moyenne d'un carré de `n` pixels. */
+export function reduire(c: Calque, n: number): Calque {
+  const petit = new Calque(Math.floor(c.l / n), Math.floor(c.h / n));
+  for (let y = 0; y < petit.h; y++) for (let x = 0; x < petit.l; x++) {
+    let [r, v, b, pleins] = [0, 0, 0, 0];
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const p = c.lire(x * n + i, y * n + j);
+      if (p === 0) continue;
+      [r, v, b, pleins] = [r + (p & 255), v + ((p >> 8) & 255), b + ((p >> 16) & 255), pleins + 1];
+    }
+    if (pleins * 2 >= n * n) petit.point(x, y, (0xff000000 | (Math.round(b / pleins) << 16) | (Math.round(v / pleins) << 8) | Math.round(r / pleins)) >>> 0);
+  }
+  return petit;
+}
+
 /** Dégradé vertical par bandes, avec un tramage de pixels entre deux bandes. */
 export function degrade(c: Calque, teintes: readonly string[], haut = 0, bas = c.h): void {
   const n = teintes.length;

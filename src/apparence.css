@@ -106,18 +106,74 @@ button {
   }
 }
 
-#ecran-titre {
+/* L'écran titre, les trois portes et les affiches : des boutons posés sur le dessin. */
+.affiche {
   position: absolute;
   left: var(--image-gauche);
   top: var(--image-haut);
   width: var(--image-largeur);
   height: var(--image-hauteur);
 }
-#ecran-titre > * {
+.affiche > * {
   position: absolute;
   margin: 0;
 }
-/* Le bouton pend au bout de la chaîne : sa place suit celle du dessin, dans « scenes/titre.ts ». */
+/* Près du bord droit, un bouton garde la largeur de son texte. */
+.affiche > .bouton {
+  width: max-content;
+}
+/* Le premier pend au bout de la chaîne : sa place suit celle du dessin, dans « scenes/accueil.ts ». */
+#bouton-aventure,
+#bouton-niveaux {
+  left: calc(var(--px) * 290);
+  top: calc(var(--px) * 120);
+  transform: translate(-50%, -50%);
+}
+#bouton-niveaux {
+  top: calc(var(--px) * 161);
+}
+#bouton-aventure:active {
+  transform: translate(-50%, calc(-50% + var(--px) * 5));
+}
+#bouton-niveaux:active {
+  transform: translate(-50%, calc(-50% + var(--px)));
+}
+/* La chasse est tirée : les boutons partent dans la cuvette avec le reste. */
+.aspire {
+  pointer-events: none;
+}
+.aspire > .bouton {
+  animation: aspire 1s 0.4s cubic-bezier(0.5, 0, 0.9, 0.6) both;
+}
+.aspire > #bouton-aventure {
+  top: calc(var(--px) * 126);
+}
+@keyframes aspire {
+  to {
+    left: calc(var(--px) * 98);
+    top: calc(var(--px) * 133);
+    transform: translate(-50%, -50%) rotate(620deg) scale(0);
+  }
+}
+/* Une porte est déjà dessinée : le bouton est invisible, et large comme sa cabine. */
+.porte {
+  top: calc(var(--px) * 26);
+  width: calc(var(--px) * 108);
+  height: calc(var(--px) * 184);
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.porte:nth-child(1) {
+  left: calc(var(--px) * 15);
+}
+.porte:nth-child(2) {
+  left: calc(var(--px) * 138);
+}
+.porte:nth-child(3) {
+  left: calc(var(--px) * 261);
+}
+/* Le même bouton pend au bout de la chaîne de chaque affiche : « scenes/titre.ts ». */
 #bouton-depart {
   left: calc(var(--px) * 266);
   top: calc(var(--px) * 146);
@@ -131,39 +187,15 @@ button {
   top: calc(var(--px) * 171);
   transform: translateX(-50%);
 }
-/* Le choix du niveau, une fois le deuxième ouvert : sur le rebord, à droite du couple. */
-#choix-niveau {
-  right: calc(var(--px) * 5);
-  bottom: calc(var(--px) * 4);
-  display: flex;
-  gap: calc(var(--px) * 5);
-}
-#choix-niveau .bouton {
-  min-height: 0;
-  padding: calc(var(--px) * 3) calc(var(--px) * 6);
-}
-/* Le rebord est bas de plafond : au doigt, la zone sensible déborde du dessin pour garder ses 64 px. */
-@media (pointer: coarse) {
-  #choix-niveau .bouton {
-    position: relative;
-  }
-  #choix-niveau .bouton::after {
-    content: '';
-    position: absolute;
-    right: calc(var(--px) * -2.5);
-    bottom: calc(var(--px) * -5);
-    left: calc(var(--px) * -2.5);
-    height: 64px;
-  }
-}
-#choix-niveau [aria-pressed='true'] {
-  border-color: #3b1f0e;
-  background: #ffd84a;
-  box-shadow: inset 0 var(--px) 0 #fff3a8;
-}
-#ecran-titre .bouton-son {
+.affiche > .bouton-son {
   top: calc(var(--px) * 5);
   right: calc(var(--px) * 5);
+}
+#bouton-retour {
+  position: absolute;
+  z-index: 3;
+  left: max(calc(var(--image-gauche) + var(--px) * 5), calc(12px + var(--marge-g)));
+  top: max(calc(var(--image-haut) + var(--px) * 5), calc(12px + var(--marge-h)));
 }
 #bouton-passer {
   position: absolute;

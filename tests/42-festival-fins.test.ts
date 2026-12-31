@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { Messages } from '../src/affichage/messages';
 import { messageEnBas } from '../src/affichage/rendu';
-import { NiveauxOuverts, prouveUneVictoire } from '../src/memoire';
+import { NiveauxGagnes, prouveUneVictoire } from '../src/memoire';
 import { FESTIVAL } from '../src/niveau/festival';
 import { FESTIVAL_MONDE } from '../src/niveau/festival-monde';
 import { NIVEAUX } from '../src/niveau/niveaux';
@@ -84,22 +84,19 @@ describe('Preuve 12 : Pur engrais', () => {
   });
 });
 
-describe('Preuve 13 : le niveau 3 s’ouvre et reste ouvert', () => {
+describe('Le niveau 3 : ouvert à tout le monde, et son cœur se retient', () => {
   const memoire = (contenu: Record<string, string> = {}) => ({ getItem: (c: string) => contenu[c] ?? null, setItem: (c: string, v: string) => void (contenu[c] = v) });
-  it('fermé tant que le niveau 2 n’est pas gagné, ouvert ensuite, et encore ouvert à la visite suivante', () => {
+  it('chaque niveau gagné garde son cœur, dans n’importe quel ordre', () => {
     const m = memoire();
-    const visite = (): NiveauxOuverts => new NiveauxOuverts(NIVEAUX.length, () => m);
+    const visite = (): NiveauxGagnes => new NiveauxGagnes(() => m);
     expect(NIVEAUX.map((n) => n.nom)).toEqual(['Les égouts', 'La station', 'Le festival']);
-    expect(visite().nombre).toBe(1);
+    visite().gagner(2);
     visite().gagner(0);
-    // Le niveau 1 gagné, même deux fois, n'ouvre que le niveau 2.
+    // Le niveau 1 gagné deux fois ne donne rien de plus.
     visite().gagner(0);
-    expect(visite().nombre).toBe(2);
-    visite().gagner(1);
-    expect(visite().nombre).toBe(3);
-    expect(visite().nombre).toBe(3);
+    expect([0, 1, 2].map((r) => visite().a(r))).toEqual([true, false, true]);
   });
-  it('un niveau 2 gagné avant l’arrivée du niveau 3 l’ouvre. Un niveau 2 perdu, jamais', () => {
+  it('un niveau gagné avant l’arrivée des cœurs a droit au sien. Un niveau perdu, jamais', () => {
     const { monde, reglages } = NIVEAUX[1]!;
     const grains = monde.objets.filter((o) => o.type === 'grain').length;
     const toutRamasse = grains * reglages.score.grain;
