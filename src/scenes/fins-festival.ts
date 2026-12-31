@@ -467,12 +467,16 @@ function dessinerLAspiration(ctx: Ctx, t: number): void {
 function dessinerDansLeTuyau(ctx: Ctx, t: number): void {
   const age = t - P.mains;
   rect(ctx, 0, 0, VUE_LARGEUR, VUE_HAUTEUR, '#123024');
-  // Les anneaux défilent vers le bas : on monte, vite.
-  for (let i = -1; i < 5; i++) {
-    const y = i * 62 + ((age * 330) % 62);
-    rect(ctx, 0, y, VUE_LARGEUR, 20, '#2E7A44');
-    rect(ctx, 0, y, VUE_LARGEUR, 3, '#7CD88C');
-    rect(ctx, 0, y + 17, VUE_LARGEUR, 3, '#1A4A2C');
+  // Les anneaux défilent sans hâte, pour ne pas clignoter. Ce sont les filets d'air qui disent la vitesse.
+  for (let i = -1; i < 4; i++) {
+    const y = i * 84 + ((age * 190) % 84);
+    rect(ctx, 0, y, VUE_LARGEUR, 22, '#1F5834');
+    rect(ctx, 0, y, VUE_LARGEUR, 2, '#4C9C62');
+    rect(ctx, 0, y + 20, VUE_LARGEUR, 2, '#163E26');
+  }
+  for (let i = 0; i < 34; i++) {
+    const y = ((hasard(i, 996) + age * (1.6 + hasard(i, 997))) % 1) * 300 - 50;
+    rect(ctx, 24 + hasard(i, 998) * 336, y, 1, 26 + hasard(i, 999) * 22, i % 3 ? '#4C9C62' : '#A8E8B8');
   }
   for (const [x, l, a] of [[0, 34, 0.55], [350, 34, 0.55], [34, 30, 0.25], [320, 30, 0.25]] as const) {
     ctx.globalAlpha = a;

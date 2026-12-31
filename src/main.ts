@@ -587,7 +587,7 @@ if (import.meta.env.DEV) {
     lire: () => partie,
     etape: () => etape,
     age: () => age,
-    commencer, manette, commencerZone, son, effets, choisirNiveau,
+    commencer, manette, commencerZone, son, effets, camera, choisirNiveau,
     get reglages() { return reglages; },
     get NIVEAU() { return fiche.monde; },
     /** Montre un instant précis d'une scène, et s'y arrête. */

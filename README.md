@@ -23,7 +23,7 @@ Ensuite, chaque changement envoyé sur cette branche met le jeu à jour tout seu
 ## Vérifier
 
 - `npm run build` fabrique le jeu dans le dossier `dist`.
-- `npm test` lance les tests automatiques, joueur robot compris (environ une minute).
+- `npm test` lance les tests automatiques, joueur robot compris (deux à trois minutes).
 - `npm run page` fabrique deux pages à ouvrir d'un clic : `page/index.html`, le jeu normal, et `page/essai.html`, le même jeu avec le bouton « Réglages ».
 
 ## Se repérer
@@ -32,8 +32,8 @@ Ensuite, chaque changement envoyé sur cette branche met le jeu à jour tout seu
 - `src/textes.ts` : tous les textes.
 - `src/niveau/` : une fiche par niveau et ses zones, un caractère par tuile. Pour en ajouter un : `NIVEAUX.md`.
 - `src/regles/` : les règles du jeu, sans aucun lien avec le navigateur.
-- `src/dessins/` : les personnages, les décors et l'alphabet, pixel par pixel. `details.ts` habille les zones des égouts.
-- `src/affichage/vie.ts` : ce qui bouge dans les fonds. `vie-station.ts` et `rendu-station.ts` : la même chose pour la station, ODILE comprise. `rendu-festival.ts` : les trous, les projectiles et les deux boss du festival.
+- `src/dessins/` : les personnages, les décors et l'alphabet, pixel par pixel. `details.ts` habille les zones des égouts. Pour le festival : `fesses.ts`, `foule.ts` et `graffitis.ts`.
+- `src/affichage/vie.ts` : ce qui bouge dans les fonds. `vie-station.ts` et `rendu-station.ts` : la même chose pour la station, ODILE comprise. `rendu-festival.ts` : les fesses, les projectiles, la vague et les deux boss du festival.
 - `src/scenes/` : l'écran titre, la réincarnation, les ouvertures et les fins. Leur minutage est dans `deroule.ts`.
 - `src/son/` : les musiques, note par note, et les bruitages.
 - `DECISIONS.md` : les choix faits en route.

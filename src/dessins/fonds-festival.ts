@@ -253,13 +253,13 @@ export function peindreParoi(monde: Monde, zone: Zone): Paroi | undefined {
     const bois = { cuvette: ['#3A2450', '#6A4478', '#D8B8DC'], rangee: ['#2A2A50', '#50507C', '#C4CCF0'], ruee: ['#30224C', '#5A3E78', '#D8C0E8'] }[decor] as unknown as readonly [string, string, string];
     const accroches: (Rectangle & { dessin: Calque })[] = [];
     /** Un objet du décor, posé là où rien ne le cache, au plus près de l'endroit voulu. */
-    const accrocher = (x: number, y: number, dessin: Calque): void => {
+    const accrocher = (x: number, y: number, dessin: Calque, graffiti?: true): void => {
       for (let essai = 0; essai < 20; essai++) {
         const ici = { x: Math.round(x + essai * 16), y: Math.round(y), l: dessin.l, h: dessin.h };
         const coins = [[ici.x, y], [ici.x + ici.l, y], [ici.x, y + ici.h], [ici.x + ici.l, y + ici.h], [ici.x + ici.l / 2, y + ici.h / 2]] as const;
         if (ici.x + ici.l > l || !coins.every(([a, b]) => libre(Math.min(l - 1, a), Math.min(SOL - 1, b)))) continue;
         if (accroches.some((r) => ici.x < r.x + r.l && r.x < ici.x + ici.l && ici.y < r.y + r.h && r.y < ici.y + ici.h)) continue;
-        accroches.push({ ...ici, dessin });
+        accroches.push({ ...ici, dessin, ...(graffiti && { graffiti }) });
         return;
       }
     };
@@ -269,10 +269,10 @@ export function peindreParoi(monde: Monde, zone: Zone): Paroi | undefined {
     if (decor === 'cuvette') accrocher(500, HAUT_DE_PAROI + 12, eteindre(dessinerPlan(), joint, 0.58));
     if (decor === 'rangee') for (let x = 420, i = 0; x < l; x += 640, i++) accrocher(x, HAUT_DE_PAROI + 14, eteindre(reveil(), joint, 0.35));
     for (let x = 150, i = zone.numero; x < l - 60; x += 268, i++) accrocher(x, HAUT_DE_PAROI + 12 + (i % 3) * 14, pencher(dessinerPanneau(PANNEAUX[i % PANNEAUX.length]!, [0, 3, 2, 1, 2, 0][i % 6]!, bois), (i % 2 ? 1 : -1) * 0.07));
-    for (let x = 60, i = 0; x < l - 30; x += 190, i++) accrocher(x + hasard(i, zone.numero) * 60, HAUT_DE_PAROI + 14 + hasard(i, 77) * 60, eteindre(smileyCaca(18, '#E8C23A', '#5A3A10', '#2A1C10'), joint, 0.4));
+    for (let x = 60, i = 0; x < l - 30; x += 190, i++) accrocher(x + hasard(i, zone.numero) * 60, HAUT_DE_PAROI + 14 + hasard(i, 77) * 60, eteindre(smileyCaca(18, '#E8C23A', '#5A3A10', '#2A1C10'), joint, 0.4), true);
     const graffitis = poserGraffitis(monde, zone, zone.numero * 7 + 3, encres, [6, l - 6], [HAUT_DE_PAROI + 8, SOL - 4], accroches);
     for (const { x, y, dessin } of [...graffitis, ...accroches]) c.coller(dessin, x, y);
-    return { calque: c, graffitis };
+    return { calque: c, graffitis: [...graffitis, ...accroches.filter((a) => a.graffiti).map(({ x, y, dessin }) => ({ x, y, dessin, quoi: 'autocollant' }))] };
   }
   if (decor === 'sousLeToit') {
     // Les platines, au fond de la scène. La DJ, elle, vole.

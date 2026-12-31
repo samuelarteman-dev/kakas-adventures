@@ -4,7 +4,7 @@
 
 ## Les cinq ingrédients
 
-1. **Une ouverture animée** : ils naissent, ils s'aiment, on les sépare. 12 secondes au maximum. Avant elle, à partir du niveau 2, la réincarnation : 8 secondes au maximum.
+1. **Une ouverture animée** : ils naissent, ils s'aiment, on les sépare. 12 secondes au maximum, 18 pour le festival. Avant elle, à partir du niveau 2, la réincarnation : 8 secondes au maximum.
 2. **Un parcours avec une seule grande règle nouvelle.** Tout le reste se joue comme avant.
 3. **Au moins un boss**, à toucher trois fois. Le festival en a deux.
 4. **Des retrouvailles**, avec une variante si Kaka arrive minuscule.
@@ -16,7 +16,7 @@
 - 52 grains, 2 trognons, 2 graines de vie.
 - Aucune impasse, quelle que soit la taille de Kaka.
 - Chaque danger se montre une première fois sans risque.
-- Le robot termine en Gros, en Moyen et en Petit. Parti en Gros, il met environ deux minutes.
+- Le robot termine en Gros, en Moyen et en Petit. Parti en Gros, il met environ deux minutes, un peu plus au festival.
 - Aucune différence entre Kaka et Kakette, hormis le nœud rouge.
 
 ## Ce qui peut changer d'un niveau à l'autre
@@ -50,7 +50,7 @@ Les rôles de zone : `course` (on court et on saute), `chute` (on tombe), `condu
 
 Un niveau futur peut reprendre ces éléments sans écrire une ligne de règle : l'eau et ses feuilles, les rats, les gouttes, les lingettes, et depuis la station les bulles d'eau, les souffles (vers le haut, la droite, la gauche) et les jets de côté. Leurs habits changent, leurs règles non.
 
-Depuis le festival : les trous de cabine et leurs quatre projectiles, la ruée, les mouches et leur nuage, les emballages au sol, la montée et son liquide. Avec eux viennent deux outils : un hasard à graine (`hasard: true` dans `assembler`), qui rend une partie rejouable au pixel près, et un battement commun, calé sur l'horloge du jeu et jamais sur le son.
+Depuis le festival : les paires de fesses et leurs six tempéraments, leurs quatre projectiles, la chasse d'eau et sa vague, la ruée, les mouches et leur nuage, la montée et son liquide. La carte dit seulement où elles viennent : `fesses` (une seule), `cohue` (deux) et `calme` (personne) valent jusqu'au repère suivant. Avec eux viennent deux outils : un hasard à graine (`hasard: true` dans `assembler`), qui rend une partie rejouable au pixel près, et un battement commun, calé sur l'horloge du jeu et jamais sur le son.
 
 ## Ajouter un niveau, pas à pas
 

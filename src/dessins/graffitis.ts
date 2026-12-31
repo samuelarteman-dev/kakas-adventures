@@ -1,6 +1,6 @@
 // Les graffitis du festival : phrases, dessins au feutre, panneaux et affiche des concerts. Tout est de travers, exprès.
 import { tuileEn, TUILES, type Monde, type Zone } from '../regles/monde';
-import { TUILE } from '../reglages';
+import { TUILE, VUE_HAUTEUR, VUE_LARGEUR } from '../reglages';
 import { Calque, couleur, hasard, type Couleur } from './calque';
 import { couperEnLignes, ecrire, largeurTexte } from './police';
 
@@ -188,7 +188,8 @@ export function dessinerAffiche(dechiree = false, graine = 0): Calque {
 
 /** Un graffiti posé : son coin haut gauche dans la zone, et son dessin. */
 export interface Graffiti { x: number; y: number; quoi: string; dessin: Calque; dessous?: true }
-export interface Rectangle { x: number; y: number; l: number; h: number }
+/** Une place déjà prise sur le mur. `graffiti` : c'est un autocollant caca-smiley, il compte comme les autres. */
+export interface Rectangle { x: number; y: number; l: number; h: number; graffiti?: true }
 
 /** Les couleurs des graffitis d'une zone : proches de la paroi, jamais plus vives que l'action. */
 export interface Encres { clairs: readonly string[]; creux: string; opacite: number }
@@ -258,6 +259,22 @@ export function poserGraffitis(monde: Monde, zone: Zone, graine: number, { clair
         if (quoi.length > 12) prochaine--;
         x += 12;
       }
+    }
+  }
+  // Deuxième tour : là où la caméra en verrait moins de sept, on remplit les trous avec ce qui rentre.
+  const [largeur, hauteur] = [zone.colonnes * TUILE, zone.lignes * TUILE];
+  const vus = (x0: number, y0: number): number => [...pris.filter((r) => r.graffiti), ...poses.filter((g) => !g.dessous).map(({ x, y, dessin: { l, h } }) => ({ x, y, l, h }))]
+    .filter(({ x, y, l, h }) => Math.max(0, Math.min(x + l, x0 + VUE_LARGEUR) - Math.max(x, x0)) * Math.max(0, Math.min(y + h, y0 + VUE_HAUTEUR) - Math.max(y, y0)) >= l * h * 0.75).length;
+  for (let y0 = 0; y0 <= Math.max(0, hauteur - VUE_HAUTEUR); y0 += 32) for (let x0 = 0; x0 <= Math.max(0, largeur - VUE_LARGEUR); x0 += 16) {
+    // On part du bord d'où la caméra arrive, puis on balaye : le mur se remplit sans jamais se répéter.
+    for (let k = 0; k < 900 && vus(x0, y0) < 7; k++) {
+      n++;
+      const [x, y] = [x0 + VUE_LARGEUR - 40 - (k % 45) * 8, Math.max(haut, y0) + Math.floor(k / 45) * 8 + hasard(n, graine, 15) * 4];
+      if (y > Math.min(bas, y0 + VUE_HAUTEUR)) break;
+      const texte = hasard(n, graine, 16) < 0.5;
+      const quoi = texte ? suivante() : GRIBOUILLIS[Math.floor(hasard(n, graine, 17) * GRIBOUILLIS.length)]!;
+      const dessin = texte ? pencher(ecrireAuMur(quoi, 'feutre', 1, 40 + hasard(n, graine, 18) * 24, encre(n), sombre), (hasard(n, graine, 19) - 0.5) * 0.14) : pencher(gribouiller(quoi as Gribouillis, encre(n), n), (hasard(n, graine, 20) - 0.5) * 0.3);
+      if (!poser(x, y, quoi, dessin) && texte) prochaine--;
     }
   }
   return poses;

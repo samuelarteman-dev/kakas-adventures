@@ -304,62 +304,75 @@ Une ligne par choix que le document ne tranche pas.
 
 ## Niveau 3, « Le festival »
 
-Étapes 1 et 2 : le niveau se joue de bout en bout, sans habillage. L'étape 3 attend ton feu vert.
+Deux documents l'ont dessiné. Le second (« version 2 ») remplace le premier là où il le contredit : plus aucun trou fixe, de grosses paires de fesses à la place. **Aucune contradiction trouvée.** Quatre phrases auraient pu se gêner, voici comment je les lis :
 
-**Aucune contradiction trouvée dans la fiche.** Deux phrases auraient pu se gêner, voici comment je les lis :
+- « Jamais trois fois de suite le même projectile » parle des tirages au sort. Le Régulier, La Fontaine et Le Constipé font toujours la même chose : c'est leur caractère.
+- « Ce qui blesse », c'est le pipi (le jet et sa flaque) et le caca. Le PQ colle et l'emballage fait glisser, mais aucun des deux n'enlève de taille. Les 64 px libres se mesurent donc entre un pipi et un caca.
+- « Temps entre deux actions » se compte d'un début à l'autre. Compté d'une fin à l'autre, un pipi de 1,2 seconde ferait traîner tout le cycle.
+- « Une marche en caca est un abri » et « la vague nettoie les marches » : la marche tient jusqu'à ce que la vague soit passée, puis elle part avec.
 
-- « Jamais trois fois de suite le même projectile » parle des trous tirés au sort. L'escalier fourni, lui, lâche toujours un caca : c'est son métier.
-- « Ce qui blesse », c'est le pipi (le jet et sa flaque) et le caca. Le PQ colle et l'emballage fait glisser, mais aucun des deux n'enlève de taille. L'abri de 3 tuiles se mesure donc entre un pipi et un caca.
-
-**Le moteur (étape 1)**
+**Le moteur**
 
 - La zone `montee` a sa caméra, qui suit Kaka vers le haut, et son liquide. Un niveau peut avoir plusieurs antres, chacun avec son boss et son point de passage. Rien de tout ça ne s'allume dans les niveaux 1 et 2.
-- Une seule horloge donne le battement, un tous les 0,5 seconde de jeu. Son coupé, la partie est la même.
+- Une seule horloge donne le battement, un tous les 0,5 seconde de jeu. La musique se cale sur elle, jamais l'inverse. Son coupé, la partie est la même.
 
-**Les trous**
+**Les fesses**
 
-- Un trou ne vit que si Kaka est à moins de 304 px. Plus loin, il attend, et reprend quand Kaka approche.
-- Chaque trou a son propre hasard, tiré de la graine de la partie. Deux trous ne se volent jamais leurs tirages.
-- Si le voisin blesse encore, le trou reste allumé un peu plus longtemps. C'est comme ça qu'il reste toujours un abri.
-- Le trou d'essai lâche toujours dans le même ordre : caca, pipi, PQ, emballage. Derrière sa grille, rien ne blesse.
-- Les projectiles traversent les plateformes `=`. Seul le vrai sol les arrête. Sinon, une étagère serait un parapluie, et le niveau se jouerait dessous.
-- Un PQ disparaît au sol. Un caca tombé sur une ancienne marche la remplace.
-- Si Kaka meurt avant le pied du mur, la ruée du milieu de la rangée se rejoue à son nouveau passage. Les trous de la zone 5 sont toujours au rythme de la ruée.
+- La paire est attachée à l'écran, pas au décor. Ses projectiles partent du bord le plus proche de l'ombre et rejoignent son aplomb en tombant. Ils ne blessent qu'une fois alignés avec elle : l'ombre ne ment jamais.
+- Jamais deux fois de suite le même tempérament, et jamais un des deux derniers non plus. Sur 100 paires : Le Pressé 22, La Raveuse 22, La Fontaine 18, Le Constipé 15, Le Punk 13, La Licorne 10.
+- Le Punk tire n'importe où. Le Constipé vise, mais une seule fois.
+- Le Régulier porte un pyjama rayé, un journal et un cœur tatoué. Il reste tant que la graine de vie est là et que Kaka est à moins de 9 tuiles.
+- En cohue, les deux paires tirent une seule chasse, ensemble.
+- La zone qui vaut pour « touchée par en dessous » est un peu plus grande que le dessin. Un secret trouvé doit marcher du premier coup.
+- La première paire, derrière sa grille, rejoue toujours la même scène. Elle ne dépend que de l'heure.
+- Dans les endroits calmes, personne n'arrive : 6 tuiles à chaque fois. C'était dans le premier document, je l'ai gardé.
 
-**Les mouches et les nuages**
+**La vague**
 
-- Écraser la mouche du planeur donne un deuxième nuage. C'est permis : celui qui y pense l'a mérité.
-- Petit saute assez haut pour atteindre l'étagère du planeur sans nuage. Gros et Moyen en ont besoin.
-- Un robot parfait ne gagne que 0,3 seconde en passant par le haut : le vrai cadeau, ce sont les grains. Un joueur normal perd plus de temps en bas.
-
-**Le mur**
-
-- Les projectiles y entrent 200 px au-dessus de Kaka et finissent dans le liquide.
-- Après 6 secondes d'attente en bas, Gros a déjà les pieds dans le liquide. Il en sort en moins de 1,2 seconde et n'est plus rattrapé.
-
-**Les boss**
-
-- Marge pour sauter sur DJ ZONZON, mesurée dans le jeu : 0,43 à 0,58 seconde, contre 0,40 à 0,57 dans ta simulation. Au troisième coup, le nuage change la durée du saut : il reste au moins 0,35 seconde partout dans la salle.
-- Pendant sa réplique, DJ ZONZON danse sur place : sa bulle reste accrochée à elle.
-- Kaka a toujours le temps de sauter quand Colombin siffle : c'est vérifié sur des combats joués avec les projectiles, ce qui manquait à ta simulation.
+- Elle arrive de derrière Kaka, selon le sens de son dernier pas au moment du clonk.
+- Elle court au niveau du sol. Les blocs, les plateformes et les marches en caca sont des abris. Un vide de plus de 3 tuiles l'avale.
+- Ce qui ronge est plus petit que le dessin de 4 px. Un saut presque parfait reste un bon saut.
+- Quand Colombin siffle, la petite paire repart sans tirer la chasse. Une vague dans une pièce de 24 tuiles avec un boss dedans, ce serait mesquin.
 
 **Le parcours**
 
-- La zone 5 fait 115 tuiles, pour « environ 110 ».
+- Les zones 1, 2 et 5 font 42, 141 et 135 tuiles, plus que prévu. Sans ça, Gros arrivait avant 120 secondes.
+- Un joueur qui fonce prend 1,91 coup pour 100 tuiles au rythme normal, 2,82 en cohue. Un joueur qui regarde le sol : 0. Avec La Fontaine seule : 2,73 et 2,42, contre 0,02 et 0. Avec Le Constipé seul : 1,33 et 3,01, contre 0 et 0.
+- Le robot ne connaît plus l'avenir : il découvre les ombres comme un joueur, et marque une pause de 0,4 seconde sur chaque marche du mur.
 - Les pourcentages des graines de vie et des trognons se comptent sur la longueur des zones, plus la hauteur du mur.
-- Un joueur qui fonce sans regarder prend en moyenne 1 coup toutes les 100 tuiles au palier 1, 1,3 au palier 2, et 2,9 pendant la ruée. Ta fourchette de 1 à 3 tient.
+- Écraser la mouche du planeur donne un deuxième nuage. C'est permis : celui qui y pense l'a mérité.
+- Petit saute assez haut pour atteindre l'étagère du planeur sans nuage. Gros et Moyen en ont besoin.
 
-**L'affichage**
+**Les boss**
 
-- Les messages passent sous le plancher : en haut, ils cacheraient les trous. Dans le mur, c'est l'inverse, ils restent en haut.
-- Les nuages passent derrière Kaka. Il ne disparaît jamais dedans.
-- Les messages « premier ceci, premier cela » ne s'affichent qu'une fois par partie.
+- Marge pour sauter sur DJ ZONZON, mesurée dans le jeu : 0,43 à 0,58 seconde. Au troisième coup, le nuage change la durée du saut : il reste au moins 0,35 seconde partout dans la salle.
+- Pendant sa réplique, DJ ZONZON danse sur place : sa bulle reste accrochée à elle.
+- Kaka a toujours le temps de sauter quand Colombin siffle : c'est vérifié sur des combats joués avec les projectiles.
 
-**Ce qui est provisoire jusqu'à l'étape 3**
+**L'image**
 
-- Les musiques et presque tous les bruits sont empruntés aux niveaux 1 et 2. Seul le loquet est neuf : c'est l'avertissement, il fallait l'entendre.
-- La réincarnation, l'ouverture et les trois fins sont des écrans de texte de 4 secondes. L'affiche du titre est celle du niveau 1.
-- L'étiquette « PUR AMOUR » est posée sur un rectangle vert. Le sac viendra.
+- Le brun est réservé à Kaka, Kakette et Colombin. La boue tire donc vers le vert, le bleu ou le prune, les cacas qui tombent sont olive foncé, et le caca-smiley est jaune.
+- Kaka porte un liseré ambre et un léger halo sombre. Dans toutes les zones, ce liseré a en médiane au moins 5,9 fois le contraste de ce qui l'entoure. La porte n'a pas de liseré : au petit matin, son contour sombre suffit.
+- Six graffitis au moins par écran dans les zones 1, 2, 3 et 5 : le test le compte pour chaque position de la caméra. Les autocollants du caca-smiley comptent, les mots géants à moitié effacés non.
+- Les ombres se dessinent aussi sur les plateformes, sinon elles mentiraient à qui est perché.
+- Les messages passent sous le plancher : en haut, ils cacheraient les fesses. Dans le mur, c'est l'inverse.
+- L'affiche a été élargie à 146 px pour que « RAGE AGAINST THE LATRINE » tienne sur une ligne.
+- Rien ne clignote plus de 3 fois par seconde sur une grande partie de l'image. J'ai ralenti les anneaux du tuyau dans « Pur engrais » pour ça.
+
+**Les scènes**
+
+- L'hymne entre 12,5 secondes après son début, pour que son refrain tombe pile sur le feu d'artifice. La réincarnation joue le même hymne, plus tôt et étouffé : la musique ne coupe jamais entre les deux.
+- L'occupant de la cabine, dans l'ouverture, est Le Régulier.
+- Sur l'écran titre, la nuit tombe un peu : le feu d'artifice se lit mieux.
+- « Entier » : ils regardent le concert, donc on les voit de dos. Un gros plan de face montre le concert dans leurs lunettes.
+- « Grain » : Kaka passe de face sur l'écran géant, sinon personne ne le reconnaîtrait.
+- « Pur engrais » : ils gardent leur tenue jusqu'à l'usine, puis leurs deux bobs sèchent sur la clôture. Le sac montre deux paires d'yeux, donc pas de lunettes.
+- Les trois musiques de fin ne sont pas à 120 battements par minute : la fête est finie, le tempo aussi.
+
+**Le son**
+
+- La trance commence dans l'approche de DJ ZONZON, le hardcore dans celle de Colombin. L'hymne revient après chaque boss battu.
+- La phrase du carré VIP s'affiche 9 tuiles avant la porte, pour être lue en marchant.
 
 **La porte du niveau**
 
@@ -367,6 +380,7 @@ Une ligne par choix que le document ne tranche pas.
 
 **La page d'essai**
 
-- Un projectile lancé par un bouton tombe tout de suite, sans lumière éteinte : c'est un essai, pas un piège.
-- Le curseur de l'avertissement s'arrête à 0,8 seconde. En dessous, Gros n'a plus le temps de sortir.
-- Si le temps libre « au plus long » passe sous le « au plus court », c'est le plus court qui compte.
+- Un projectile lancé par un bouton tombe tout de suite, sans prévenir : c'est un essai, pas un piège.
+- Le curseur « part de tirs qui visent Kaka » règle le rythme normal et la cohue ensemble.
+- L'avertissement ne descend jamais sous ce que demande la règle. En dessous, Gros n'a plus le temps de sortir.
+- Si un temps « au plus long » passe sous le « au plus court », c'est le plus court qui compte.
