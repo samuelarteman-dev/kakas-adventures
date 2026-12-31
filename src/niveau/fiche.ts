@@ -6,7 +6,7 @@ import type { Monde, TypeFin } from '../regles/monde';
 import type { Evenement } from '../regles/partie';
 import type { Repere } from '../scenes/deroule';
 import type { BruitsDe } from '../son/bruitages';
-import type { NomMorceau } from '../son/morceaux';
+import type { NomMusique } from '../son/moteur';
 
 /** Une scène jouée sans le joueur : l'ouverture, une fin. */
 export interface Scene {
@@ -16,12 +16,14 @@ export interface Scene {
 }
 
 export interface Ouverture extends Scene {
+  /** La musique passe-t-elle à travers une porte fermée ? */
+  etouffe?(t: number): boolean;
   dessiner(ctx: Ctx, t: number, decor: Decor): void;
 }
 
 /** Le passage d'une vie à la suivante. Sa musique est celle de la vie d'avant. */
 export interface Reincarnation extends Ouverture {
-  musique(t: number): NomMorceau | undefined;
+  musique(t: number): NomMusique | undefined;
   /** L'instant où l'image se pose : les décors du niveau se peignent à partir de là, sans qu'aucun à-coup se voie. */
   pose: number;
 }
@@ -30,7 +32,7 @@ export interface SceneDeFin extends Scene {
   titre: string;
   texte: string;
   /** La musique de la scène, instant par instant. Rien : le silence. */
-  musique(t: number): NomMorceau | 'la même' | undefined;
+  musique(t: number): NomMusique | 'la même' | undefined;
   /** L'instant où tout son s'arrête net, s'il y en a un. */
   silence?: number;
   /** Force de la pluie pendant la scène, de 0 à 1, s'il en reste. */
@@ -60,7 +62,7 @@ export interface Boss {
   replique: string;
   /** Où il se tient quand il se présente : sa bulle se range à côté. */
   attend: 'au sol' | 'au plafond';
-  musique: NomMorceau;
+  musique: NomMusique;
 }
 
 export interface Fiche {
@@ -82,7 +84,14 @@ export interface Fiche {
   fins: Readonly<Partial<Record<TypeFin, SceneDeFin>>>;
   /** Les messages à l'écran, événement par événement. */
   messages: Readonly<Partial<Record<Evenement, string>>>;
-  musiques: Readonly<Record<'ouverture' | 'parcours' | 'victoire', NomMorceau>>;
+  musiques: Readonly<Record<'ouverture' | 'parcours' | 'victoire', NomMusique>> & {
+    /** Celle de l'écran titre, si ce niveau a la sienne. */
+    readonly titre?: NomMusique;
+    /** Les zones qui ont leur propre scène, par numéro. */
+    readonly zones?: Readonly<Partial<Record<number, NomMusique>>>;
+  };
+  /** Hors du jeu, combien de monde on entend, de 0 à 1. */
+  foule?(etape: 'titre' | 'reincarnation' | 'ouverture' | 'jeu' | 'fin' | 'score', t: number): number;
   /** Les événements qui sonnent autrement ici. */
   bruits?: BruitsDe;
   /** La case du record dans la mémoire du navigateur. On ne la renomme jamais. */

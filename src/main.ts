@@ -21,19 +21,20 @@ import type { SceneDeFin } from './niveau/fiche';
 import { NIVEAUX } from './niveau/niveaux';
 import { creerPanneau, type Panneau } from './panneau/panneau';
 import { CURSEURS, CURSEURS_FESTIVAL, CURSEURS_STATION } from './panneau/valeurs';
-import { copierReglages, PAS, type Categorie } from './reglages';
+import { copierReglages, PAS, TUILE, type Categorie } from './reglages';
 import { DROP, prochainBattement } from './regles/battement';
 import { TEMPERAMENTS, type Temperament } from './regles/fesses';
 import { nouvelleGraine } from './regles/hasard';
 import { Horloge } from './regles/horloge';
 import { categorieDe, imposerTaille, tailleAffichee } from './regles/kaka';
+import { zoneEn } from './regles/monde';
 import { avancerPartie, changerVies, commencerZone, copierPartie, creerPartie, etatDuBoss, inviter, lacherSur, lancerLaChasse, lancerRuee, plusDeBoss, type Evenement, type Fin, type Partie } from './regles/partie';
 import type { Repere } from './scenes/deroule';
 import { rideau } from './scenes/outils';
 import { dessinerTitre } from './scenes/titre';
+import { clameurs } from './son/ambiance';
 import { BRUIT_DE } from './son/bruitages';
-import { Son } from './son/moteur';
-import type { NomMorceau } from './son/morceaux';
+import { Son, type NomMusique } from './son/moteur';
 import { TEXTES } from './textes';
 
 function element<T extends HTMLElement>(selecteur: string): T {
@@ -450,6 +451,10 @@ function avancerJeu(): void {
     son.bruit('bip', 1 - 0.6 * (partie.chrono / reglages.chrono.duree));
   }
   for (const bruit of effets.reagir(evenements, precedente, partie, reglages)) son.bruit(bruit);
+  if (partie.fesses && partie.lancee) {
+    const scande = partie.chrono <= reglages.chrono.alerte && !plusDeBoss(partie);
+    for (const [bruit, force] of clameurs(precedente.temps, partie.temps, reglages, { scande, drop: effets.dropCommande, de: Math.random() })) son.bruit(bruit, force, true);
+  }
   animation.avancer(partie, evenements, PAS);
   // Tant que le joueur n'a rien touché, le premier message reste.
   if (partie.lancee) messages.avancer(PAS, reglages);
@@ -469,17 +474,30 @@ function jouerReperes(reperes: readonly Repere[], avant: number): void {
 }
 
 /** La musique qui va avec ce qui se passe. */
-function musiqueVoulue(): NomMorceau | 'la même' | undefined {
-  if (etape === 'titre') return 'titre';
+function musiqueVoulue(): NomMusique | 'la même' | undefined {
+  if (etape === 'titre') return fiche.musiques.titre ?? 'titre';
   if (etape === 'reincarnation') return fiche.reincarnation?.musique(age);
   if (etape === 'ouverture') return fiche.musiques.ouverture;
   if (etape !== 'jeu') return sceneDeFin().musique(etape === 'score' ? Infinity : age);
   switch (etatDuBoss(partie)) {
-    case 'absent': return fiche.musiques.parcours;
+    case 'absent': return fiche.musiques.zones?.[zoneEn(partie.monde, partie.kaka)?.numero ?? 0] ?? fiche.musiques.parcours;
     case 'combat': return fiche.boss[partie.rang]!.musique;
     case 'à terre': return undefined;
     case 'vaincu': return fiche.musiques.victoire;
   }
+}
+
+/** Le filtre des toilettes : les huit premières secondes, puis le temps de chaque chasse. Et quand l'ouverture passe la porte. */
+function portesFermees(): boolean {
+  if (etape === 'ouverture') return fiche.ouverture.etouffe?.(age) ?? false;
+  if (etape !== 'jeu' || !partie.fesses) return false;
+  return Boolean(partie.fesses.chasse) || (partie.temps < DROP.premier && zoneEn(partie.monde, partie.kaka) === partie.monde.zones[0]);
+}
+
+/** De 0 à 1 : où en est Kaka dans le mur. Plus il grimpe, plus la musique brille. */
+function hauteurDansLeMur(): number {
+  const zone = zoneEn(partie.monde, partie.kaka);
+  return zone?.role === 'montee' ? Math.min(1, Math.max(0, 1 - (partie.kaka.y / TUILE - zone.lig) / zone.lignes)) : 1;
 }
 
 /** Force de la pluie, de 0 à 1 : dans les égouts, l'orage est le chrono. */
@@ -539,9 +557,13 @@ function image(instant: number): void {
     jouerReperes(sceneDeFin().reperes, avant);
     if (age >= sceneDeFin().duree) montrerScore();
   }
+  const enFete = etape === 'jeu' && partie.fesses !== undefined;
+  son.suivre(enFete && partie.lancee ? { temps: partie.temps, drop: effets.dropCommande, eclat: hauteurDansLeMur() } : undefined);
   const voulue = musiqueVoulue();
   if (voulue !== 'la même') son.musique(voulue);
   son.pluie(pluieVoulue());
+  son.etouffer(portesFermees());
+  son.foule(enFete ? (zoneEn(partie.monde, partie.kaka)?.role === 'arrivee' ? 0.15 : 0.7) : fiche.foule?.(etape, age) ?? 0);
   son.avancer();
 
   ecran.preparer(...(etape === 'jeu' ? effets.decalage() : ([0, 0] as const)));

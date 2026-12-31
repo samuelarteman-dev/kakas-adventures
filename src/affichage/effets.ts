@@ -86,8 +86,14 @@ export class Effets {
     const { x, y } = partie.kaka;
     for (const e of evenements) {
       this.arret = Math.max(this.arret, ARRETS[e] ?? 0);
-      if (JOIES.has(e)) this.joie = 0;
-      if (e === 'choc' || e === 'mortEau' || e === 'mortChoc') this.frisson = 0;
+      if (partie.fesses && JOIES.has(e)) {
+        this.joie = 0;
+        bruits.push('acclame');
+      }
+      if (partie.fesses && (e === 'choc' || e === 'mortEau' || e === 'mortChoc')) {
+        this.frisson = 0;
+        bruits.push('ohhh');
+      }
       switch (e) {
         case 'saut':
         case 'atterrissage':

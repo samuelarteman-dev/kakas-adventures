@@ -48,19 +48,19 @@ export function lireVoix(partition: string): { notes: Note[]; longueur: number }
 }
 
 /** Une mélodie. Elle doit remplir la boucle au pas près, sinon elle se décale à chaque tour. */
-function chant(partition: string, longueur: number): Note[] {
+export function chant(partition: string, longueur: number): Note[] {
   const lu = lireVoix(partition);
   if (lu.longueur !== longueur) throw new Error(`Mélodie de ${lu.longueur} pas au lieu de ${longueur}`);
   return lu.notes;
 }
 
 /** Répète un motif sur chaque accord. `motif` : écart avec la fondamentale, début, durée. */
-function motif(fondamentales: readonly string[], mesure: number, dessin: readonly (readonly [ecart: number, debut: number, duree: number])[]): Note[] {
+export function motif(fondamentales: readonly string[], mesure: number, dessin: readonly (readonly [ecart: number, debut: number, duree: number])[]): Note[] {
   return fondamentales.flatMap((nom, i) => dessin.map(([ecart, debut, duree]) => ({ hauteur: hauteurDe(nom) + ecart, debut: i * mesure + debut, duree })));
 }
 
 /** Des accords posés aux mêmes moments de chaque mesure. */
-function accords(liste: readonly string[], mesure: number, coups: readonly (readonly [debut: number, duree: number])[]): Note[] {
+export function accords(liste: readonly string[], mesure: number, coups: readonly (readonly [debut: number, duree: number])[]): Note[] {
   return liste.flatMap((accord, i) => coups.flatMap(([debut, duree]) => accord.split(' ').map((n) => ({ hauteur: hauteurDe(n), debut: i * mesure + debut, duree }))));
 }
 

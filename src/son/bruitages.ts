@@ -1,12 +1,14 @@
 // Les bruitages, fabriqués en code. Un bruit = quelques notes et quelques souffles.
 import type { Evenement } from '../regles/partie';
+import { BRUITS_DU_FESTIVAL, type BruitDuFestival } from './bruitages-festival';
 import { souffle, ton } from './instruments';
 
 export type NomBruit =
   | 'saut' | 'atterrissage' | 'grain' | 'choc' | 'bulle' | 'dissous' | 'miettes' | 'rat' | 'lingette' | 'lingettePartie'
   | 'passage' | 'eau' | 'goutte' | 'bouchon' | 'alerte' | 'porte' | 'gratte' | 'charge' | 'percute' | 'dent' | 'rugit'
   | 'croque' | 'vie' | 'battement' | 'grille' | 'chasse' | 'plouf' | 'pop' | 'coeur' | 'glisse' | 'vanne'
-  | 'loquet' | 'poussee1' | 'poussee2' | 'poussee3' | 'bulleDEau' | 'aspirobot' | 'aspiration' | 'etouffe' | 'bouton' | 'sas' | 'bip';
+  | 'poussee1' | 'poussee2' | 'poussee3' | 'bulleDEau' | 'aspirobot' | 'aspiration' | 'etouffe' | 'bouton' | 'sas' | 'bip'
+  | BruitDuFestival;
 
 export type BruitsDe = Partial<Record<Evenement, NomBruit | readonly NomBruit[]>>;
 type Fabrique = (ctx: BaseAudioContext, sortie: AudioNode, t: number) => void;
@@ -144,12 +146,6 @@ export const BRUITAGES: Record<NomBruit, Fabrique> = {
     [311, 466, 622].forEach((f) => ton(c, s, t + 0.01, { de: f, a: f * 0.985, duree: 1.3, volume: 0.07, forme: 'square', filtre: 2400 }));
   },
 
-  // Le festival. Quelqu'un pousse le verrou : deux petits claquements secs.
-  loquet: (c, s, t) => [0, 0.07].forEach((d, i) => {
-    souffle(c, s, t + d, { de: 3400 - i * 900, duree: 0.03, volume: 0.24, q: 4 });
-    ton(c, s, t + d, { de: 300 - i * 90, a: 150, duree: 0.05, volume: 0.13, forme: 'square', filtre: 1800 });
-  }),
-
   // La station. Trois petites poussées discrètes : dans l'espace, personne n'est censé les entendre.
   poussee1: (c, s, t) => prout(c, s, t, [[0, 118, 84, 0.15]]),
   poussee2: (c, s, t) => prout(c, s, t, [[0, 150, 128, 0.05], [0.06, 132, 96, 0.1]]),
@@ -195,6 +191,7 @@ export const BRUITAGES: Record<NomBruit, Fabrique> = {
     ton(c, s, t, { de: 1047, duree: 0.09, volume: 0.1 });
     ton(c, s, t, { de: 1047, duree: 0.05, volume: 0.035, forme: 'square', filtre: 3000 });
   },
+  ...BRUITS_DU_FESTIVAL,
 };
 
 /** Le bruit de chaque événement des règles. Plusieurs noms : on en tire un au hasard. */

@@ -1,20 +1,43 @@
 // Le son du jeu : une musique à la fois, des bruitages, et la pluie qui faiblit avec le chrono.
+import { DROP } from '../regles/battement';
 import { BRUITAGES, type NomBruit } from './bruitages';
+import { CONCERTS, estConcert, type Concert, type NomConcert } from './concerts';
 import { programmer, souffleBlanc } from './instruments';
 import { MORCEAUX, type NomMorceau } from './morceaux';
+import { brouhaha, programmerConcert, Table } from './orchestre';
+
+export type NomMusique = NomMorceau | NomConcert;
 
 /** Les notes sont programmées un peu d'avance : une image lente ne troue pas la musique. En s. */
 const AVANCE = 0.4;
 const VOLUME = 1.3;
 const VOLUME_MUSIQUE = 0.62;
 const VOLUME_PLUIE = 0.11;
+const VOLUME_CONCERT = 0.62;
+const VOLUME_FOULE = 0.075;
+/** Le filtre des toilettes : les aigus restent de l'autre côté de la porte. En Hz. */
+const [GRAND_OUVERT, A_TRAVERS_LA_PORTE] = [20000, 330];
+/** Au-delà de ce décalage avec la partie, on recale d'un coup. En dessous, on rattrape sans que ça s'entende. En s. */
+const DECALAGE = 0.15;
+const RATTRAPAGE = 0.08;
+
+/** Ce que la musique doit savoir de la partie pour rester avec elle. */
+export interface Suivi {
+  temps: number;
+  /** L'heure d'un drop commandé, en s de la partie. */
+  drop: number | undefined;
+  /** De 0 à 1 : où en est Kaka dans le mur. */
+  eclat: number;
+}
 
 interface Lecture {
-  nom: NomMorceau;
+  nom: NomMusique;
   sortie: GainNode;
   origine: number;
   /** Tout ce qui précède est déjà programmé, en s depuis l'origine. */
   fait: number;
+  /** Pour un concert : sa partition, sa table de mixage, et s'il suit l'horloge de la partie. */
+  concert?: { partition: Concert; table: Table; cale: boolean };
 }
 
 export class Son {
@@ -24,6 +47,12 @@ export class Son {
   /** Les bruits passent par là : un seul fil à couper pour un silence total. */
   private bruits: GainNode | undefined;
   private lecture: Lecture | undefined;
+  /** Les concerts et la foule passent par ce filtre. Les musiques des autres niveaux, jamais. */
+  private porte: BiquadFilterNode | undefined;
+  private foules: GainNode | undefined;
+  private suivi: Suivi | undefined;
+  private etouffe = false;
+  private dernier = 0;
 
   constructor(private allume: boolean) {}
 
@@ -73,6 +102,12 @@ export class Son {
     this.pluieGain.gain.value = 0;
     pluie.connect(filtre).connect(this.pluieGain).connect(this.general);
     pluie.start();
+
+    this.porte = ctx.createBiquadFilter();
+    this.porte.type = 'lowpass';
+    this.porte.Q.value = 0.9;
+    this.porte.frequency.value = this.etouffe ? A_TRAVERS_LA_PORTE : GRAND_OUVERT;
+    this.porte.connect(this.general);
     this.ctx = ctx;
   }
 
@@ -91,25 +126,66 @@ export class Son {
   }
 
   /** Change de musique. La même continue sans repartir du début. */
-  musique(nom: NomMorceau | undefined): void {
+  musique(nom: NomMusique | undefined): void {
     if (!this.ctx || nom === this.lecture?.nom) return;
-    const maintenant = this.ctx.currentTime;
-    if (this.lecture) {
-      const { sortie } = this.lecture;
-      sortie.gain.cancelScheduledValues(maintenant);
-      sortie.gain.setTargetAtTime(0, maintenant, 0.12);
-      window.setTimeout(() => sortie.disconnect(), 1200);
-      this.lecture = undefined;
-    }
+    this.eteindre(0.12);
     if (!nom) return;
+    const maintenant = this.ctx.currentTime;
+    if (estConcert(nom)) return this.ouvrirConcert(nom);
     const sortie = this.ctx.createGain();
     sortie.gain.value = VOLUME_MUSIQUE;
     sortie.connect(this.general!);
     this.lecture = { nom, sortie, origine: maintenant + 0.15, fait: 0 };
   }
 
+  /** La musique en cours s'efface. `douceur` en s. */
+  private eteindre(douceur: number): void {
+    if (!this.lecture) return;
+    const { sortie, concert } = this.lecture;
+    const maintenant = this.ctx!.currentTime;
+    sortie.gain.cancelScheduledValues(maintenant);
+    sortie.gain.setTargetAtTime(0, maintenant, douceur);
+    window.setTimeout(() => (concert?.table.fermer(), sortie.disconnect()), 1200);
+    this.lecture = undefined;
+  }
+
+  /** Un concert de la fête prend la partie en marche, au battement près : son premier temps fort est celui du premier drop. */
+  private ouvrirConcert(nom: NomConcert): void {
+    const { ctx, suivi } = this;
+    const partition = CONCERTS[nom];
+    const sortie = ctx!.createGain();
+    sortie.gain.value = VOLUME_CONCERT;
+    sortie.connect(this.porte!);
+    const cale = Boolean(partition.fete && suivi);
+    // Avant que Kaka bouge, l'horloge de la partie est arrêtée : le concert tourne tout seul, huit secondes avant son drop.
+    const ici = cale ? suivi!.temps - DROP.premier : partition.fete ? -DROP.premier : -0.12;
+    const temps = partition.pas * 4;
+    const fait = cale && suivi!.temps > 0.3 ? Math.ceil(ici / temps) * temps : ici;
+    this.lecture = { nom, sortie, origine: ctx!.currentTime - ici, fait, concert: { partition, table: new Table(ctx!, sortie, partition), cale } };
+    this.dernier = ctx!.currentTime;
+  }
+
+  /** À chaque image : l'horloge de la partie, ou rien hors du jeu. */
+  suivre(suivi: Suivi | undefined): void {
+    this.suivi = suivi;
+  }
+
+  /** La porte des toilettes se ferme, ou s'ouvre d'un coup. */
+  etouffer(oui: boolean): void {
+    if (oui === this.etouffe) return;
+    this.etouffe = oui;
+    this.porte?.frequency.setTargetAtTime(oui ? A_TRAVERS_LA_PORTE : GRAND_OUVERT, this.ctx!.currentTime, oui ? 0.06 : 0.012);
+  }
+
+  /** `force` de 0 à 1 : personne, ou tout le festival. */
+  foule(force: number): void {
+    if (!this.ctx || (force === 0 && !this.foules)) return;
+    this.foules ??= brouhaha(this.ctx, this.porte!);
+    this.foules.gain.setTargetAtTime(VOLUME_FOULE * force, this.ctx.currentTime, 0.25);
+  }
+
   /** Repart du début, même si c'est déjà ce morceau. */
-  recommencerMusique(nom: NomMorceau): void {
+  recommencerMusique(nom: NomMusique): void {
     this.musique(undefined);
     this.musique(nom);
   }
@@ -118,17 +194,42 @@ export class Son {
   avancer(): void {
     const { ctx, lecture } = this;
     if (!ctx || !lecture || ctx.state !== 'running') return;
+    if (lecture.concert && this.recaler(lecture as Lecture & { nom: NomConcert })) return this.avancer();
     const ici = ctx.currentTime - lecture.origine;
     const jusque = ici + AVANCE;
     if (jusque <= lecture.fait) return;
-    programmer(ctx, lecture.sortie, MORCEAUX[lecture.nom], lecture.origine, Math.max(lecture.fait, ici), jusque);
+    const de = Math.max(lecture.fait, ici);
+    if (lecture.concert) {
+      const { partition, table, cale } = lecture.concert;
+      const { origine } = lecture;
+      programmerConcert(table, partition, { de, a: jusque, instant: (t) => origine + t, ...(cale && { partie: DROP.premier, demande: this.suivi?.drop }), eclat: this.suivi?.eclat ?? 0 });
+    } else programmer(ctx, lecture.sortie, MORCEAUX[lecture.nom as NomMorceau], lecture.origine, de, jusque);
     lecture.fait = jusque;
   }
 
-  /** `force` : 1 pour le volume normal. */
-  bruit(nom: NomBruit, force = 1): void {
+  /** Un coup qui porte fige la partie quelques centièmes : la musique la rattrape en douceur. Rend vrai si elle a dû repartir. */
+  private recaler(lecture: Lecture & { nom: NomConcert }): boolean {
+    const { suivi } = this;
+    const { partition, cale } = lecture.concert!;
+    const maintenant = this.ctx!.currentTime;
+    const ecoule = maintenant - this.dernier;
+    this.dernier = maintenant;
+    if (!partition.fete || !suivi) return false;
+    const ecart = maintenant - (suivi.temps - DROP.premier) - lecture.origine;
+    if (!cale || Math.abs(ecart) > DECALAGE) {
+      const { nom } = lecture;
+      this.eteindre(0.03);
+      this.ouvrirConcert(nom);
+      return true;
+    }
+    lecture.origine += Math.sign(ecart) * Math.min(Math.abs(ecart), ecoule * RATTRAPAGE);
+    return false;
+  }
+
+  /** `force` : 1 pour le volume normal. `loin` : de l'autre côté de la porte, avec la musique. */
+  bruit(nom: NomBruit, force = 1, loin = false): void {
     if (!this.ctx || !this.allume || this.ctx.state === 'suspended') return;
-    let sortie: AudioNode = this.bruits!;
+    let sortie: AudioNode = loin ? this.porte! : this.bruits!;
     if (force !== 1) {
       const gain = this.ctx.createGain();
       gain.gain.value = force;
@@ -142,6 +243,7 @@ export class Son {
   couper(): void {
     if (!this.ctx) return;
     this.lecture?.sortie.disconnect();
+    this.lecture?.concert?.table.fermer();
     this.lecture = undefined;
     this.bruits!.disconnect();
     this.bruits = this.ctx.createGain();

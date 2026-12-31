@@ -75,7 +75,7 @@ function brancher(
   source.stop(quand + duree + 0.02);
 }
 
-const frequence = (hauteur: number): number => 440 * 2 ** ((hauteur - 69) / 12);
+export const frequence = (hauteur: number): number => 440 * 2 ** ((hauteur - 69) / 12);
 
 /** Une note tenue : attaque, tenue, relâche. Pour les violons, les cuivres et les nappes. */
 function tenue(ctx: BaseAudioContext, sortie: AudioNode, f: number, quand: number, duree: number, volume: number, o: { formes: readonly (readonly [OscillatorType, number])[]; attaque: number; relache: number; filtre: number; vibrato?: number }): void {
