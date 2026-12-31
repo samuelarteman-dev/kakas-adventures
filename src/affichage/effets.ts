@@ -3,6 +3,7 @@ import { dessinerRat } from '../dessins/bestiaire';
 import type { Habits } from '../niveau/fiche';
 import { Calque } from '../dessins/calque';
 import { TUILE } from '../reglages';
+import { placeDeLaVague } from '../regles/chasse';
 import { profondeur } from '../regles/eau';
 import { goutteDe } from '../regles/ennemis';
 import { categorieDe } from '../regles/kaka';
@@ -48,6 +49,9 @@ export function impacts(avant: Partie, partie: Partie, reglages: Reglages): Poin
 /** Un coup qui porte fige l'image un instant, en s. Le joueur le sent dans les doigts. */
 const ARRETS: Partial<Record<Evenement, number>> = { rat: 0.05, choc: 0.07, bouchon: 0.05, dent: 0.12, raoulVaincu: 0.2, bouton: 0.12, odileVaincue: 0.2, mouche: 0.05, diode: 0.12, zonzonVaincue: 0.2, bain: 0.12, colombinRebond: 0.05 };
 
+/** Une mouche écrasée, un boss touché : la foule adore. */
+const JOIES: ReadonlySet<Evenement> = new Set(['mouche', 'diode', 'zonzonVaincue', 'bain', 'colombinVaincu']);
+
 /** Temps que met Kaka à regrossir à l'image, et sa barre à se remplir, en s. */
 const CROISSANCE = 0.5;
 
@@ -67,6 +71,10 @@ export class Effets {
   battement = Infinity;
   /** Les aspirobots renversés, et depuis combien de temps. */
   retournes: { x: number; y: number; age: number }[] = [];
+  /** Au festival : depuis quand la foule crie de joie, depuis quand elle a fait « ohhh », et l'heure d'un drop commandé. En s. */
+  joie = Infinity;
+  frisson = Infinity;
+  dropCommande: number | undefined;
   private foulee = 0;
   private dansLeau = false;
   private bulles = 0;
@@ -78,6 +86,8 @@ export class Effets {
     const { x, y } = partie.kaka;
     for (const e of evenements) {
       this.arret = Math.max(this.arret, ARRETS[e] ?? 0);
+      if (JOIES.has(e)) this.joie = 0;
+      if (e === 'choc' || e === 'mortEau' || e === 'mortChoc') this.frisson = 0;
       switch (e) {
         case 'saut':
         case 'atterrissage':
@@ -172,6 +182,9 @@ export class Effets {
         case 'ruee':
           this.tremblement = 5;
           break;
+        case 'cri':
+          p.jeter(partie.fesses!.milieu + (partie.fesses!.paires.find((q) => q.phase === 'fuit')?.ecart ?? 0), partie.fesses!.haut + 50, { nombre: 14, couleurs: ['#FFE05A', '#FFFFFF', '#FF8AC0'], cote: 120, haut: 40, poids: 260, duree: 0.6, etendue: [90, 8] });
+          break;
         case 'diode':
           p.jeter(x, y, { nombre: 18, couleurs: ['#FF3B3B', '#1FC46C', '#FFFFFF'], cote: 120, haut: 140, duree: 0.6 });
           this.tremblement = 5;
@@ -205,6 +218,14 @@ export class Effets {
       }
     }
 
+    // La chasse gargouille : le sol tremble tout du long, sans secouer trop fort.
+    if (partie.fesses?.chasse) this.tremblement = Math.max(this.tremblement, 1.4);
+    // La vague soulève de l'écume devant elle.
+    const vague = partie.fesses?.vague;
+    if (vague && this.bulles++ % 4 === 0) {
+      p.jeter(placeDeLaVague(vague, partie.temps, reglages) + vague.sens * 20, vague.sol - 4, { nombre: 2, couleurs: ECUME, cote: 30, haut: 90, elan: [vague.sens * 90, 0], poids: 420, duree: 0.45, etendue: [10, 8] });
+    }
+
     // Un rat assommé part les pattes en l'air, chacun de son côté. Sonné, pas plus.
     partie.rats.forEach((r, i) => {
       if (r.vivant || !avant.rats[i]?.vivant) return;
@@ -231,7 +252,7 @@ export class Effets {
     const sousLesPieds = profondeur(tuileEn(monde, Math.floor(x / TUILE), Math.floor((y - 1) / TUILE)), reglages);
     const mouille = etat === 'jeu' && sousLesPieds > 0;
     if (mouille && !this.dansLeau) {
-      p.jeter(x, y - Math.min(12, sousLesPieds), { nombre: sousLesPieds > 8 ? 22 : 8, couleurs: partie.trous.length > 0 ? CITRON : ECUME, cote: 62, haut: sousLesPieds > 8 ? 150 : 70, duree: 0.5, etendue: [16, 2] });
+      p.jeter(x, y - Math.min(12, sousLesPieds), { nombre: sousLesPieds > 8 ? 22 : 8, couleurs: partie.fesses ? CITRON : ECUME, cote: 62, haut: sousLesPieds > 8 ? 150 : 70, duree: 0.5, etendue: [16, 2] });
       bruits.push('eau');
     }
     this.dansLeau = mouille;
@@ -255,6 +276,8 @@ export class Effets {
   avancer(partie: Partie, ecoule: number): void {
     this.particules.avancer(ecoule);
     this.battement += ecoule;
+    this.joie += ecoule;
+    this.frisson += ecoule;
     for (const r of this.retournes) r.age += ecoule;
     this.retournes = this.retournes.filter((r) => r.age < REPOS);
     if (this.croissance && (this.croissance.age += ecoule) >= CROISSANCE) this.croissance = undefined;
@@ -292,6 +315,9 @@ export class Effets {
     this.retournes = [];
     this.croissance = undefined;
     this.battement = Infinity;
+    this.joie = Infinity;
+    this.frisson = Infinity;
+    this.dropCommande = undefined;
     this.tremblement = 0;
     this.lumiere = 0;
     this.arret = 0;

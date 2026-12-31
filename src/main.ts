@@ -22,10 +22,12 @@ import { NIVEAUX } from './niveau/niveaux';
 import { creerPanneau, type Panneau } from './panneau/panneau';
 import { CURSEURS, CURSEURS_FESTIVAL, CURSEURS_STATION } from './panneau/valeurs';
 import { copierReglages, PAS, type Categorie } from './reglages';
+import { DROP, prochainBattement } from './regles/battement';
+import { TEMPERAMENTS, type Temperament } from './regles/fesses';
 import { nouvelleGraine } from './regles/hasard';
 import { Horloge } from './regles/horloge';
 import { categorieDe, imposerTaille, tailleAffichee } from './regles/kaka';
-import { avancerPartie, changerVies, commencerZone, copierPartie, creerPartie, etatDuBoss, lacherSur, lancerRuee, plusDeBoss, type Evenement, type Fin, type Partie } from './regles/partie';
+import { avancerPartie, changerVies, commencerZone, copierPartie, creerPartie, etatDuBoss, inviter, lacherSur, lancerLaChasse, lancerRuee, plusDeBoss, type Evenement, type Fin, type Partie } from './regles/partie';
 import type { Repere } from './scenes/deroule';
 import { rideau } from './scenes/outils';
 import { dessinerTitre } from './scenes/titre';
@@ -362,6 +364,8 @@ for (const geste of ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click']
 
 // Panneau de réglages : dans la page d'essai, et sur l'ordinateur de développement avec ?reglages=1.
 // Le jeu normal ne le contient pas : cette partie disparaît de sa construction.
+/** Comment la page d'essai appelle chaque tempérament. */
+const NOMS_DES_PAIRES: Record<Temperament, string> = { presse: 'Le Pressé', fontaine: 'La Fontaine', constipe: 'Le Constipé', raveuse: 'La Raveuse', punk: 'Le Punk', licorne: 'La Licorne' };
 const ESSAI = import.meta.env.DEV ? new URLSearchParams(location.search).get('reglages') === '1' : import.meta.env.MODE === 'essai';
 if (ESSAI) {
   const enJeu = (): boolean => etape === 'jeu' && partie.etat === 'jeu';
@@ -380,8 +384,20 @@ if (ESSAI) {
       titre: 'niveau 3, Le festival',
       caseMemoire: 'kaka-reglages-festival',
       essais: [
-        ...([['Pipi', 'pipi'], ['Caca', 'caca'], ['PQ', 'pq'], ['Emballage', 'emballage']] as const).map(([nom, sorte]) => ({ nom, agir: () => essayer(() => lacherSur(partie, sorte, reglages)) })),
-        { nom: 'Ruée', agir: () => essayer(() => annoncer(lancerRuee(partie))) },
+        { titre: 'Faire venir une paire', boutons: TEMPERAMENTS.map((nom) => ({ nom: NOMS_DES_PAIRES[nom], agir: () => essayer(() => inviter(partie, nom, reglages).forEach(annoncer)) })) },
+        {
+          titre: 'Déclencher',
+          boutons: [
+            { nom: 'Chasse', agir: () => essayer(() => lancerLaChasse(partie).forEach(annoncer)) },
+            { nom: 'Drop', agir: () => essayer(() => void (effets.dropCommande = prochainBattement(partie.temps + DROP.montee + DROP.silence, reglages))) },
+            { nom: 'Ruée', agir: () => essayer(() => annoncer(lancerRuee(partie))) },
+            { nom: "Revoir l'ouverture", agir: () => { son.demarrer(); partie = neuve(); couper(); ouvrir(); } },
+          ],
+        },
+        {
+          titre: 'Faire tomber sur Kaka',
+          boutons: ([['Pipi', 'pipi'], ['Caca', 'caca'], ['PQ', 'pq'], ['Emballage', 'emballage']] as const).map(([nom, sorte]) => ({ nom, agir: () => essayer(() => lacherSur(partie, sorte, reglages)) })),
+        },
       ],
     },
   ];

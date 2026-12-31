@@ -1,6 +1,7 @@
 // Une partie entière : Kaka, l'eau, les ennemis, les points de passage, le chrono, les fins.
-import { CATEGORIES, PAS, TUILE, type Reglages } from '../reglages';
+import { CATEGORIES, PAS, TUILE, VUE_HAUTEUR, type Reglages } from '../reglages';
 import { contactEau, pertePar } from './eau';
+import { coeurDeLaVague, houleEn, placeDeLaVague } from './chasse';
 import { contactLiquide, lireFosse, surfaceDuLiquide } from './montee';
 import {
   avancerRats,
@@ -36,7 +37,7 @@ import {
   type Kaka,
   type Milieu,
 } from './kaka';
-import { arrete, fermerLaPorte, ouvrirLaSortie, piedsEn, tuileEn, zoneEn, type Monde, type NomBoss, type Objet, type Point, type TypeFin, type TypeObjet, type Zone } from './monde';
+import { fermerLaPorte, ouvrirLaSortie, piedsEn, zoneEn, type Monde, type NomBoss, type Objet, type Point, type TypeFin, type TypeObjet, type Zone } from './monde';
 import {
   avancerRaoul,
   commencerCombat,
@@ -51,17 +52,18 @@ import { centreBulle, dansUneBulle, milieuDuCorps, souffleEn } from './station';
 import { avancerColombin, commencerColombin, creerColombin, lireFosseVIP, type Colombin, type EvenementColombin, type Fosse } from './colombin';
 import { semer } from './hasard';
 import { boiteMouche, boiteNuage, creerMouches, creerNuages, placeDeLaMouche, type Mouche, type Nuage } from './mouches';
-import { boiteQuiTombe, etatDe, flaqueDe, marcheDe, vientDeTomber } from './projectiles';
-import { avancerTrous, creerTrous, siffler, vraiSol, type NomProjectile, type Projectile, type Trou } from './trous';
+import { avancerFesses, creerFesses, faireVenir, siffler, tirerLaChasse, type Contexte, type EvenementFesses, type Fesses, type Lieu, type Temperament } from './fesses';
+import { boiteQuiTombe, etatDe, flaqueDe, marcheDe, dureeDeChute, solSous, vientDeTomber, type NomProjectile, type Projectile } from './projectiles';
 import { avancerZonzon, commencerZonzon, creerZonzon, nuageDeZonzon, type EvenementZonzon, type Zonzon } from './zonzon';
 
-export type Aide = 'aideAvance' | 'aideSaut' | 'aideEau' | 'aideFeuille' | 'aidePoussee' | 'aideRat' | 'aideLingette' | 'aideGlisse' | 'aideNuage';
+export type Aide = 'aideAvance' | 'aideSaut' | 'aideEau' | 'aideFeuille' | 'aidePoussee' | 'aideRat' | 'aideLingette' | 'aideGlisse' | 'aideNuage' | 'aideFesses' | 'aideOmbre' | 'aideChasse';
 export type Evenement =
   | EvenementKaka
   | EvenementRaoul
   | EvenementOdile
   | EvenementZonzon
   | EvenementColombin
+  | EvenementFesses
   | Aide
   | 'passageMoyen'
   | 'passagePetit'
@@ -83,7 +85,6 @@ export type Evenement =
   | 'bulle'
   | 'montee'
   | 'ruee'
-  | 'loquet'
   | 'marcheEnCaca'
   | 'mouche'
   | 'nuage'
@@ -113,10 +114,23 @@ interface Rayons {
   tresors: Map<number, (readonly [number, Objet])[]>;
   bulles: readonly Objet[];
   /** Les emballages déjà par terre. */
-  emballages: readonly Objet[];
+  emballages: readonly (readonly [number, Objet])[];
+  /** Là où les fesses viennent, viennent à deux, ou laissent Kaka tranquille, de gauche à droite. */
+  reperes: readonly Objet[];
+  /** Le Régulier, et le rang de la graine de vie qu'il garde. */
+  regulier: { x: number; graine: number } | undefined;
+  lieux: Map<Zone, Lieu>;
   arrivee: Objet | undefined;
   /** Les antres du niveau, dans l'ordre. Chacun a son boss. */
   antres: readonly Zone[];
+}
+const REPERES: readonly TypeObjet[] = ['fesses', 'cohue', 'calme'];
+/** Le Régulier garde la graine de vie la plus proche de lui. */
+function gardeDe({ objets }: Monde): Rayons['regulier'] {
+  const garde = objets.find((o) => o.type === 'regulier');
+  if (!garde) return undefined;
+  const [graine] = [...objets.keys()].filter((i) => objets[i]!.type === 'graineVie').sort((a, b) => Math.abs(objets[a]!.x - garde.x) - Math.abs(objets[b]!.x - garde.x));
+  return graine === undefined ? undefined : { x: garde.x, graine };
 }
 const TRANCHE = 64;
 const rayons = new WeakMap<Monde, Rayons>();
@@ -134,7 +148,10 @@ function rayonsDe(modele: Monde): Rayons {
       aides: tous.filter(([, o]) => AIDES.includes(o.type)),
       tresors,
       bulles: modele.objets.filter((o) => o.type === 'bulle'),
-      emballages: modele.objets.filter((o) => o.type === 'emballage'),
+      emballages: tous.filter(([, o]) => o.type === 'emballage'),
+      reperes: modele.objets.filter((o) => REPERES.includes(o.type)).sort((a, b) => a.x - b.x),
+      regulier: gardeDe(modele),
+      lieux: new Map(),
       arrivee: modele.objets.find((o) => o.type === 'arrivee'),
       antres: modele.zones.filter((z) => z.role === 'antre'),
     };
@@ -181,9 +198,9 @@ export interface Partie {
   arene: Arene | undefined;
   raoul: Raoul | undefined;
   odile: Odile | undefined;
-  /** Les trous de cabine, et ce qui en est tombé. */
-  trous: Trou[];
-  projectiles: Projectile[];
+  /** Les fesses géantes, et ce qui en tombe. Il n'y en a qu'au festival. */
+  fesses: Fesses | undefined;
+  projectiles: readonly Projectile[];
   mouches: Mouche[];
   nuages: Nuage[];
   /** Le début de la dernière ruée, en temps de jeu : la foule gronde, puis tout le monde arrive. */
@@ -198,7 +215,7 @@ export interface Partie {
   fin?: Fin | undefined;
 }
 
-function peupler({ modele, graine, temps }: Pick<Partie, 'modele' | 'graine' | 'temps'>, reglages: Reglages): Pick<Partie, 'monde' | 'rats' | 'lingettes' | 'sources' | 'jets' | 'trous' | 'projectiles' | 'mouches' | 'nuages' | 'ruee' | 'planer' | 'glisse'> {
+function peupler({ modele, graine, temps }: Pick<Partie, 'modele' | 'graine' | 'temps'>, reglages: Reglages): Pick<Partie, 'monde' | 'rats' | 'lingettes' | 'sources' | 'jets' | 'fesses' | 'projectiles' | 'mouches' | 'nuages' | 'ruee' | 'planer' | 'glisse'> {
   return {
     monde: { ...modele },
     rats: creerRats(modele, reglages),
@@ -206,7 +223,7 @@ function peupler({ modele, graine, temps }: Pick<Partie, 'modele' | 'graine' | '
     sources: creerSources(modele, reglages),
     jets: creerJets(modele, reglages),
     // Après une mort, les tirages changent, mais ils restent écrits d'avance.
-    trous: creerTrous(modele, semer(graine, Math.round(temps / PAS))),
+    fesses: rayonsDe(modele).reperes.length > 0 ? creerFesses(semer(graine, Math.round(temps / PAS)), temps) : undefined,
     projectiles: [],
     mouches: creerMouches(modele),
     nuages: creerNuages(modele),
@@ -320,9 +337,8 @@ export function copierPartie(p: Partie): Partie {
     jets: p.jets.map((j) => ({ ...j })),
     raoul: p.raoul && { ...p.raoul, gouttes: p.raoul.gouttes.map((g) => ({ ...g })) },
     odile: p.odile && { ...p.odile, lingettes: [...p.odile.lingettes] },
-    // Les trous et ce qui en tombe ne changent jamais sur place : copier la liste suffit.
-    trous: [...p.trous],
-    projectiles: [...p.projectiles],
+    // Chaque paire, et chaque chose qui tombe, a une fiche qui ne change jamais sur place.
+    fesses: p.fesses && { ...p.fesses },
     mouches: [...p.mouches],
     nuages: [...p.nuages],
     zonzon: p.zonzon && { ...p.zonzon },
@@ -454,7 +470,7 @@ export function avancerPartie(partie: Partie, commandes: Commandes, reglages: Re
   if (trempe && !trempait) evenements.push('bulle');
   const surface = surfaceEn(partie, reglages);
   const liquide = surface === undefined ? 0 : pertePar(contactLiquide(kaka, surface, reglages), reglages);
-  kaka.taille -= (trempe ? reglages.perteCorps : Math.max(liquide, pertePar(contactEau(kaka, monde, reglages), reglages), pertePipi(partie, reglages))) * PAS;
+  kaka.taille -= (trempe || dansLaVague(partie, reglages) ? reglages.perteCorps : Math.max(liquide, pertePar(contactEau(kaka, monde, reglages), reglages), pertePipi(partie, reglages))) * PAS;
   if (kaka.taille <= 1e-6) {
     mourir(partie, reglages);
     evenements.push('mortEau');
@@ -512,7 +528,7 @@ function revenir(partie: Partie, commandes: Commandes, reglages: Reglages): void
   partie.etat = 'jeu';
   partie.montee = undefined;
   // Le chemin est à refaire : la ruée aussi.
-  if (partie.trous.length > 0) partie.faits = new Set([...partie.faits].filter((i) => partie.modele.objets[i]!.type !== 'ruee'));
+  if (partie.fesses) partie.faits = new Set([...partie.faits].filter((i) => partie.modele.objets[i]!.type !== 'ruee'));
   ouvrirLesAntresGagnes(partie);
   const etat = etatDuBoss(partie);
   if (etat === 'combat' || etat === 'à terre') ouvrirCombat(partie, reglages);
@@ -533,7 +549,8 @@ export function surfaceEn(partie: Partie, reglages: Reglages): number | undefine
   if (partie.montee === undefined) return undefined;
   const zone = zoneEn(partie.modele, partie.kaka);
   if (zone?.role !== 'montee') return undefined;
-  return surfaceDuLiquide(lireFosse(partie.modele, zone, reglages), partie.temps - partie.montee, reglages);
+  const houle = partie.fesses?.houle;
+  return surfaceDuLiquide(lireFosse(partie.modele, zone, reglages), partie.temps - partie.montee, reglages) - (houle === undefined ? 0 : houleEn(partie.temps - houle, reglages));
 }
 
 /** La porte se ferme derrière Kaka, et le boss se présente. */
@@ -576,7 +593,7 @@ function milieuDe(partie: Partie, commandes: Commandes, reglages: Reglages): Mil
       : bulle ? reglages.bulle.chute
       : role === 'conduit' ? reglages.conduit.chuteMax
       : reglages.chuteMax,
-    courant: contactEau(kaka, monde, reglages).sens * courant + souffle.cote,
+    courant: contactEau(kaka, monde, reglages).sens * courant + souffle.cote + (dansLaVague(partie, reglages) ? partie.fesses!.vague!.sens * reglages.chasse.pousse : 0),
     allure: lingetteAccrochee(partie) ? lingette.ralenti : 1,
     conduit: role === 'conduit',
     bulle,
@@ -592,11 +609,16 @@ export function marchesEn({ projectiles, temps }: Partie, reglages: Reglages): B
   return projectiles.flatMap((p) => marcheDe(p, temps, reglages) ?? []);
 }
 
+/** Kaka est-il dans la vague ? Au-dessus, ou perché, elle ne lui fait rien. */
+export function dansLaVague({ fesses, kaka, temps }: Partie, reglages: Reglages): boolean {
+  return fesses?.vague !== undefined && seTouchent(boiteKaka(kaka, reglages), coeurDeLaVague(fesses.vague, temps, reglages));
+}
+
 /** Ce que le pipi lui coûte : le jet comme le corps sous l'eau, la flaque comme les pieds dedans. */
 function pertePipi({ kaka, projectiles, temps }: Partie, reglages: Reglages): number {
   let perte = 0;
   for (const p of projectiles) {
-    if (p.sorte !== 'pipi' || p.inoffensif || Math.abs(p.x - kaka.x) > 60) continue;
+    if (p.sorte !== 'pipi' || p.inoffensif || Math.abs(p.x - kaka.x) > 90) continue;
     const boite = boiteKaka(kaka, reglages);
     const [jet, flaque] = [boiteQuiTombe(p, temps, reglages), flaqueDe(p, temps, reglages)];
     if (jet && seTouchent(boite, jet)) return reglages.perteCorps;
@@ -619,13 +641,74 @@ export function lancerRuee(partie: Partie): Evenement {
   return 'ruee';
 }
 
-/** Fait tomber un projectile droit sur Kaka. Pour les essais. */
+/** L'endroit où se trouve Kaka : un couloir fait de zones qui se suivent, le mur, ou un antre sans personne au-dessus. */
+function lieuDe(modele: Monde, zone: Zone): Lieu {
+  const { lieux } = rayonsDe(modele);
+  let lieu = lieux.get(zone);
+  if (!lieu) {
+    const { zones } = modele;
+    let [debut, fin] = [zones.indexOf(zone), zones.indexOf(zone)];
+    if (zone.role === 'course') {
+      while (zones[debut - 1]?.role === 'course') debut--;
+      while (zones[fin + 1]?.role === 'course') fin++;
+    }
+    const [premiere, derniere, avant, apres] = [zones[debut]!, zones[fin]!, zones[debut - 1], zones[fin + 1]];
+    const bas = (z: Zone): number => (z.lig + z.lignes) * TUILE - VUE_HAUTEUR;
+    const [gauche, droite] = [premiere.col * TUILE, (derniere.col + derniere.colonnes) * TUILE];
+    lieu = {
+      numero: premiere.numero,
+      genre: zone.role === 'course' ? 'couloir' : zone.role === 'montee' ? 'mur' : 'rien',
+      gauche, droite,
+      // Un antre déjà gagné n'est plus qu'un bout de chemin : l'écran le montre encore.
+      vue: [zone.role === 'course' && avant?.role === 'antre' ? avant.col * TUILE : gauche, droite],
+      haut: bas(zone.role === 'montee' && apres ? apres : zone), bas: bas(zone),
+    };
+    lieux.set(zone, lieu);
+  }
+  return lieu;
+}
+
+/** Ce que les fesses savent de la partie. */
+function contexteDesFesses(partie: Partie, reglages: Reglages): Contexte | undefined {
+  const { kaka, modele, monde, temps, projectiles, faits } = partie;
+  const zone = zoneEn(modele, kaka);
+  if (!zone) return undefined;
+  const { reperes, regulier } = rayonsDe(modele);
+  const lieu = lieuDe(modele, zone);
+  const repere = lieu.genre === 'couloir' ? reperes.filter((o) => o.x <= kaka.x && o.x >= lieu.gauche).at(-1) : undefined;
+  return {
+    temps, kaka, monde, projectiles, lieu,
+    boite: boiteKaka(kaka, reglages),
+    calme: lieu.genre === 'couloir' && (!repere || repere.type === 'calme'),
+    cohue: repere?.type === 'cohue' || phaseDeRuee(partie, reglages) === 'ruée',
+    regulier: lieu.genre === 'couloir' && regulier !== undefined && !faits.has(regulier.graine) && Math.abs(kaka.x - regulier.x) < reglages.fesses.regulier.portee,
+    surface: surfaceEn(partie, reglages),
+  };
+}
+
+/** Fait tomber un projectile droit sur Kaka, avec son ombre. Pour les essais. */
 export function lacherSur(partie: Partie, sorte: NomProjectile, reglages: Reglages): void {
-  const { kaka, monde, temps } = partie;
-  let lig = Math.floor((kaka.y - 1) / TUILE);
-  while (lig > 0 && !arrete(tuileEn(monde, Math.floor(kaka.x / TUILE), lig - 1), 'gros') && kaka.y - lig * TUILE < 128) lig--;
-  const autres = partie.projectiles.slice(partie.projectiles.length >= reglages.trou.max ? 1 : 0);
-  partie.projectiles = [...autres, { sorte, trou: -1, x: kaka.x, haut: lig * TUILE, sol: vraiSol(monde, Math.floor(kaka.x / TUILE), Math.floor((kaka.y - 1) / TUILE)), depart: temps }];
+  const { kaka, monde, temps, fesses } = partie;
+  const { sol, coule } = solSous(monde, kaka.x, kaka.y - 1);
+  const surface = surfaceEn(partie, reglages);
+  const autres = partie.projectiles.slice(partie.projectiles.length >= reglages.fesses.max ? 1 : 0);
+  partie.projectiles = [...autres, {
+    sorte, de: 0, x: kaka.x, haut: Math.min(kaka.y - 60, Math.max((fesses?.haut ?? 0) + reglages.fesses.hauteur, kaka.y - 128)),
+    sol: surface ?? sol, depart: temps + 0.5, annonce: temps, ...((coule || surface !== undefined) && { coule: true }),
+  }];
+}
+
+/** Fait venir une paire de fesses tout de suite. Pour les essais. */
+export function inviter(partie: Partie, nom: Temperament, reglages: Reglages): Evenement[] {
+  const contexte = contexteDesFesses(partie, reglages);
+  if (!partie.fesses || !contexte) return [];
+  partie.projectiles = faireVenir(partie.fesses, nom, contexte, reglages);
+  return ['fesses'];
+}
+
+/** Clonk, tout de suite. Pour les essais. */
+export function lancerLaChasse({ fesses, temps }: Partie): Evenement[] {
+  return !fesses || fesses.chasse || fesses.vague || fesses.houle !== undefined ? [] : [tirerLaChasse(fesses, temps)];
 }
 
 /** Une première fois se raconte une seule fois. */
@@ -635,28 +718,29 @@ function premiereFois(partie: Partie, aide: Aide): Aide[] {
   return [aide];
 }
 
-/** Dans la montée, ce qui tombe entre dans l'image à cette hauteur au-dessus de Kaka, en px. */
-const AU_DESSUS = 200;
-
-/** Les trous, ce qui en tombe, les mouches et les nuages. */
+/** Les fesses, ce qui en tombe, la vague, les mouches et les nuages. */
 function vivreLeFestival(partie: Partie, piedsAvant: number, commandes: Commandes, reglages: Reglages, blesser: (perte: number) => boolean, evenements: Evenement[]): void {
-  const { kaka, modele, temps } = partie;
+  const { kaka, modele, temps, fesses } = partie;
   const boite = boiteKaka(kaka, reglages);
 
-  if (partie.trous.length > 0) {
-    const zone = zoneEn(modele, kaka);
-    const surface = surfaceEn(partie, reglages);
-    // Un boss à terre, et plus personne ne tire : Kaka savoure.
-    const calme = zone?.role === 'antre' && etatDuBoss(partie) === 'à terre';
-    const { tombes, loquets } = avancerTrous(partie.trous, {
-      temps,
-      ruee: phaseDeRuee(partie, reglages) === 'ruée',
-      projectiles: partie.projectiles,
-      actif: (t) => !calme && (t.zone === zone || (t.zone.role === 'course' && zone?.role === 'course' && t.zone.lig === zone.lig)) && (zone?.role === 'montee' || Math.abs(t.x - kaka.x) < reglages.trou.portee),
-      chute: ({ haut, sol }) => (surface === undefined ? { haut, sol } : { haut: Math.max(haut, kaka.y - AU_DESSUS), sol: Math.min(sol, surface), coule: true }),
-    }, reglages);
-    if (tombes.length > 0) partie.projectiles = [...partie.projectiles, ...tombes];
-    if (loquets > 0) evenements.push('loquet');
+  const contexte = fesses && contexteDesFesses(partie, reglages);
+  if (fesses && contexte) {
+    const { evenements: vus, projectiles } = avancerFesses(fesses, contexte, reglages);
+    partie.projectiles = projectiles;
+    for (const e of vus) {
+      evenements.push(e);
+      if (e === 'cri') kaka.vy = Math.max(kaka.vy, 0);
+      if (e === 'fesses' || e === 'contraction' || e === 'chasse') evenements.push(...premiereFois(partie, e === 'fesses' ? 'aideFesses' : e === 'contraction' ? 'aideOmbre' : 'aideChasse'));
+    }
+    // La vague emporte tout ce qui est par terre, une fois passée dessus : Kaka garde son perchoir jusque-là.
+    if (fesses.vague) {
+      const { sens } = fesses.vague;
+      const arriere = placeDeLaVague(fesses.vague, temps, reglages) - (sens * reglages.chasse.largeur) / 2;
+      const passee = (x: number, demi: number): boolean => { const d = sens * (arriere - x) - demi; return d >= 0 && d < 24; };
+      partie.projectiles = partie.projectiles.filter((p) => p.inoffensif || !(passee(p.x, 20) && etatDe(p, temps, reglages).phase === 'au sol'));
+      const emportes = rayonsDe(modele).emballages.filter(([i, o]) => !fesses.laves.has(i) && passee(o.x, 4)).map(([i]) => i);
+      if (emportes.length > 0) fesses.laves = new Set([...fesses.laves, ...emportes]);
+    }
   }
 
   if (partie.projectiles.length > 0) {
@@ -664,8 +748,14 @@ function vivreLeFestival(partie: Partie, piedsAvant: number, commandes: Commande
     const nouvelles = partie.projectiles.filter((p) => p.sorte === 'caca' && !p.inoffensif && vientDeTomber(p, temps, reglages));
     if (nouvelles.length > 0) evenements.push('marcheEnCaca');
     const restants = partie.projectiles.filter((p) => {
-      if (etatDe(p, temps, reglages).phase === 'fini' || Math.abs(p.x - kaka.x) > 2 * reglages.trou.portee) return false;
+      if ((p.sorte !== 'paillettes' && etatDe(p, temps, reglages).phase === 'fini') || Math.abs(p.x - kaka.x) > 2 * reglages.fesses.portee) return false;
       if (nouvelles.some((n) => n !== p && n.x === p.x && p.sorte === 'caca' && p.depart < n.depart)) return false;
+      if (p.sorte === 'paillettes') {
+        // Arrivées à sa hauteur, les paillettes flottent, et font planer comme le nuage d'une mouche.
+        if (temps < p.depart + dureeDeChute(p, reglages)) return true;
+        partie.nuages = [...partie.nuages, { x: p.x, y: p.sol, fin: temps + reglages.nuage.duree, paillettes: true }];
+        return false;
+      }
       if (p.inoffensif || p.sorte === 'pipi' || Math.abs(p.x - kaka.x) > 70) return true;
       const danger = boiteQuiTombe(p, temps, reglages);
       if (!danger || !seTouchent(boite, danger)) return true;
@@ -685,8 +775,8 @@ function vivreLeFestival(partie: Partie, piedsAvant: number, commandes: Commande
     });
     partie.projectiles = restants;
   }
-  for (const { x, y } of rayonsDe(modele).emballages) {
-    if (Math.abs(x - kaka.x) < 20 && kaka.y <= y && kaka.y > y - 6) glisser(partie, reglages, evenements);
+  for (const [i, { x, y }] of rayonsDe(modele).emballages) {
+    if (!fesses?.laves.has(i) && Math.abs(x - kaka.x) < 20 && kaka.y <= y && kaka.y > y - 6) glisser(partie, reglages, evenements);
   }
 
   let ecrase = false;
@@ -878,7 +968,7 @@ function affronter(
   }
 
   // Rien de tout ça n'existe dans les deux premiers niveaux.
-  if (partie.trous.length > 0 || partie.projectiles.length > 0 || partie.mouches.length > 0 || partie.nuages.length > 0) {
+  if (partie.fesses || partie.projectiles.length > 0 || partie.mouches.length > 0 || partie.nuages.length > 0) {
     vivreLeFestival(partie, piedsAvant, commandes, reglages, blesser, evenements);
   }
 
@@ -907,11 +997,16 @@ function affronter(
     case 'zonzon': {
       const lances: Projectile[] = [];
       evenements.push(...avancerZonzon(partie.zonzon!, salle, rayonsDe(partie.modele).antres[partie.rang]!, monde, kaka, boite, piedsAvant, partie.temps, reglages, blesser, lances));
-      if (lances.length > 0 && partie.projectiles.length < reglages.trou.max) partie.projectiles = [...partie.projectiles, ...lances];
+      if (lances.length > 0 && partie.projectiles.length < reglages.fesses.max) partie.projectiles = [...partie.projectiles, ...lances];
       break;
     }
     case 'colombin': {
-      const sifflet = (): boolean => siffler(partie.trous, kaka.x, rayonsDe(partie.modele).antres[partie.rang]!, partie.temps, partie.projectiles, reglages);
+      const sifflet = (): boolean => {
+        const contexte = contexteDesFesses(partie, reglages);
+        const projectiles = partie.fesses && contexte && siffler(partie.fesses, contexte, reglages);
+        if (projectiles) partie.projectiles = projectiles;
+        return projectiles !== undefined;
+      };
       evenements.push(...avancerColombin(partie.colombin!, salle as Fosse, monde, kaka, boite, piedsAvant, reglages, blesser, sifflet));
       break;
     }

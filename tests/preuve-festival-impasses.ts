@@ -1,12 +1,12 @@
-// Niveau 3, preuves 7 et 11 : aucune impasse aux trois tailles, avec une marche en caca sous chaque trou, puis sans aucune.
+// Niveau 3, preuves 7 et 11 : aucune impasse aux trois tailles, sans aucune marche en caca, puis avec une marche partout où il peut en tomber.
 // La recherche est longue : trois fichiers la lancent en parallèle, un par tronçon.
 import { describe, expect, it } from 'vitest';
 import { FESTIVAL_MONDE } from '../src/niveau/festival-monde';
 import { CATEGORIES, copierReglages, REGLAGES_FESTIVAL, TUILE, type Categorie } from '../src/reglages';
 import type { Commandes } from '../src/regles/kaka';
 import { remplacerTuiles, TUILES, type Point } from '../src/regles/monde';
-import { avancerPartie, commencerZone, copierPartie, creerPartie, type Partie } from '../src/regles/partie';
-import type { Projectile } from '../src/regles/trous';
+import { avancerPartie, commencerZone, copierPartie, type Partie } from '../src/regles/partie';
+import { solSous, type Projectile } from '../src/regles/projectiles';
 import { RIEN, TAILLES } from './outils';
 import { zoneF } from './robot-festival';
 
@@ -26,17 +26,30 @@ Object.assign(calme, { trognon: { gain: 0 }, perteCorps: 0, pertePieds: 0, chron
 calme.montee.delai = 1e9;
 calme.caca.marche = 1e9;
 
-type Marches = 'sans marche' | 'une marche sous chaque trou';
-/** Les marches, comme si un caca venait de tomber de chaque trou. Le jeu oublie celles qui sont loin de Kaka : on les repose à chaque essai. */
+type Marches = 'sans marche' | 'des marches partout';
+/** Des marches tous les 96 px, partout où il peut en tomber. Le jeu oublie celles qui sont loin de Kaka : on les repose à chaque essai. */
 const marchesPosees = (marches: Marches): Projectile[] =>
-  marches === 'sans marche' ? [] : creerPartie(FESTIVAL_MONDE, calme).trous.filter((t) => t.sorte !== 'essai').map((t) => ({ sorte: 'caca', trou: t.rang, x: t.x, haut: t.haut, sol: t.sol, depart: -100 }));
+  marches === 'sans marche' ? [] : FESTIVAL_MONDE.zones.filter((z) => z.role === 'course').flatMap((z) => {
+    const haut = (z.lig + 2) * TUILE;
+    const posees: Projectile[] = [];
+    // Sous Le Régulier, il en tombe une exactement là où il faut.
+    const regulier = FESTIVAL_MONDE.objets.filter((o) => o.type === 'regulier' && o.zone === z.numero).map((o) => o.x);
+    for (const x of [...regulier, ...Array.from({ length: Math.floor((z.colonnes * TUILE) / 96) - 1 }, (_, i) => z.col * TUILE + 72 + i * 96)]) {
+      const sols = [-15, 0, 15].map((d) => solSous(FESTIVAL_MONDE, x + d, haut));
+      // Jamais à cheval sur une marche, jamais dans un bain, jamais l'une dans l'autre.
+      if (sols.some((s) => s.sol !== sols[0]!.sol || s.coule) || posees.some((q) => Math.abs(q.x - x) < 48)) continue;
+      posees.push({ sorte: 'caca', de: 0, x, haut, sol: sols[0]!.sol, depart: -100 });
+    }
+    return posees;
+  });
 /** Le festival sans rien qui bouge, à taille fixe. */
 function festivalCalme(zone: number, taille: number, { x, y }: Point): Partie {
   const p = commencerZone(FESTIVAL_MONDE, calme, zone, taille);
   // Colombin est tombé dans la mare : la porte est ouverte.
   if (zone === 6) remplacerTuiles(p.monde, TUILES.SORTIE, TUILES.VIDE);
   Object.assign(p.kaka, { x, y });
-  Object.assign(p, { lancee: true, trous: [], mouches: [], nuages: [], zonzon: undefined, colombin: undefined, salle: undefined });
+  p.fesses!.suivante = Infinity;
+  Object.assign(p, { lancee: true, mouches: [], nuages: [], zonzon: undefined, colombin: undefined, salle: undefined });
   return p;
 }
 const cle = (p: Partie): string => `${Math.round(p.kaka.x / 8)},${Math.round(p.kaka.y / 6)}`;
@@ -93,7 +106,7 @@ export function prouverSansImpasse(troncon: keyof typeof TRONCONS): void {
   const { zone, depart, entree, sortie } = TRONCONS[troncon];
   const ici = FESTIVAL_MONDE.objets.map((o, i) => [o, i] as const).filter(([o]) => o.x > entree && o.x < sortie);
 
-  describe.each(['sans marche', 'une marche sous chaque trou'] as const)(`Aucune impasse, ${troncon}, %s`, (marches) => {
+  describe.each(['sans marche', 'des marches partout'] as const)(`Aucune impasse, ${troncon}, %s`, (marches) => {
     const touches: Record<Categorie, Set<number>> = { gros: new Set(), moyen: new Set(), petit: new Set() };
     // Kaka peut fondre n'importe où : chaque taille repart aussi de partout où la précédente est allée.
     let heritage: Partie[] = [];

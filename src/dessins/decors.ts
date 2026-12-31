@@ -5,6 +5,7 @@ import { Calque, couleur, degrade, hasard } from './calque';
 import { detaillerFonds, detaillerTerrain } from './details';
 import { estFestival, peindreFestival } from './fonds-festival';
 import { estStation, peindreStation } from './fonds-station';
+import { habillerTerre, peindreTerre } from './sol-festival';
 
 export interface Theme {
   /** Fait varier le tirage des briques d'un décor à l'autre. */
@@ -149,9 +150,9 @@ export const THEMES: Record<NomDecor, Theme> = {
   // Le festival : une couleur dominante par zone, et du pipi jaune citron partout.
   cuvette: {
     graine: 13,
-    mur: ['#0F7E88', '#159AA2', '#22B4BA', '#5AD2D2', '#C6F6F2'],
-    dessus: ['#FFD9EA', '#F47FB4'],
-    contour: '#0A4650',
+    mur: ['#131A30', '#1E2A44', '#34485E', '#4C6C80', '#86B4BC'],
+    dessus: ['#A8F0E4', '#3E9A96'],
+    contour: '#080C1C',
     brique: [32, 16, 16],
     eau: PIPI,
     pluie: '#F47FB4',
@@ -159,9 +160,9 @@ export const THEMES: Record<NomDecor, Theme> = {
   },
   rangee: {
     graine: 14,
-    mur: ['#2A2464', '#3B3384', '#5448AC', '#7468CE', '#A89EF0'],
-    dessus: ['#B8FFFA', '#30B8BE'],
-    contour: '#14103A',
+    mur: ['#101E1C', '#1E3428', '#345A40', '#4C7C54', '#8ABA84'],
+    dessus: ['#D0F4A8', '#5E9A50'],
+    contour: '#070F14',
     brique: [32, 16, 16],
     eau: PIPI,
     pluie: '#30B8BE',
@@ -169,9 +170,9 @@ export const THEMES: Record<NomDecor, Theme> = {
   },
   paroi: {
     graine: 15,
-    mur: ['#46AE9E', '#60C8B6', '#7CE0CC', '#A8F2E2', '#EAFFFA'],
-    dessus: ['#FFFFFF', '#5FC2C2'],
-    contour: '#1F5E64',
+    mur: ['#0C0E18', '#1A1C2A', '#2E3040', '#3C3E56', '#7C84B0'],
+    dessus: ['#D0DCFF', '#6A78B8'],
+    contour: '#04050C',
     brique: [32, 16, 16],
     eau: PIPI,
     pluie: '#5FC2C2',
@@ -189,9 +190,9 @@ export const THEMES: Record<NomDecor, Theme> = {
   },
   ruee: {
     graine: 17,
-    mur: ['#0E1848', '#162466', '#20368E', '#3A54B4', '#7C94E8'],
-    dessus: ['#FF9A9A', '#E8384A'],
-    contour: '#070C28',
+    mur: ['#1C0C24', '#341638', '#4E2250', '#74386E', '#B06AA0'],
+    dessus: ['#FFB8D0', '#B84A80'],
+    contour: '#0C0514',
     brique: [32, 16, 16],
     eau: PIPI,
     pluie: '#E8384A',
@@ -248,8 +249,14 @@ export function peindreTerrain(monde: Monde, zone: Zone): Calque {
   for (let y = 0; y < H; y++) for (let x = 0; x < L; x++) if (d[y * L + x]) (passer(x, y, -1, 0, 2), passer(x, y, 0, -1, 2), passer(x, y, -1, -1, 3), passer(x, y, 1, -1, 3));
   for (let y = H - 1; y >= 0; y--) for (let x = L - 1; x >= 0; x--) if (d[y * L + x]) (passer(x, y, 1, 0, 2), passer(x, y, 0, 1, 2), passer(x, y, 1, 1, 3), passer(x, y, -1, 1, 3));
 
+  if (estFestival(zone.decor)) {
+    peindreTerre(c, zone, theme.mur, theme.contour, (x, y) => d[(y + M) * L + x + M]!);
+    dessusDesSols(c, monde, zone, theme);
+    habillerTerre(c, monde, zone, theme.dessus, theme.mur);
+    return c;
+  }
   const [bl, bh, decale] = theme.brique;
-  const tole = estStation(zone.decor) || estFestival(zone.decor);
+  const tole = estStation(zone.decor);
   const rampe = theme.mur.map((m) => couleur(m));
   // Au changement de zone, les briques des deux couleurs se mélangent sur deux tuiles.
   const voisine = monde.zones.find((z) => z.col + z.colonnes === zone.col && z.lig + z.lignes === zone.lig + zone.lignes);
@@ -284,7 +291,13 @@ export function peindreTerrain(monde: Monde, zone: Zone): Calque {
     }
   }
 
-  // Le dessus des sols et les tuyaux.
+  dessusDesSols(c, monde, zone, theme);
+  detaillerTerrain(c, monde, zone);
+  return c;
+}
+
+/** Le dessus des sols et les tuyaux. */
+function dessusDesSols(c: Calque, monde: Monde, zone: Zone, theme: Theme): void {
   for (let lig = 0; lig < zone.lignes; lig++) {
     for (let col = 0; col < zone.colonnes; col++) {
       const [a, b] = [zone.col + col, zone.lig + lig];
@@ -297,8 +310,6 @@ export function peindreTerrain(monde: Monde, zone: Zone): Calque {
       }
     }
   }
-  detaillerTerrain(c, monde, zone);
-  return c;
 }
 
 function dessusDeSol(c: Calque, decor: NomDecor, theme: Theme, x: number, y: number, graine: number): void {

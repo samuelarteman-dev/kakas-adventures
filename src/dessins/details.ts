@@ -3,7 +3,6 @@
 import { TUILE } from '../reglages';
 import { tuileEn, TUILES, type Monde, type NomDecor, type Zone } from '../regles/monde';
 import { Calque, couleur, depuisTexte, hasard } from './calque';
-import { estFestival } from './fonds-festival';
 import { auSolDeLaStation, dansLaParoi, estStation, plafondDeLaStation } from './fonds-station';
 
 type Trio = readonly [string, string, string];
@@ -274,7 +273,6 @@ function silhouette(qui: 'peigne' | 'plante' | 'chat' | 'douche', teinte: string
 
 /** Habille les murs d'une zone : plafonds moussus, objets pris dans la pierre, petites choses posées au sol. */
 export function detaillerTerrain(c: Calque, monde: Monde, zone: Zone): void {
-  if (estFestival(zone.decor)) return;
   const lire = (col: number, lig: number): string => tuileEn(monde, Math.max(0, Math.min(monde.colonnes - 1, col)), Math.max(0, lig));
   const mur = (col: number, lig: number): boolean => lire(col, lig) === TUILES.MUR;
   const vide = (col: number, lig: number): boolean => lire(col, lig) === TUILES.VIDE;

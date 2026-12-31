@@ -1,70 +1,63 @@
-// Ce qui n'existe qu'au festival : trous de cabine, projectiles, mouches, nuages, liquide qui monte, DJ ZONZON et Colombin.
-// Étape 2 : des formes simples. Tout se lit dans la partie, rien ici ne change le jeu.
+// Ce qui n'existe qu'au festival : les fesses et leur chasse, les mouches, les nuages, le liquide qui monte, DJ ZONZON et Colombin.
+// Tout se lit dans la partie, rien ici ne change le jeu.
 import {
-  dessinerCacaOlive, dessinerColombin, dessinerEmballage, dessinerJogging, dessinerMouche, dessinerNuageVert, dessinerPQ, dessinerTabouret, dessinerTrou, dessinerZonzon,
+  dessinerCanape, dessinerColombin, dessinerEmballage, dessinerJogging, dessinerMouche, dessinerNuageVert, dessinerPaillettes, dessinerSeauAGlace, dessinerTabouret, dessinerZonzon,
   type PoseColombin,
 } from '../dessins/objets-festival';
 import { halo } from '../dessins/details';
+import { eteindre } from '../dessins/fonds-festival';
 import { TUILE, VUE_HAUTEUR, VUE_LARGEUR, type Reglages } from '../reglages';
 import { corpsDeColombin, largeurDe, lireFosseVIP, type Colombin, type Fosse } from '../regles/colombin';
 import { tuileEn, TUILES, zoneEn, type NomBoss, type Point, type Zone } from '../regles/monde';
 import { placeDeLaMouche } from '../regles/mouches';
 import { lireSalle, type Salle } from '../regles/odile';
 import { nuagesEn, phaseDeRuee, surfaceEn, type Partie } from '../regles/partie';
-import { boiteQuiTombe, etatDe, flaqueDe, marcheDe, resteDeLaMarche } from '../regles/projectiles';
-import { allume } from '../regles/trous';
 import { LARGEUR_ENCEINTE, type Zonzon } from '../regles/zonzon';
 import { clignement, collerCaca } from './animation';
+import type { Fete } from './fete';
 import { coller, image, rect, type Ctx } from './images';
+import { dessinerDemonstration, dessinerFesses, dessinerLaVague, dessinerOmbres, dessinerProjectile, dessinerRestes, JAUNE } from './rendu-fesses';
 
-const JAUNE = { fond: '#F2DE2A', clair: '#FFF06A', surface: '#FFFFDC' };
-const OR = '#FFE27A';
-
-export const auFestival = (partie: Partie): boolean => partie.trous.length > 0;
+export const auFestival = (partie: Partie): boolean => partie.fesses !== undefined;
 
 /** Chaque boss a sa salle, qu'on y soit déjà ou qu'on l'ait quittée. */
 const antreDe = ({ modele }: Partie, boss: NomBoss): Zone => modele.zones.filter((z) => z.role === 'antre')[modele.regles.boss.indexOf(boss)]!;
 
-/** Derrière les murs : la teinte de la montée, les rais de lumière, et le liquide. */
+/** Derrière les murs : la teinte de la montée, le liquide, et le mobilier des deux boss. */
 export function dessinerFondFestival(ctx: Ctx, partie: Partie, camera: Point, horloge: number, reglages: Reglages): void {
   teinterLaMontee(ctx, partie, camera);
   const surface = surfaceEn(partie, reglages);
-  for (const trou of partie.trous) {
-    const x = trou.x - camera.x;
-    if (x < -30 || x > VUE_LARGEUR + 30) continue;
-    const haut = Math.max(0, trou.haut - camera.y);
-    const bas = Math.min(VUE_HAUTEUR, Math.min(trou.sol, surface ?? Infinity) - camera.y);
-    if (bas <= haut) continue;
-    if (!allume(trou)) {
-      ctx.globalAlpha = 0.28;
-      rect(ctx, x - 24, haut, 48, bas - haut, '#05020C');
-    } else {
-      // Trois bandes l'une dans l'autre : le rai est plus vif au milieu.
-      ctx.globalAlpha = 0.17;
-      for (const l of [48, 36, 20]) rect(ctx, x - l / 2, haut, l, bas - haut, OR);
-      ctx.globalAlpha = 0.5;
-      rect(ctx, x - 24, bas - 2, 48, 2, '#FFF8DC');
-    }
-    ctx.globalAlpha = 1;
-  }
   if (surface !== undefined) dessinerLiquide(ctx, partie, surface, camera, horloge, false);
-  const { zonzon, modele } = partie;
-  if (!zonzon) return;
-  const salle = lireSalle(modele, antreDe(partie, 'zonzon'));
-  dessinerEnceintes(ctx, zonzon, salle, camera);
-  // Elle s'en va par la grille d'aération : le plafond la cache.
-  if (zonzon.phase === 'partie') dessinerDJ(ctx, zonzon, salle, camera, horloge, reglages);
+  const { zonzon, colombin, modele } = partie;
+  if (zonzon) {
+    const salle = lireSalle(modele, antreDe(partie, 'zonzon'));
+    dessinerEnceintes(ctx, zonzon, salle, camera);
+    // Elle s'en va par la grille d'aération : le plafond la cache.
+    if (zonzon.phase === 'partie') dessinerDJ(ctx, zonzon, salle, camera, horloge, reglages);
+  }
+  if (colombin) dessinerSalon(ctx, lireFosseVIP(modele, antreDe(partie, 'colombin')), camera);
 }
 
-/** Turquoise en haut, jaune en bas : on sait d'un coup d'œil où l'on en est. */
+/** Le canapé doré et son seau à glace, au fond du carré VIP. Un peu éteints : ils ne se mêlent pas du combat. */
+function dessinerSalon(ctx: Ctx, { droite, sol }: Fosse, camera: Point): void {
+  const x = droite - camera.x;
+  if (x < -20 || x > VUE_LARGEUR + 200) return;
+  coller(ctx, image('canapé', () => eteindre(dessinerCanape(), '#1A0828', 0.34)), x - CANAPE - 54, sol - camera.y - 46);
+  coller(ctx, image('seau à glace', () => eteindre(dessinerSeauAGlace(), '#1A0828', 0.34)), x - CANAPE - 88, sol - camera.y - 41);
+}
+/** Le milieu du canapé, et celui du tabouret de Kakette, comptés depuis le mur du fond, en px. */
+const CANAPE = 80;
+const TABOURET = 17;
+
+/** Jaune en bas : on sait d'un coup d'œil où l'on en est. */
 function teinterLaMontee(ctx: Ctx, { monde }: Partie, camera: Point): void {
   for (const z of monde.zones) {
     if (z.role !== 'montee') continue;
     const [x, y, l, h] = [z.col * TUILE - camera.x, z.lig * TUILE - camera.y, z.colonnes * TUILE, z.lignes * TUILE];
     if (x > VUE_LARGEUR || x + l < 0 || y > VUE_HAUTEUR || y + h < 0) continue;
-    const pente = ctx.createLinearGradient(0, y + h * 0.25, 0, y + h);
-    pente.addColorStop(0, 'rgba(255, 232, 60, 0)');
-    pente.addColorStop(1, 'rgba(255, 232, 60, 0.75)');
+    const pente = ctx.createLinearGradient(0, y + h * 0.35, 0, y + h);
+    pente.addColorStop(0, 'rgba(150, 140, 20, 0)');
+    pente.addColorStop(1, 'rgba(150, 140, 20, 0.42)');
     ctx.fillStyle = pente;
     ctx.fillRect(x, Math.max(0, y), l, VUE_HAUTEUR);
   }
@@ -114,62 +107,42 @@ function dessinerEnceintes(ctx: Ctx, { panne }: Zonzon, { gauche, droite, sol, p
   }
 }
 
-/** Devant les murs, derrière Kaka : les trous eux-mêmes, ce qui est au sol, les boss. */
-export function dessinerSolFestival(ctx: Ctx, partie: Partie, camera: Point, horloge: number, reglages: Reglages): void {
-  const { temps, projectiles, trous, modele, nuages, zonzon, colombin } = partie;
-  for (const trou of trous) {
-    const [x, y] = [trou.x - camera.x, trou.haut - camera.y];
-    if (x < -30 || x > VUE_LARGEUR + 30 || y < -10 || y > VUE_HAUTEUR) continue;
-    const libre = allume(trou);
-    coller(ctx, image(`trou ${libre}`, () => dessinerTrou(libre)), x - 26, y - 9);
-  }
+/** Devant les murs, derrière Kaka : la cabine d'essai, ce qui est au sol, les fesses, les boss. */
+export function dessinerSolFestival(ctx: Ctx, partie: Partie, camera: Point, horloge: number, fete: Fete, reglages: Reglages): void {
+  const { temps, projectiles, modele, nuages, zonzon, colombin } = partie;
+  dessinerDemonstration(ctx, partie, camera, horloge, fete, reglages);
   for (const o of modele.objets) {
-    if (o.type !== 'emballage' || Math.abs(o.x - camera.x - VUE_LARGEUR / 2) > VUE_LARGEUR) continue;
-    collerEmballage(ctx, o.x - camera.x, o.y - camera.y, horloge + o.col);
+    if (o.type !== 'emballage' || partie.fesses?.laves.has(modele.objets.indexOf(o)) || Math.abs(o.x - camera.x - VUE_LARGEUR / 2) > VUE_LARGEUR) continue;
+    const brille = Math.floor(horloge * 2 + o.col) % 3 === 0;
+    coller(ctx, image(`emballage ${brille}`, () => dessinerEmballage(brille)), o.x - camera.x - 6, o.y - camera.y - 11);
   }
-  for (const p of projectiles) {
-    const flaque = flaqueDe(p, temps, reglages);
-    if (flaque) {
-      // La flaque ronge : contour clair.
-      const [x, y, l, h] = [flaque.gauche - camera.x, flaque.haut - camera.y, flaque.droite - flaque.gauche, flaque.bas - flaque.haut];
-      rect(ctx, x - 1, y - 1, l + 2, h + 1, '#FFFFFF');
-      rect(ctx, x, y, l, h, JAUNE.fond);
-      rect(ctx, x, y, l, 1, JAUNE.clair);
-      for (let i = 0; i < 3; i++) rect(ctx, x + 5 + i * 9 + Math.sin(horloge * 3 + i) * 2, y + 2, 2, 2, JAUNE.surface);
-    }
-    const marche = marcheDe(p, temps, reglages);
-    if (marche || (p.inoffensif && p.sorte === 'caca' && etatDe(p, temps, reglages).phase === 'au sol')) {
-      const reste = resteDeLaMarche(p, temps, reglages);
-      // Avant de s'affaisser, la marche tremble.
-      const tremble = reste < 1.5 ? Math.round(Math.sin(horloge * 40)) : 0;
-      coller(ctx, image('caca olive false', () => dessinerCacaOlive(false)), p.x - 18 - camera.x + tremble, p.sol - 25 - camera.y);
-    }
-  }
+  for (const p of projectiles) if (Math.abs(p.x - camera.x - VUE_LARGEUR / 2) < VUE_LARGEUR) dessinerRestes(ctx, p, temps, camera, horloge, reglages);
+  dessinerFesses(ctx, partie, camera, fete, reglages);
   // Les nuages passent derrière Kaka : il ne disparaît jamais dedans.
   for (const n of nuagesEn(partie, reglages)) {
     const [x, y] = [n.x - camera.x, n.y - camera.y];
     if (x < -40 || x > VUE_LARGEUR + 40) continue;
     const { largeur, hauteur } = reglages.nuage;
     // Il s'efface dans sa dernière demi-seconde.
-    const fin = nuages.find((v) => v === n)?.fin ?? Infinity;
-    ctx.globalAlpha = Math.max(0, Math.min(1, (fin - temps) / 0.5));
-    coller(ctx, image(`nuage vert ${largeur} ${hauteur}`, () => dessinerNuageVert(largeur + 8, hauteur + 6)), x - largeur / 2 - 4 + Math.sin(horloge * 1.3 + n.x) * 2, y - hauteur / 2 - 3);
+    const pose = nuages.find((v) => v === n);
+    const vue = Math.floor(horloge * 5) % 4;
+    const [l, h] = [largeur + 8, hauteur + 6];
+    ctx.globalAlpha = Math.max(0, Math.min(1, ((pose?.fin ?? Infinity) - temps) / 0.5));
+    const toile = pose?.paillettes ? image(`nuage de paillettes ${l} ${vue}`, () => dessinerPaillettes(l, h, vue)) : image(`nuage vert ${l} ${h}`, () => dessinerNuageVert(l, h));
+    coller(ctx, toile, x - largeur / 2 - 4 + Math.sin(horloge * 1.3 + n.x) * 2, y - hauteur / 2 - 3);
     ctx.globalAlpha = 1;
   }
   if (zonzon && zonzon.phase !== 'partie') dessinerDJ(ctx, zonzon, lireSalle(modele, antreDe(partie, 'zonzon')), camera, horloge, reglages);
   if (colombin) dessinerRoi(ctx, colombin, lireFosseVIP(modele, antreDe(partie, 'colombin')), camera, horloge, reglages);
 }
 
-function collerEmballage(ctx: Ctx, x: number, y: number, horloge: number): void {
-  const brille = Math.floor(horloge * 2) % 3 === 0;
-  coller(ctx, image(`emballage ${brille}`, () => dessinerEmballage(brille)), x - 5, y - 9);
-}
-
-/** Devant Kaka : ce qui tombe, ce qui vole, et la surface du liquide. */
+/** Devant Kaka : les ombres d'abord, puis ce qui tombe, ce qui vole, la vague, et la surface du liquide. */
 export function dessinerCielFestival(ctx: Ctx, partie: Partie, camera: Point, horloge: number, reglages: Reglages): void {
   const { temps, projectiles, mouches, kaka } = partie;
   const surface = surfaceEn(partie, reglages);
   if (surface !== undefined) dessinerLiquide(ctx, partie, surface, camera, horloge, true);
+  dessinerLaVague(ctx, partie, camera, horloge, reglages);
+  dessinerOmbres(ctx, partie, camera, reglages);
 
   for (const m of mouches) {
     if (Math.abs(m.x - camera.x - VUE_LARGEUR / 2) > VUE_LARGEUR) continue;
@@ -178,42 +151,14 @@ export function dessinerCielFestival(ctx: Ctx, partie: Partie, camera: Point, ho
     ctx.globalAlpha = 0.5;
     coller(ctx, image('nuage de mouche', () => dessinerNuageVert(34, 20)), x - camera.x - 17, y - camera.y - 13);
     ctx.globalAlpha = 1;
-    coller(ctx, image(`mouche ${aile}`, () => dessinerMouche(aile)), x - camera.x - 10, y - camera.y - 16, sens < 0);
+    coller(ctx, image(`mouche ${aile}`, () => dessinerMouche(aile)), x - camera.x - 12, y - camera.y - 18, sens < 0);
   }
-
-  for (const p of projectiles) {
-    const [e, boite] = [etatDe(p, temps, reglages), boiteQuiTombe(p, temps, reglages)];
-    if (!boite || Math.abs(p.x - camera.x - VUE_LARGEUR / 2) > VUE_LARGEUR) continue;
-    const [x, y] = [e.x - camera.x, e.y - camera.y];
-    switch (p.sorte) {
-      case 'pipi': {
-        const [haut, l] = [boite.haut - camera.y, reglages.pipi.largeur];
-        rect(ctx, x - l / 2 - 1, haut, l + 2, y - haut, '#FFFFFF');
-        rect(ctx, x - l / 2, haut, l, y - haut, JAUNE.fond);
-        rect(ctx, x - l / 2 + 2, haut, 4, y - haut, JAUNE.clair);
-        for (let i = 0; i < 6; i++) {
-          const by = haut + ((i * 23 + horloge * 260) % Math.max(1, y - haut));
-          rect(ctx, x - 4 + ((i * 5) % 9), by, 2, 3, JAUNE.surface);
-        }
-        break;
-      }
-      case 'caca':
-        coller(ctx, image('caca olive true', () => dessinerCacaOlive(true)), x - 14, y - 26);
-        break;
-      case 'pq': {
-        const onde = Math.round(Math.sin(((temps - p.depart) / reglages.pq.balancement) * Math.PI * 2) * 2) / 2;
-        coller(ctx, image(`feuille de PQ ${onde}`, () => dessinerPQ(onde)), x - 9, y - 10);
-        break;
-      }
-      case 'emballage':
-        collerEmballage(ctx, x, y, horloge * 2);
-    }
-  }
+  for (const p of projectiles) dessinerProjectile(ctx, p, temps, camera, horloge, reglages);
 
   // La foule arrive : le rouge monte, et il reste. Rien ne clignote.
   const ruee = phaseDeRuee(partie, reglages);
   if (ruee !== 'aucune' && zoneEn(partie.monde, kaka)?.role === 'course') voile(ctx, '#E8384A', ruee === 'ruée' ? 0.1 : 0.05);
-  if (partie.planer > 0) voile(ctx, '#4CE070', 0.08 * Math.min(1, partie.planer));
+  if (partie.planer > 0) voile(ctx, '#4CE070', 0.06 * Math.min(1, partie.planer));
 }
 
 const voile = (ctx: Ctx, couleur: string, force: number): void => {
@@ -222,12 +167,17 @@ const voile = (ctx: Ctx, couleur: string, force: number): void => {
   ctx.globalAlpha = 1;
 };
 
-/** Autour de Kaka : le halo vert quand il plane, qui rétrécit avec le temps qui reste, et les étincelles quand il glisse. */
-export function dessinerEtatDeKaka(ctx: Ctx, { kaka, planer, glisse }: Partie, camera: Point, horloge: number, reglages: Reglages): void {
+/** Autour de Kaka : une pénombre qui le détache du décor, le halo vert quand il plane, et les étincelles quand il glisse. */
+export function dessinerEtatDeKaka(ctx: Ctx, { kaka, monde, planer, glisse }: Partie, camera: Point, horloge: number, reglages: Reglages): void {
   const [x, y] = [kaka.x - camera.x, kaka.y - camera.y];
+  // Dehors, au petit matin, le décor est clair : la pénombre le salirait.
+  if (zoneEn(monde, kaka)?.role !== 'arrivee') {
+    const r = 26;
+    for (let i = 0; i < 2; i++) coller(ctx, image(`pénombre ${r}`, () => halo(r, '#02010A')), x - r, y - 11 - r);
+  }
   if (planer > 0) {
     const r = 16 + Math.round((planer / reglages.nuage.planer) * 12);
-    for (let i = 0; i < 3; i++) coller(ctx, image(`halo vert ${r}`, () => halo(r, '#6FFF8C')), x - r, y - 10 - r);
+    for (let i = 0; i < 2; i++) coller(ctx, image(`halo vert ${r}`, () => halo(r, '#6FFF8C')), x - r, y - 10 - r);
   }
   if (glisse > 0) for (let i = 0; i < 5; i++) rect(ctx, x - 14 + ((i * 11 + horloge * 60) % 28), y - 1 - (i % 2) * 2, 4, 1, i % 2 ? '#FFFFFF' : '#C9B4FF');
 }
@@ -252,7 +202,7 @@ function dessinerDJ(ctx: Ctx, z: Zonzon, salle: Salle, camera: Point, horloge: n
   const vue = regard === 'vise' ? Math.floor(horloge * 14) % 2 : Math.floor(horloge * 8) % 8;
   const [x, y] = [z.x - camera.x, salle.sol - z.dos - camera.y];
   if (x < -60 || x > VUE_LARGEUR + 60 || y < -80) return;
-  ctx.globalAlpha = 0.45;
+  ctx.globalAlpha = 0.5;
   coller(ctx, image('nuage de DJ', () => dessinerNuageVert(104, 52)), x - 52, y - 2 + Math.sin(horloge * 2) * 2);
   // Invincible : un peu transparente, sans clignoter.
   ctx.globalAlpha = z.phase === 'touchee' ? 0.6 : 1;
@@ -260,12 +210,15 @@ function dessinerDJ(ctx: Ctx, z: Zonzon, salle: Salle, camera: Point, horloge: n
   ctx.globalAlpha = 1;
 }
 
+/** Il reste assis tant que Kaka n'est pas là, et pendant la première seconde. */
+const assis = (c: Colombin, { colombin }: Reglages): boolean => c.phase === 'absent' || (c.phase === 'entree' && c.bains === 0 && c.reste > colombin.entree - 1.1);
+
 function dessinerRoi(ctx: Ctx, c: Colombin, fosse: Fosse, camera: Point, horloge: number, reglages: Reglages): void {
   const { sol, mare, droite } = fosse;
   const place = (x: number, y: number): readonly [number, number] => [x - camera.x, y - camera.y];
   if (droite < camera.x - 40 || fosse.gauche > camera.x + VUE_LARGEUR) return;
 
-  const tabouret = droite - 22;
+  const tabouret = droite - TABOURET;
   const [tx, ty] = place(tabouret, sol);
   coller(ctx, image('tabouret', dessinerTabouret), tx - 10, ty - 22);
   const yeux = clignement(horloge, 1.2) ? 'fermes' : 'ouverts';
@@ -276,11 +229,14 @@ function dessinerRoi(ctx: Ctx, c: Colombin, fosse: Fosse, camera: Point, horloge
     const elan = c.phase === 'pousse' ? Math.sin(Math.min(1, 1 - c.reste / pousse) * Math.PI) * 10 : 0;
     const [kx, ky] = place(tabouret + (mare.droite + 14 - tabouret) * part - elan, sol);
     collerCaca(ctx, { categorie: 'gros', noeud: true, yeux }, kx, ky - 1 - (part < 0.25 ? 20 * (1 - part * 4) : 0), true);
-  } else if (c.phase !== 'coule') collerCaca(ctx, { categorie: 'gros', noeud: true, yeux }, tx, ty - 21, true);
+  } else if (c.phase !== 'coule') {
+    // Au début, elle regarde ailleurs. Puis elle suit le combat.
+    collerCaca(ctx, { categorie: 'gros', noeud: true, yeux }, tx, ty - 21, !assis(c, reglages));
+  }
 
   if (c.phase === 'coule') {
     const [jx, jy] = place(Math.min(mare.droite - 13, Math.max(mare.gauche + 13, c.x)), sol);
-    coller(ctx, image('jogging', dessinerJogging), jx - 13, jy - 5 + Math.sin(horloge * 2) * 1.5);
+    coller(ctx, image('jogging', dessinerJogging), jx - 15, jy - 6 + Math.sin(horloge * 2) * 1.5);
     return;
   }
   const colle = (l: number, h: number, pose: PoseColombin, blesse: boolean, x: number, y: number): void =>
@@ -300,13 +256,14 @@ function dessinerRoi(ctx: Ctx, c: Colombin, fosse: Fosse, camera: Point, horloge
     colle(24, 20, 'bras levés', false, x - 12, y);
     return;
   }
-  const corps = corpsDeColombin(c, fosse, reglages);
-  if (!corps) {
-    // Il attend, derrière la porte qui n'est pas encore fermée.
-    const [x, y] = place(c.x, sol);
-    colle(l, h, 'debout', false, x - l / 2, y);
+  if (assis(c, reglages)) {
+    // Sur le canapé, un bras derrière Kakette. Il est persuadé de lui plaire.
+    const [x, y] = place(c.x, sol - 7 + Math.sin(horloge * 2.2) * 0.8);
+    coller(ctx, image(`Colombin ${l} ${h} assis`, () => dessinerColombin(l, h, 'assis', false)), x - l / 2 - 2, y - h - 2);
     return;
   }
+  const corps = corpsDeColombin(c, fosse, reglages);
+  if (!corps) return;
   const [x, y] = place(corps.gauche, corps.bas);
   const allonge = c.phase === 'abat' || c.phase === 'penche';
   const marche = c.phase === 'marche' ? Math.round(Math.abs(Math.sin(c.x * 0.16)) * 2) : 0;

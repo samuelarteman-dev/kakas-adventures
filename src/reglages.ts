@@ -62,11 +62,13 @@ export interface Reglages {
   odile: ReglagesOdile;
   battement: { duree: number; mesure: number };
   montee: { vitesse: number; delai: number; marge: number };
-  trou: ReglagesTrou;
+  fesses: ReglagesFesses;
+  chasse: { gargouille: number; largeur: number; hauteur: number; vitesse: number; pousse: number; indulgence: number; houle: number; houleMonte: number; houleTient: number; houleDescend: number };
   pipi: { chances: number; vitesse: number; largeur: number; duree: number; flaque: number; largeurFlaque: number };
   caca: { chances: number; vitesse: number; largeur: number; hauteur: number; perte: number; marche: number; largeurMarche: number };
   pq: { chances: number; vitesse: number; largeur: number; hauteur: number; ecart: number; balancement: number };
   emballage: { chances: number; vitesse: number; cote: number; ecart: number; zigzag: number; glisse: number; freinage: number };
+  paillettes: { vitesse: number; hauteur: number };
   ruee: { grondement: number; duree: number };
   mouche: { largeur: number; hauteur: number; vitesse: number; course: number; danse: number; periode: number };
   nuage: { largeur: number; hauteur: number; duree: number; planer: number; gravite: number };
@@ -79,17 +81,41 @@ export interface Reglages {
 /** Une valeur par coup encore à porter au boss : 1er, 2e, 3e. */
 export type ParCoup = readonly [number, number, number];
 
-/** Un trou de cabine passe au rythme de son palier : 1, 2, ou la ruée. */
-export interface ReglagesTrou {
+/** Une valeur au rythme normal, une pendant une cohue. */
+export type ParRythme = readonly [number, number];
+
+/** Les fesses géantes qui descendent du haut de l'écran. */
+export interface ReglagesFesses {
   largeur: number;
-  libreMin: ParCoup;
-  libreMax: ParCoup;
-  avertissement: ParCoup;
-  /** Jamais plus de projectiles que ça, flaques et marches comprises. */
+  hauteur: number;
+  descente: number;
+  remonte: number;
+  /** Elle agit entre tant et tant de fois. */
+  actions: readonly [number, number];
+  /** Temps entre l'ombre et le départ, au minimum. Ça part ensuite sur le battement. */
+  avertissement: ParRythme;
+  entreMin: ParRythme;
+  entreMax: ParRythme;
+  calmeMin: ParRythme;
+  calmeMax: ParRythme;
+  /** Sur 100 : pile là où Kaka sera, puis autour de cet endroit. Le reste tombe n'importe où. */
+  vise: ParRythme;
+  autour: ParRythme;
+  justesse: number;
+  alentour: number;
+  /** Deux chutes qui blessent en même temps laissent au moins ça entre elles. */
+  ecart: number;
+  glisse: number;
+  /** Jamais plus de projectiles que ça, ombres, flaques et marches comprises. */
   max: number;
   portee: number;
-  noirMax: number;
-  essai: number;
+  temperaments: Readonly<Record<'presse' | 'fontaine' | 'constipe' | 'raveuse' | 'punk' | 'licorne', number>>;
+  fontaine: { balaye: number; vitesse: number };
+  constipe: { effort: number; avertissement: number; largeur: number; largeurMarche: number };
+  punk: { pipi: number; caca: number; pq: number; emballage: number };
+  regulier: { toutesLes: number; portee: number };
+  siffleuse: { descente: number; avertissement: number };
+  fuite: number;
 }
 
 export interface ReglagesZonzon {
@@ -365,15 +391,44 @@ export const REGLAGES_ORIGINE: Reglages = {
     delai: 4, // il attend ce temps après son arrivée, s
     marge: 3, // il s'arrête ce nombre de tuiles sous la sortie
   },
-  trou: {
+  fesses: {
+    largeur: 176, // presque la moitié de l'écran, px
+    hauteur: 56, // ce qui dépasse en haut de l'image, px
+    descente: 0.8, // elle descend, s
+    remonte: 0.8, // elle remonte, s
+    actions: [3, 6], // elle agit entre 3 et 6 fois
+    avertissement: [0.8, 0.7], // l'ombre prévient au moins ce temps : rythme normal, cohue, s
+    entreMin: [0.7, 0.6], // temps le plus court entre deux actions, s
+    entreMax: [1.7, 1.4], // temps le plus long entre deux actions, s
+    calmeMin: [1, 0.6], // temps calme le plus court avant la suivante, s
+    calmeMax: [2.5, 1.4], // temps calme le plus long, s
+    vise: [35, 40], // sur 100 : pile là où Kaka sera
+    autour: [30, 30], // sur 100 : autour de cet endroit. Le reste tombe n'importe où à l'écran
+    justesse: 18, // « pile », c'est à ça près, px
+    alentour: 70, // « autour », c'est à ça près, px
+    ecart: 64, // place libre entre deux chutes qui blessent en même temps, px
+    glisse: 70, // elle glisse vers la gauche ou la droite, au plus, px/s
+    max: 12, // projectiles à l'écran, ombres, flaques et marches comprises
+    portee: 304, // plus loin que ça de Kaka, on est hors de l'image, px
+    temperaments: { presse: 22, fontaine: 18, constipe: 15, raveuse: 22, punk: 13, licorne: 10 }, // chances, sur 100
+    fontaine: { balaye: 64, vitesse: 40 }, // un long jet qui se déplace, px et px/s
+    constipe: { effort: 4, avertissement: 1.4, largeur: 48, largeurMarche: 56 }, // s, s, px, px
+    punk: { pipi: 10, caca: 10, pq: 45, emballage: 35 }, // ses chances à lui, sur 100
+    regulier: { toutesLes: 3, portee: 144 }, // un caca toutes les 3 s, tant que Kaka reste à cette distance de la graine, s et px
+    siffleuse: { descente: 0.4, avertissement: 0.8 }, // quand Colombin siffle, s
+    fuite: 0.45, // elle s'enfuit quand Kaka la touche, s
+  },
+  chasse: {
+    gargouille: 1.4, // tout gargouille avant que la vague arrive, s
     largeur: 48, // px
-    libreMin: [1.6, 1.1, 0.6], // temps libre le plus court : palier 1, palier 2, ruée, s
-    libreMax: [3.2, 2.2, 1.3], // temps libre le plus long, s
-    avertissement: [1.1, 0.95, 0.8], // la lumière s'éteint au moins ce temps avant que ça tombe, s
-    max: 12, // projectiles à l'écran, flaques et marches comprises
-    portee: 304, // un trou plus loin que ça de Kaka est hors de l'image : il attend, px
-    noirMax: 3, // la lumière revient quand c'est tombé, et au plus tard après ce temps, s
-    essai: 0.4, // temps libre du trou d'essai, derrière sa grille, s
+    hauteur: 16, // px
+    vitesse: 190, // px/s
+    pousse: 60, // elle pousse Kaka vers l'avant, px/s
+    indulgence: 4, // ce qui ronge est plus petit que le dessin : ça en moins devant, derrière et au-dessus, px
+    houle: 32, // dans le mur, le liquide monte de ça d'un coup, px
+    houleMonte: 0.4, // il monte pendant ce temps, s
+    houleTient: 0.6, // il reste en haut, s
+    houleDescend: 1.4, // puis il redescend, s
   },
   pipi: {
     chances: 30, // sur 100
@@ -384,7 +439,7 @@ export const REGLAGES_ORIGINE: Reglages = {
     largeurFlaque: 32, // px
   },
   caca: {
-    chances: 25, // sur 100
+    chances: 35, // sur 100
     vitesse: 260, // px/s
     largeur: 20, // ce qui blesse : un peu moins que ce qu'on voit, px
     hauteur: 24, // une fois au sol, il sert de marche de cette hauteur, px
@@ -393,25 +448,29 @@ export const REGLAGES_ORIGINE: Reglages = {
     largeurMarche: 32, // px
   },
   pq: {
-    chances: 25, // sur 100
+    chances: 20, // sur 100
     vitesse: 60, // px/s
     largeur: 16, // px
     hauteur: 8, // px
-    ecart: 24, // elle se balance de chaque côté du trou, px
+    ecart: 24, // elle se balance de chaque côté de l'ombre, px
     balancement: 2, // durée d'un aller-retour : quatre battements, s
   },
   emballage: {
-    chances: 20, // sur 100
+    chances: 15, // sur 100
     vitesse: 90, // px/s
     cote: 8, // px
-    ecart: 32, // il zigzague de chaque côté du trou, px
+    ecart: 32, // il zigzague de chaque côté de l'ombre, px
     zigzag: 1, // durée d'un aller-retour : deux battements, s
     glisse: 2, // Kaka glisse pendant ce temps, s
     freinage: 6, // il met ce nombre de fois plus de temps à s'arrêter et à tourner
   },
+  paillettes: {
+    vitesse: 70, // le nuage de la Licorne descend, px/s
+    hauteur: 26, // il flotte à cette hauteur au-dessus du sol, px
+  },
   ruee: {
     grondement: 2, // la foule gronde avant d'arriver, s
-    duree: 8, // puis tous les trous passent au rythme de la ruée, s
+    duree: 8, // puis une deuxième paire arrive pendant ce temps, s
   },
   mouche: {
     largeur: 16, // px
@@ -490,11 +549,13 @@ export function copierReglages(source: Reglages = REGLAGES_ORIGINE): Reglages {
     conduit: { ...source.conduit },
     odile: { ...source.odile },
     montee: { ...source.montee },
-    trou: { ...source.trou },
+    fesses: { ...source.fesses },
+    chasse: { ...source.chasse },
     pipi: { ...source.pipi },
     caca: { ...source.caca },
     pq: { ...source.pq },
     emballage: { ...source.emballage },
+    paillettes: { ...source.paillettes },
     nuage: { ...source.nuage },
     zonzon: { ...source.zonzon },
     colombin: { ...source.colombin },

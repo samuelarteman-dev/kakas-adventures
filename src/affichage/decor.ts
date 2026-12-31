@@ -1,12 +1,16 @@
 // Pose les décors à l'écran : fonds à trois vitesses, murs, eau, pluie et tuiles qui changent.
 import { Calque, hasard } from '../dessins/calque';
 import { FOND_H, FOND_L, peindreFonds, peindreTerrain, THEMES, VITESSES, type Theme } from '../dessins/decors';
+import { dessinerMontant, estFestival, peindreParoi, type DecorFestival } from '../dessins/fonds-festival';
 import { estStation } from '../dessins/fonds-station';
+import { dessinerObjetPerdu, objetPerdu } from '../dessins/sol-festival';
 import { TUILE, VUE_HAUTEUR, VUE_LARGEUR, type Reglages } from '../reglages';
 import { profondeur, sensDuCourant } from '../regles/eau';
 import { tuileEn, TUILES, type Monde, type NomDecor, type Point, type Zone } from '../regles/monde';
+import { rebondDuDrop, type Fete } from './fete';
 import { caler, coller, enTranches, image, rect, versToile, type Ctx } from './images';
 import { animerFond } from './vie';
+import { animerFestival } from './vie-festival';
 import { animerStation, CALME, type Ambiance } from './vie-station';
 
 const modulo = (a: number, n: number): number => ((a % n) + n) % n;
@@ -21,6 +25,8 @@ const TRANCHE = 1024;
 export class Decor {
   private readonly fonds = new Map<NomDecor, HTMLCanvasElement[]>();
   private readonly terrains = new Map<Zone, HTMLCanvasElement[]>();
+  /** Au festival : les parois en plastique, peintes à la vitesse de Kaka. */
+  private readonly parois = new Map<Zone, HTMLCanvasElement[]>();
 
   constructor(private readonly modele: Monde) {}
 
@@ -30,6 +36,7 @@ export class Decor {
     if (!zone) return false;
     this.terrain(zone);
     this.fond(zone.decor);
+    this.paroi(zone);
     return true;
   }
 
@@ -50,6 +57,16 @@ export class Decor {
     return tranches;
   }
 
+  private paroi(zone: Zone): HTMLCanvasElement[] {
+    if (!estFestival(zone.decor)) return [];
+    let tranches = this.parois.get(zone);
+    if (!tranches) {
+      const peinte = peindreParoi(this.modele, zone);
+      this.parois.set(zone, (tranches = peinte ? enTranches(peinte.calque, TRANCHE) : []));
+    }
+    return tranches;
+  }
+
   private visibles(camera: Point): Zone[] {
     return this.modele.zones.filter((z) => {
       const [x, y] = [z.col * TUILE - camera.x, z.lig * TUILE - camera.y];
@@ -57,7 +74,7 @@ export class Decor {
     });
   }
 
-  dessinerFonds(ctx: Ctx, camera: Point, temps: number, pluie: number, ambiance: Ambiance = CALME): void {
+  dessinerFonds(ctx: Ctx, camera: Point, temps: number, pluie: number, ambiance: Ambiance = CALME, fete?: Fete): void {
     rect(ctx, 0, 0, VUE_LARGEUR, VUE_HAUTEUR, '#000000');
     for (const zone of this.visibles(camera)) {
       ctx.save();
@@ -72,13 +89,19 @@ export class Decor {
         for (let dx = x; dx < VUE_LARGEUR; dx += FOND_L) {
           for (let dy = y; dy < VUE_HAUTEUR; dy += FOND_H) {
             ctx.drawImage(plan, dx, dy);
+            if (estFestival(zone.decor)) continue;
             if (estStation(zone.decor)) animerStation(ctx, zone.decor, i, dx, dy, temps, ambiance);
             else animerFond(ctx, zone.decor, i, dx, dy, temps);
           }
         }
+        if (fete && estFestival(zone.decor)) animerFestival(ctx, zone, i, camera, fete);
         // La pluie tombe entre les plans : on la voit faiblir avec le chrono.
         if (i === 1) dessinerPluie(ctx, camera, temps, zone.role === 'arrivee' ? 0 : pluie, THEMES[zone.decor].pluie);
       });
+      if (fete && estFestival(zone.decor)) {
+        this.collerTranches(ctx, this.paroi(zone), zone, camera);
+        animerFestival(ctx, zone, 3, camera, fete);
+      }
       ctx.restore();
     }
     this.dessinerPassages(ctx, camera);
@@ -93,6 +116,10 @@ export class Decor {
       const y = (zone.role === 'montee' ? zone.lig + zone.lignes - ENTREE : zone.lig) * TUILE - camera.y;
       if (x < -30 || x > VUE_LARGEUR || y > VUE_HAUTEUR || y < -VUE_HAUTEUR) continue;
       const { metal, contour } = THEMES[zone.decor];
+      if (estFestival(zone.decor)) {
+        coller(ctx, image(`montant ${zone.decor}`, () => dessinerMontant(zone.decor as DecorFestival)), x, y);
+        continue;
+      }
       if (estStation(zone.decor)) {
         coller(ctx, image(`sas ${zone.decor}`, () => dessinerCadreDeSas(THEMES[zone.decor])), x - 4, y + 32);
         continue;
@@ -110,16 +137,18 @@ export class Decor {
   }
 
   dessinerMurs(ctx: Ctx, camera: Point): void {
-    for (const zone of this.visibles(camera)) {
-      // Le morceau visible, en pixels entiers de l'image : elle glisse sans jamais se déformer.
-      this.terrain(zone).forEach((toile, i) => {
-        const [zx, zy] = [zone.col * TUILE + i * TRANCHE - camera.x, zone.lig * TUILE - camera.y];
-        const [x, y] = [Math.max(0, Math.floor(-zx)), Math.max(0, Math.floor(-zy))];
-        const l = Math.min(VUE_LARGEUR + 1 - Math.max(0, Math.floor(zx)), toile.width - x);
-        const h = Math.min(VUE_HAUTEUR + 1, toile.height - y);
-        if (l > 0 && h > 0) ctx.drawImage(toile, x, y, l, h, zx + x, zy + y, l, h);
-      });
-    }
+    for (const zone of this.visibles(camera)) this.collerTranches(ctx, this.terrain(zone), zone, camera);
+  }
+
+  /** Le morceau visible, en pixels entiers de l'image : elle glisse sans jamais se déformer. */
+  private collerTranches(ctx: Ctx, tranches: readonly HTMLCanvasElement[], zone: Zone, camera: Point): void {
+    tranches.forEach((toile, i) => {
+      const [zx, zy] = [zone.col * TUILE + i * TRANCHE - camera.x, zone.lig * TUILE - camera.y];
+      const [x, y] = [Math.max(0, Math.floor(-zx)), Math.max(0, Math.floor(-zy))];
+      const l = Math.min(VUE_LARGEUR + 1 - Math.max(0, Math.floor(zx)), toile.width - x);
+      const h = Math.min(VUE_HAUTEUR + 1, toile.height - y);
+      if (l > 0 && h > 0) ctx.drawImage(toile, x, y, l, h, zx + x, zy + y, l, h);
+    });
   }
 }
 
@@ -193,13 +222,24 @@ export function dessinerEau(ctx: Ctx, monde: Monde, camera: Point, temps: number
 }
 
 /** Les tuiles qui changent en cours de partie : bouchons, marches, grilles, porte, sortie. */
-export function dessinerTuilesVives(ctx: Ctx, monde: Monde, modele: Monde, camera: Point, temps: number): void {
+export function dessinerTuilesVives(ctx: Ctx, monde: Monde, modele: Monde, camera: Point, temps: number, fete?: Fete): void {
   parTuile(monde, camera, (tuile, x, y, theme, col, lig) => {
     const [sombre, moyen, clair] = theme.metal;
     const voisine = (dx: number, dy = 0): string => tuileEn(monde, col + dx, lig + dy);
     switch (tuile) {
       case TUILES.PLATEFORME:
       case TUILES.MARCHE: {
+        if (fete) {
+          // Un objet perdu, posé en travers. Il saute un peu au drop : ses bords, eux, ne bougent pas.
+          let [debut, fin] = [col, col + 1];
+          while (tuileEn(monde, debut - 1, lig) === tuile) debut--;
+          while (tuileEn(monde, fin, lig) === tuile) fin++;
+          const decor = monde.zones.find((z) => debut >= z.col && debut < z.col + z.colonnes && lig >= z.lig && lig < z.lig + z.lignes)!.decor as DecorFestival;
+          const quoi = objetPerdu(decor, debut, lig, fin - debut);
+          const toile = image(`objet perdu ${quoi} ${fin - debut}`, () => dessinerObjetPerdu(quoi, (fin - debut) * TUILE));
+          ctx.drawImage(toile, (col - debut) * TUILE, 0, TUILE, toile.height, x, y + caler(rebondDuDrop(fete)), TUILE, toile.height);
+          break;
+        }
         rect(ctx, x, y, TUILE, 7, theme.contour);
         rect(ctx, x, y + 1, TUILE, 5, moyen);
         rect(ctx, x, y + 1, TUILE, 1, clair);

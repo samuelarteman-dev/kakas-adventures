@@ -221,13 +221,16 @@ describe('Colombin', () => {
     return [...vus, ...tomberSur(p, (tete.gauche + tete.droite) / 2, tete.haut)];
   };
 
-  it('la salle : 384 px, une mare de 176 à 224 px, une tuile de profondeur, un trou au-dessus de chaque rive', () => {
+  it('la salle : 384 px, une mare de 176 à 224 px, une tuile de profondeur, et personne au-dessus tant qu’il ne siffle pas', () => {
     const p = entrer(6);
     const s = fosse(p);
     expect([s.droite - s.gauche, s.mare.gauche - s.gauche, s.mare.droite - s.gauche]).toEqual([384, 176, 224]);
     expect([0, 1].map((l) => tuileEn(FESTIVAL_MONDE, s.mare.gauche / TUILE + 1, s.sol / TUILE + l))).toEqual([TUILES.EAU, TUILES.MUR]);
-    const trous = p.trous.filter((t) => t.sorte === 'sifflé').map((t) => Math.sign(t.x - (s.mare.gauche + s.mare.droite) / 2));
-    expect(trous).toEqual([-1, 1]);
+    for (let i = 0; i < 60 * 12; i++) {
+      attendre(gauche)(p);
+      pas(p);
+      expect(p.fesses!.paires).toEqual([]);
+    }
   });
   it('il marche vers Kaka, s’arrête au bord, hésite et se penche de 40 px, aux temps et aux tailles demandés', () => {
     for (const bains of [0, 1, 2] as const) {
@@ -311,16 +314,25 @@ describe('Colombin', () => {
       p.colombin!.bains = bains;
       const siffle: boolean[] = [];
       let averti = Infinity;
+      let ouvertes = 0;
       for (let i = 0; i < 60 * 40 && siffle.length < 4; i++) {
-        const libre = p.trous.filter((t) => t.sorte === 'sifflé').every((t) => t.phase === 'repos');
+        const libre = p.fesses!.paires.length === 0;
         const avant = p.colombin!.phase;
         attendre(gauche)(p);
         // Quelqu'un est encore assis là-haut, ou n'a pas fini : il ne hésite pas tant que ça dure.
         if (!libre && avant === 'marche') p.colombin!.x = p.salle!.droite - 40;
+        const deja = p.projectiles;
         const vus = pas(p);
         if (avant === 'marche' && p.colombin!.phase === 'hesite') siffle.push(vus.includes('colombinSiffle'));
-        for (const t of p.trous) if (t.sorte === 'sifflé' && t.phase === 'occupé') averti = Math.min(averti, t.fin - t.debut);
+        for (const q of p.projectiles) if (!deja.includes(q) && q.depart > p.temps) {
+          averti = Math.min(averti, q.depart - q.annonce!);
+          // Elle se pose pile au-dessus de lui.
+          expect(Math.abs(q.x - p.kaka.x)).toBeLessThan(20);
+        }
+        ouvertes = Math.max(ouvertes, p.fesses!.paires.length);
+        for (const q of p.fesses!.paires) expect(q.nom).toBe('siffleuse');
       }
+      expect(ouvertes).toBe(bains > 0 ? 1 : 0);
       expect(siffle).toEqual(attendu);
       if (bains > 0) expect(averti).toBeGreaterThanOrEqual(0.8 - 1e-6);
     }

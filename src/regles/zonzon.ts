@@ -6,7 +6,7 @@ import { tirer, type Fil } from './hasard';
 import { rebondir, type Kaka } from './kaka';
 import { ouvrirLaSortie, poserTuile, TUILES, type Monde, type Point, type Zone } from './monde';
 import type { Salle } from './odile';
-import type { Projectile } from './trous';
+import type { Projectile } from './projectiles';
 
 export type PhaseZonzon =
   | 'absente' // Kaka n'est pas encore entré
@@ -128,7 +128,7 @@ export function avancerZonzon(
       flotter();
       if (debutDeMesure(temps, reglages)) {
         const sorte = tirer(z) < 0.5 ? 'pq' : 'emballage';
-        lances.push({ sorte, trou: -1, x: z.x, haut: salle.sol - z.dos + r.hauteur, sol: salle.sol, depart: temps });
+        lances.push({ sorte, de: 0, x: z.x, haut: salle.sol - z.dos + r.hauteur, sol: salle.sol, depart: temps });
       }
       if (!fini) break;
       // Elle part du côté où Kaka n'est pas : il la voit venir de loin.

@@ -45,6 +45,8 @@ export interface OptionsRobot {
   /** Le chemin parcouru et les réglages : ceux du niveau 1 si on ne dit rien. */
   progres?: (p: Partie) => number;
   reglages?: Reglages;
+  /** Au bout du temps imparti, rend la meilleure suite trouvée, même si elle n'arrive pas encore au but. */
+  partiel?: boolean;
   /** Écarte une suite interdite. */
   refuser?: (p: Partie, evenements: Evenement[]) => boolean;
 }
@@ -53,7 +55,7 @@ export interface OptionsRobot {
 export function chercher(
   depart: Partie,
   but: (p: Partie) => boolean,
-  { prixTaille = 12, largeur = 48, dureeMax = 160, refuser = () => false, progres: chemin = progres, reglages = R }: OptionsRobot = {},
+  { prixTaille = 12, largeur = 48, dureeMax = 160, refuser = () => false, progres: chemin = progres, reglages = R, partiel = false }: OptionsRobot = {},
 ): { commandes: Commandes[]; partie: Partie } | undefined {
   const TENUE = 6;
   let suites: Suite[] = [{ partie: copierPartie(depart), note: 0, commandes: RIEN, pas: 0 }];
@@ -83,7 +85,7 @@ export function chercher(
     suites = varier([...meilleures.values()].sort((a, b) => b.note - a.note), largeur);
     if (suites.length === 0) return undefined;
   }
-  return undefined;
+  return partiel ? { commandes: derouler(suites[0]!), partie: suites[0]!.partie } : undefined;
 }
 
 /** Garde les meilleures suites, mais pas toutes au même endroit : la plus rapide n'est pas toujours la bonne. */

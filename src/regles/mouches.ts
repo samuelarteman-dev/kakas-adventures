@@ -15,6 +15,8 @@ export interface Mouche {
 /** Un nuage vert. Celui du décor ne s'en va jamais. */
 export interface Nuage extends Point {
   fin: number;
+  /** Celui de la Licorne brille. */
+  paillettes?: true;
 }
 
 export function creerMouches(modele: Monde): Mouche[] {

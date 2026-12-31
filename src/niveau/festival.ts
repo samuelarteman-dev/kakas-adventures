@@ -43,7 +43,6 @@ export const FESTIVAL: Fiche = {
   messages: MESSAGES_FESTIVAL,
   musiques: { ouverture: 'ballade', parcours: 'egouts', victoire: 'ballade' },
   bruits: {
-    loquet: 'loquet',
     marcheEnCaca: 'bouchon',
     emballage: 'glisse',
     mouche: 'rat',

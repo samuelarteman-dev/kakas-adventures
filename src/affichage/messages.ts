@@ -46,7 +46,11 @@ export const MESSAGES_STATION: Table = {
 export const MESSAGES_FESTIVAL: Table = {
   ...MESSAGES_COMMUNS,
   aideAvance: TEXTES_FESTIVAL.aideDepart,
-  aideSaut: TEXTES_FESTIVAL.aideTrou,
+  aideFesses: TEXTES_FESTIVAL.aideFesses,
+  aideOmbre: TEXTES_FESTIVAL.aideOmbre,
+  aideChasse: TEXTES_FESTIVAL.aideChasse,
+  // Le repère posé devant la porte du carré VIP.
+  aidePoussee: TEXTES_FESTIVAL.carreVip,
   aideEau: TEXTES_FESTIVAL.aideMarche,
   aideRat: TEXTES_FESTIVAL.aideMouche,
   aideLingette: TEXTES_FESTIVAL.aidePQ,
@@ -66,7 +70,7 @@ export const MESSAGES_FESTIVAL: Table = {
 /** Ceux-là n'attendent pas : ils effacent tout le reste. */
 const URGENTS: readonly Evenement[] = [
   'mortEau', 'mortChoc', 'derniereChance', 'aideLingette', 'raoulVaincu', 'odileTombe', 'odileVaincue',
-  'aideGlisse', 'aideNuage', 'ruee', 'montee', 'zonzonVaincue', 'colombinVaincu',
+  'aideOmbre', 'aideChasse', 'aideGlisse', 'aideNuage', 'ruee', 'montee', 'zonzonVaincue', 'colombinVaincu',
 ];
 /** Kaka a regrossi : ces deux-là ne sont plus vrais. */
 const PERIMES: readonly (string | undefined)[] = [TEXTES.passageMoyen, TEXTES.passagePetit];

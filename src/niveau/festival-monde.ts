@@ -15,12 +15,12 @@ const zone = (numero: number, nom: string, role: Role, decor: NomDecor, col: num
 export const FESTIVAL_MONDE = assembler(
   [
     zone(1, 'La cuvette', 'course', 'cuvette', 0, FOND, cuvette),
-    zone(2, 'La rangée', 'course', 'rangee', 35, FOND, rangee),
-    zone(3, 'Le mur', 'montee', 'paroi', 155, 0, mur),
-    zone(4, 'Sous le toit', 'antre', 'sousLeToit', 179, 0, zonzon),
-    zone(5, 'La ruée', 'course', 'ruee', 203, 0, ruee),
-    zone(6, 'Le carré VIP', 'antre', 'carreVip', 318, 0, colombin),
-    zone(7, 'La porte', 'arrivee', 'porte', 342, 0, porte),
+    zone(2, 'La rangée', 'course', 'rangee', 42, FOND, rangee),
+    zone(3, 'Le mur', 'montee', 'paroi', 183, 0, mur),
+    zone(4, 'Sous le toit', 'antre', 'sousLeToit', 207, 0, zonzon),
+    zone(5, 'La ruée', 'course', 'ruee', 231, 0, ruee),
+    zone(6, 'Le carré VIP', 'antre', 'carreVip', 366, 0, colombin),
+    zone(7, 'La porte', 'arrivee', 'porte', 390, 0, porte),
   ],
   { boss: ['zonzon', 'colombin'], hasard: true, rate: { chrono: 'engrais', vies: 'engrais' } },
 );

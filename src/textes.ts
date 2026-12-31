@@ -90,10 +90,13 @@ export const TEXTES_STATION = {
 
 /** Les textes du niveau 3, mot pour mot. */
 export const TEXTES_FESTIVAL = {
-  phrase: "Trois jours de musique. Aucune chasse d'eau.",
+  phrase: 'Trois jours de musique. Une seule cabine.',
   reincarnation: 'Retombés sur Terre. Au pire endroit possible.',
-  aideDepart: "Colombin l'a emmenée. Rattrape-les.",
-  aideTrou: "Lumière éteinte : quelqu'un s'assoit.",
+  occupe: 'Occupé',
+  aideDepart: 'Kakette est tombée plus loin. Cherche-la.',
+  aideFesses: "Là-haut, quelqu'un s'installe.",
+  aideOmbre: 'Une ombre au sol ? Bouge.',
+  aideChasse: 'Il tire la chasse ! En hauteur !',
   aideMarche: 'Le caca sec fait une bonne marche.',
   aideGlisse: 'Ça glisse !',
   aidePQ: 'Ça colle ! Saute, saute, saute.',
@@ -107,6 +110,7 @@ export const TEXTES_FESTIVAL = {
   zonzonReplique: "« J'entends les couleurs. »",
   zonzonCombat: 'Quand elle pique, saute sur le casque.',
   zonzonVaincue: 'DJ ZONZON a perdu le rythme.',
+  carreVip: 'Colombin a trouvé Kakette avant toi.',
   colombinArrive: 'COLOMBIN, roi de la fosse',
   colombinReplique: '« Dégage, crottin. »',
   colombinCombat: 'Attends-le au bord. Il se penche, tu sautes.',

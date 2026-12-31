@@ -47,13 +47,13 @@ export const OBJETS = {
   b: 'bulle',
   i: 'jetDroite',
   j: 'jetGauche',
-  // Les trous de cabine se posent sous le plafond, au milieu de leurs trois tuiles.
-  1: 'trou1',
-  2: 'trou2',
-  3: 'trou3',
-  C: 'trouCaca',
-  I: 'trouEssai',
-  V: 'trouSiffle',
+  // Les fesses : à partir d'ici elles viennent, viennent à deux, ou laissent Kaka tranquille.
+  f: 'fesses',
+  h: 'cohue',
+  c: 'calme',
+  // Le Régulier garde la graine d'au-dessus. La démonstration se joue derrière une grille.
+  C: 'regulier',
+  I: 'demonstration',
   M: 'mouche',
   N: 'nuage',
   m: 'emballage',

@@ -16,8 +16,8 @@ export interface NiveauReglable {
   titre: string;
   /** Où ses curseurs survivent à une page rechargée. */
   caseMemoire: string;
-  /** Des boutons propres à ce niveau, pour déclencher tout de suite ce qu'on veut essayer. */
-  essais?: readonly { nom: string; agir(): void }[];
+  /** Des boutons propres à ce niveau, rangés par groupe, pour déclencher tout de suite ce qu'on veut essayer. */
+  essais?: readonly { titre: string; boutons: readonly { nom: string; agir(): void }[] }[];
 }
 
 interface Actions {
@@ -130,13 +130,14 @@ export function creerPanneau(scene: HTMLElement, niveaux: readonly NiveauReglabl
   const grilleZones = creer('div', { className: 'grille' });
   const essais = creer('div');
   const boutonsEssai = (niveau: NiveauReglable): Node[] => {
-    if (!niveau.essais) return [];
-    const boutons = niveau.essais.map(({ nom, agir }) => {
-      const bouton = creer('button', { type: 'button', textContent: nom });
-      bouton.addEventListener('click', agir);
-      return bouton;
-    });
-    return [creer('h3', { textContent: 'Faire tomber sur Kaka' }), creer('div', { className: 'grille' }, ...boutons)];
+    return (niveau.essais ?? []).flatMap(({ titre, boutons }) => [
+      creer('h3', { textContent: titre }),
+      creer('div', { className: 'grille' }, ...boutons.map(({ nom, agir }) => {
+        const bouton = creer('button', { type: 'button', textContent: nom });
+        bouton.addEventListener('click', agir);
+        return bouton;
+      })),
+    ]);
   };
 
   // Curseurs du niveau choisi, rangés par groupe.

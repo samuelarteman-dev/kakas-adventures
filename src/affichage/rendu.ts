@@ -13,13 +13,14 @@ import type { Fiche } from '../niveau/fiche';
 import { TUILE, VUE_HAUTEUR, VUE_LARGEUR, type Reglages } from '../reglages';
 import { goutteDe, type Goutte } from '../regles/ennemis';
 import { categorieDe } from '../regles/kaka';
-import { zoneEn, type Point } from '../regles/monde';
+import { tuileEn, TUILES, zoneEn, type Point } from '../regles/monde';
 import { bullesEn, combatGagne, feuilleOuverte, plusDeBoss, secondesRestantes, type Partie } from '../regles/partie';
 import { gouttesDeRaoul } from '../regles/raoul';
 import { ETIQUETTE_LINGETTE } from '../textes';
 import { AnimationKaka, clignement, collerCaca } from './animation';
 import { Decor, dessinerEau, dessinerTuilesVives } from './decor';
 import type { Effets } from './effets';
+import { feteA, rebondDuDrop } from './fete';
 import { caler, coller, image, rect, type Ctx } from './images';
 import {
   auFestival, dessinerBenne, dessinerCielFestival, dessinerEtatDeKaka, dessinerFondFestival, dessinerPQColle, dessinerSolFestival, placeDeKakette,
@@ -58,16 +59,20 @@ export function dessinerJeu(ctx: Ctx, scene: Scene): void {
   const reste = partie.chrono / reglages.chrono.duree;
   const alerte = chrono === 'cargo' && !plusDeBoss(partie);
   const phase = battements(temps, reglages);
-  decor.dessinerFonds(ctx, camera, horloge, chrono === 'pluie' ? reste : 0, { alerte: alerte ? 1 - reste : 0, phase: alerte ? phase : horloge, kaka: kaka.x - camera.x });
+  // Tant que Kaka n'a pas bougé, la fête suit l'horloge de l'écran. Ensuite, elle suit celle de la partie, comme tout ce qui tombe.
+  const fete = !festival ? undefined : partie.lancee
+    ? feteA(temps, reglages, { joie: effets.joie, frisson: effets.frisson, scande: secondesRestantes(partie) <= reglages.chrono.alerte && !combatGagne(partie) }, effets.dropCommande)
+    : { ...feteA(horloge % 5, reglages), temps: horloge };
+  decor.dessinerFonds(ctx, camera, horloge, chrono === 'pluie' ? reste : 0, { alerte: alerte ? 1 - reste : 0, phase: alerte ? phase : horloge, kaka: kaka.x - camera.x }, fete);
   if (arene) dessinerVieuxTuyau(ctx, arene.sommetGauche - camera.x, arene.sommet - camera.y);
   if (festival) dessinerFondFestival(ctx, partie, camera, horloge, reglages);
   dessinerEau(ctx, monde, camera, horloge, reglages, false);
   decor.dessinerMurs(ctx, camera);
-  dessinerTuilesVives(ctx, monde, modele, camera, horloge);
+  dessinerTuilesVives(ctx, monde, modele, camera, horloge, fete);
   dessinerSouffles(ctx, monde, camera, horloge, reglages);
   if (salle && effets.lumiere > 0) dessinerLumiere(ctx, salle.droite - camera.x, salle.sol - camera.y, effets.lumiere);
 
-  if (festival) dessinerSolFestival(ctx, partie, camera, horloge, reglages);
+  if (fete) dessinerSolFestival(ctx, partie, camera, horloge, fete, reglages);
 
   modele.objets.forEach((o, i) => {
     // Au festival, Kakette vient de l'antre à pied : on la suit même si la porte n'est pas encore à l'écran.
@@ -153,8 +158,11 @@ export function dessinerJeu(ctx: Ctx, scene: Scene): void {
   // Kaka. Il clignote quand il est invincible.
   if (festival && partie.etat !== 'mort') dessinerEtatDeKaka(ctx, partie, camera, horloge, reglages);
   if (partie.etat !== 'mort' && Math.floor(kaka.invincible / CLIGNOTEMENT) % 2 === 0) {
-    const [x, y] = place(kaka);
-    const options = animation.options(partie, reglages);
+    const [x, sol] = place(kaka);
+    // Au drop, les plateformes sautent, et Kaka saute avec celle qui le porte.
+    const porte = fete && kaka.auSol && [-6, 0, 6].some((d) => tuileEn(monde, Math.floor((kaka.x + d) / TUILE), Math.floor((kaka.y + 1) / TUILE)) === TUILES.PLATEFORME);
+    const y = porte ? sol + rebondDuDrop(fete) : sol;
+    const options = { ...animation.options(partie, reglages), ...(festival && zoneEn(monde, kaka)?.role !== 'arrivee' && { lisere: true }) };
     if (feuilleOuverte(partie)) {
       const souffle = Math.floor(horloge * 8) % 2;
       const { hauteur } = reglages.categories[categorieDe(kaka.taille, reglages)];
@@ -306,7 +314,7 @@ export function dessinerMessage(ctx: Ctx, texte: string, tous: Fiche['boss'], en
 /** Sous le plancher : c'est là que se lisent les messages quand le plafond compte. */
 const BAS = 160;
 /**
- * Dans la salle d'ODILE, un message en haut cacherait sa tête et ses voyants. Au festival, il cacherait les trous,
+ * Dans la salle d'ODILE, un message en haut cacherait sa tête et ses voyants. Au festival, il cacherait les fesses,
  * sauf dans la montée : là, c'est en bas que tout se joue.
  */
 export function messageEnBas(partie: Partie): boolean {

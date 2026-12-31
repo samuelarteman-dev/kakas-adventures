@@ -6,15 +6,16 @@
 //   (  flaque avec courant vers la gauche                   F  porte qui se ferme      S  grille de sortie
 //   D  départ   P  rouleau de PQ neuf (point de passage)   g  grain de maïs   K  Kakette   A  arrivée
 //   t  trognon de pomme   v  graine de vie   M  mouche   N  nuage vert   m  emballage par terre
-//   LES TROUS DE CABINE se posent sous le plafond, au milieu de leurs trois tuiles :
-//   1  palier 1   2  palier 2   3  au rythme de la ruée   C  toujours un caca   I  trou d'essai, sans danger   V  trou que Colombin siffle
-//   u  début d'une ruée          a s e r  aides à l'écran : départ, premier trou, escalier fourni, mouche
+//   LES FESSES DESCENDENT DU HAUT DE L'ÉCRAN. Ce que la carte décide :
+//   f  à partir d'ici, elles viennent une par une   h  à deux, c'est la cohue   c  plus personne : un endroit calme
+//   C  Le Régulier garde la graine d'au-dessus     I  la démonstration, derrière sa grille
+//   u  début d'une ruée          a e r  aides à l'écran : départ, escalier fourni, mouche
 //   Un objet posé dans un liquide garde le liquide de la case à sa gauche.
 //
-// Une mare d'une tuile de profondeur au milieu, et un trou au-dessus de chaque rive.
+// Une mare d'une tuile de profondeur au milieu. Quand il siffle, une petite paire vient au-dessus de Kaka.
 ########################
 ########################
-........V.......V.......
+........................
 ........................
 ........................
 ........................

@@ -5,7 +5,8 @@ import { PAS, REGLAGES_FESTIVAL, TUILE } from '../src/reglages';
 import { tetePenchee, type Fosse } from '../src/regles/colombin';
 import { categorieDe, type Commandes } from '../src/regles/kaka';
 import { tuileEn, TUILES, type Zone } from '../src/regles/monde';
-import { avancerPartie, creerPartie, type Partie } from '../src/regles/partie';
+import { avancerPartie, copierPartie, creerPartie, surfaceEn, type Evenement, type Partie } from '../src/regles/partie';
+import { blesse, etendueDe, fenetreDe } from '../src/regles/projectiles';
 import { RIEN } from './outils';
 import { chercher, type OptionsRobot } from './robot';
 
@@ -35,9 +36,9 @@ export const MARCHES: readonly Marche[] = ((): Marche[] => {
 const PIED_DU_MUR = (zoneF(3).col + 3) * TUILE;
 /** Au pied du mur ou en haut, le chemin se compte de gauche à droite. */
 const versLaDroite = ({ kaka }: Partie): number => kaka.x;
-/** Vers une marche : d'abord s'en approcher, puis passer au-dessus. */
-const versLaMarche = (m: Marche) => ({ kaka: { x, y } }: Partie): number =>
-  -Math.max(0, m.gauche + 6 - x, x - m.droite + 6) - Math.max(0, y - m.haut) * 0.5;
+/** Vers une marche : la hauteur compte plus que la distance, sinon il s'en rapproche en tombant. */
+export const versLaMarche = (m: Marche) => ({ kaka: { x, y } }: Partie): number =>
+  -Math.max(0, m.gauche + 6 - x, x - m.droite + 6) - Math.max(0, y - m.haut) * 3;
 
 /** Temps entre l'appui et l'instant où les pieds retombent à cette hauteur, en s. */
 export function retombee(taille: number, hauteur: number): number {
@@ -89,20 +90,30 @@ export function tactiqueColombin(p: Partie): Commandes {
   }
   if (c.phase === 'accroche' || c.phase === 'pousse') return aller(p, bord(1));
   const cote = c.phase === 'ressort' ? -c.sens : -la;
+  // Une petite paire vise ses pieds : il recule d'un pas, le temps que ça tombe.
+  const ombre = p.projectiles.find((q) => blesse(q) && p.temps < fenetreDe(q, RF)[1] && Math.abs(q.x - bord(cote)) < 24);
+  if (ombre && ici === cote) return aller(p, ombre.x + cote * 28);
   // Il est de mon côté : je saute la mare.
   if (ici !== cote || (kaka.x > gauche && kaka.x < droite)) return aller(p, bord(cote) + cote * 6, sauter(p, Math.abs(kaka.x - milieu) < 46));
   return aller(p, bord(cote));
 }
 
-/** Un joueur qui regarde la lumière : sous un trou éteint, il lui faut encore le temps d'en sortir avant que ça tombe. */
-export function sousUnTrouEteint({ kaka, trous, temps, lingettes }: Partie): boolean {
+/** Un joueur prudent, qui regarde le sol : il ne prend aucun coup, et ne traverse pas une ombre qu'il a eu le temps de voir. La vague, elle, lui coûte des points de taille : il saute. */
+export function imprudent(p: Partie, evenements: readonly Evenement[]): boolean {
+  return evenements.includes('choc') || surUneOmbre(p, true);
+}
+
+/** Le temps qu'il met à comprendre ce qu'il voit, en s. */
+const REACTION = 0.45;
+/** Quelque chose va lui tomber dessus s'il reste là. `lent` : il a eu le temps de voir l'ombre, et d'en sortir. */
+export function surUneOmbre({ kaka, projectiles, temps }: Partie, lent = false): boolean {
   const { largeur, vitesse } = RF.categories[categorieDe(kaka.taille, RF)];
-  const allure = lingettes.some((l) => l.etat === 'accrochee') ? RF.lingette.ralenti : 1;
-  return trous.some((t) => {
-    // Le temps de ressortir par le bord le plus proche.
-    const dedans = RF.trou.largeur / 2 + largeur / 2 - Math.abs(t.x - kaka.x);
-    if (dedans <= 0 || t.sorte === 'essai' || kaka.y <= t.haut || kaka.y > t.sol) return false;
-    return t.phase === 'tombe' || (t.phase === 'occupé' && temps - t.debut + dedans / (vitesse * allure) > 0.8);
+  const demi = largeur / 2 + 4;
+  return projectiles.some((q) => {
+    if (q.sorte === 'paillettes' || temps >= fenetreDe(q, RF)[1]) return false;
+    const { gauche, droite } = etendueDe(q, RF);
+    if (kaka.x + demi <= gauche || kaka.x - demi >= droite) return false;
+    return !lent || temps - (q.annonce ?? temps) > REACTION + ((droite - gauche) / 2 + demi) / vitesse;
   });
 }
 
@@ -117,25 +128,66 @@ export function combattre(partie: Partie, tactique: (p: Partie) => Commandes, fi
   return fini(partie);
 }
 
-/** Va jusqu'à cette abscisse. Le mur se grimpe marche par marche, sans jamais s'arrêter sous un trou éteint. */
+/** Il regarde aussi loin que ça devant lui, et il revoit son plan toutes les 0,6 s : c'est son temps de réaction, au pire. En s, puis en pas. */
+const [HORIZON, PLAN] = [2.4, 36];
+
+/**
+ * Joue jusqu'à ce but sans connaître l'avenir : chaque plan se fait avec un autre hasard que le vrai.
+ * Les ombres qui apparaissent entre-temps, il les découvre au plan suivant, comme un joueur.
+ */
+export function chercherSansTricher(depart: Partie, but: (p: Partie) => boolean, progres: (p: Partie) => number, dureeMax: number, options: OptionsRobot): { commandes: Commandes[]; partie: Partie } | undefined {
+  const partie = copierPartie(depart);
+  const commandes: Commandes[] = [];
+  while (!but(partie)) {
+    if (partie.temps - depart.temps > dureeMax) return undefined;
+    const reve = copierPartie(partie);
+    if (reve.fesses) reve.fesses.alea = (reve.fesses.alea ^ 0x5bd1e995) >>> 0;
+    const base: OptionsRobot = { reglages: RF, progres, dureeMax: HORIZON, partiel: true, ...options };
+    const plan = chercher(reve, but, { ...base, refuser: imprudent }) ?? chercher(reve, but, { ...base, refuser: (_, e) => e.includes('choc') }) ?? chercher(reve, but, base);
+    if (!plan) return undefined;
+    for (const c of plan.commandes.slice(0, PLAN)) {
+      avancerPartie(partie, c, RF);
+      commandes.push(c);
+      if (partie.etat !== 'jeu') return undefined;
+      if (but(partie)) break;
+    }
+  }
+  return { commandes, partie };
+}
+
+/** Avant chaque marche du mur, il lève le nez et choisit son saut, comme un joueur. En pas. */
+const REGARDE = 24;
+/** Il souffle un instant sur sa marche, sauf si quelque chose lui tombe dessus ou si la fosse est tout près. */
+function regarderEnHaut(depart: Partie): { commandes: Commandes[]; partie: Partie } {
+  const partie = copierPartie(depart);
+  const commandes: Commandes[] = [];
+  for (let i = 0; i < REGARDE && partie.kaka.auSol && !surUneOmbre(partie) && (surfaceEn(partie, RF) ?? Infinity) - partie.kaka.y > 80; i++) {
+    avancerPartie(partie, RIEN, RF);
+    commandes.push(RIEN);
+  }
+  return { commandes, partie };
+}
+
+/** Va jusqu'à cette abscisse. Le mur se grimpe marche par marche, sans jamais s'arrêter sur une ombre. */
 export function avancerJusqua(depart: Partie, x: number, options: OptionsRobot = {}): { commandes: Commandes[]; partie: Partie } | undefined {
-  const robot = { reglages: RF, dureeMax: 100, largeur: 24, refuser: sousUnTrouEteint, ...options };
+  const robot = { largeur: 16, ...options };
   const [commandes, etapes]: [Commandes[], [(p: Partie) => boolean, (p: Partie) => number][]] = [[], []];
   if (depart.kaka.x < PIED_DU_MUR && x > PIED_DU_MUR) etapes.push([(p) => p.kaka.x >= PIED_DU_MUR, versLaDroite]);
   if (x > PIED_DU_MUR && depart.kaka.x < ENTREES[0] - 2) for (const m of MARCHES.slice(1)) {
-    // Se poser sous un trou, oui, mais seulement si personne n'y est assis.
-    etapes.push([(p) => p.kaka.auSol && p.kaka.y <= m.haut && !p.trous.some((t) => t.zone.role === 'montee' && t.phase !== 'libre' && Math.abs(t.x - p.kaka.x) < 34), versLaMarche(m)]);
+    etapes.push([(p) => p.kaka.auSol && p.kaka.y <= m.haut && !surUneOmbre(p), versLaMarche(m)]);
   }
   etapes.push([(p) => p.kaka.x >= x, versLaDroite]);
   let partie = depart;
   for (const [but, progres] of etapes) {
     if (but(partie)) continue;
-    // Il grimpe marche par marche, et chaque attente dure au plus un tour de trou. S'il cale, il cherche plus large.
-    const marche = progres !== versLaDroite;
-    const trajet = chercher(partie, but, { ...robot, progres, ...(marche && { largeur: 48, dureeMax: 15 }) }) ?? chercher(partie, but, { ...robot, progres, largeur: 96 });
+    // Le mur demande plus d'imagination que le plat. S'il cale, il s'y reprend en cherchant plus large.
+    const plat = progres === versLaDroite;
+    const [largeur, dureeMax] = plat ? [robot.largeur, 100] : [Math.max(48, robot.largeur), 12];
+    const trajet = chercherSansTricher(partie, but, progres, dureeMax, { ...robot, largeur }) ?? chercherSansTricher(partie, but, progres, dureeMax * 2, { ...robot, largeur: largeur * 2 });
     if (!trajet) return undefined;
-    commandes.push(...trajet.commandes);
-    partie = trajet.partie;
+    const souffle = plat ? { commandes: [], partie: trajet.partie } : regarderEnHaut(trajet.partie);
+    commandes.push(...trajet.commandes, ...souffle.commandes);
+    partie = souffle.partie;
   }
   return { commandes, partie };
 }

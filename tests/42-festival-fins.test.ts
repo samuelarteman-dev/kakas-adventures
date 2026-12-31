@@ -9,8 +9,8 @@ import { NIVEAUX } from '../src/niveau/niveaux';
 import { connait } from '../src/dessins/police';
 import { appliquer, CURSEURS, CURSEURS_FESTIVAL, CURSEURS_STATION, enClair, texteACopier, valeursOrigine } from '../src/panneau/valeurs';
 import { copierReglages, PAS, REGLAGES_FESTIVAL as RF, REGLAGES_ORIGINE } from '../src/reglages';
-import { avancerPartie, commencerZone, creerPartie, etatDuBoss, lacherSur, lancerRuee, phaseDeRuee, type Evenement, type Partie } from '../src/regles/partie';
-import { PROJECTILES } from '../src/regles/trous';
+import { TEMPERAMENTS } from '../src/regles/fesses';
+import { avancerPartie, commencerZone, creerPartie, etatDuBoss, inviter, lacherSur, lancerLaChasse, lancerRuee, phaseDeRuee, type Evenement, type Partie } from '../src/regles/partie';
 import { TEXTES, TEXTES_FESTIVAL } from '../src/textes';
 import { DROITE, RIEN } from './outils';
 
@@ -123,7 +123,8 @@ describe('Les textes', () => {
   });
   it('chaque moment de la partie dit sa phrase', () => {
     const attendus: Partial<Record<Evenement, string>> = {
-      aideAvance: "Colombin l'a emmenée. Rattrape-les.", aideSaut: "Lumière éteinte : quelqu'un s'assoit.", aideEau: 'Le caca sec fait une bonne marche.',
+      aideAvance: 'Kakette est tombée plus loin. Cherche-la.', aideFesses: "Là-haut, quelqu'un s'installe.", aideOmbre: 'Une ombre au sol ? Bouge.',
+      aideChasse: 'Il tire la chasse ! En hauteur !', aidePoussee: 'Colombin a trouvé Kakette avant toi.', aideEau: 'Le caca sec fait une bonne marche.',
       aideGlisse: 'Ça glisse !', aideLingette: 'Ça colle ! Saute, saute, saute.', aideRat: 'Mouche mélomane. Vise le casque.', aideNuage: 'Tu planes.',
       ruee: 'Fin du concert ! Ils arrivent tous !', montee: 'La fosse monte. Grimpe !', passage: 'Un rouleau plein ! Miracle.', pluieFaiblit: 'La benne arrive !',
       zonzonArrive: "DJ ZONZON, tête d'affiche\n« J'entends les couleurs. »", zonzonCombat: 'Quand elle pique, saute sur le casque.', zonzonVaincue: 'DJ ZONZON a perdu le rythme.',
@@ -135,28 +136,66 @@ describe('Les textes', () => {
       expect(m.actuel).toBe(texte);
     }
   });
+  it('la phrase du carré VIP se lit en marchant, juste avant la porte', () => {
+    const p = commencerZone(FESTIVAL_MONDE, RF, 6, 100);
+    p.lancee = true;
+    p.fesses!.suivante = Infinity;
+    const porte = FESTIVAL_MONDE.zones.find((z) => z.numero === 6)!.col * 16;
+    p.kaka.x = porte - 12 * 16;
+    expect(jouer(p, 2, DROITE)).toContain('aidePoussee');
+    expect(p.kaka.x).toBeLessThan(porte + 16);
+  });
+  it('l’affiche dit la nouvelle phrase, et la cabine est prise', () => {
+    expect([TEXTES_FESTIVAL.phrase, TEXTES_FESTIVAL.occupe]).toEqual(['Trois jours de musique. Une seule cabine.', 'Occupé']);
+  });
   it('« La benne arrive ! » à 30 secondes de la fin', () => {
     const p = commencerZone(FESTIVAL_MONDE, RF, RANGEE, 90);
     p.lancee = true;
     p.chrono = 30.5;
     expect(jouer(p, 1)).toContain('pluieFaiblit');
   });
-  it('les messages passent sous le plancher, pour ne pas cacher les trous, sauf dans le mur', () => {
+  it('les messages passent sous le plancher, pour ne pas cacher les fesses, sauf dans le mur', () => {
     for (const { numero, role } of FESTIVAL_MONDE.zones) expect(messageEnBas(commencerZone(FESTIVAL_MONDE, RF, numero, 100))).toBe(role !== 'montee');
   });
 });
 
 describe('La page d’essai', () => {
   it('un bouton par projectile : il tombe sur Kaka, à son aplomb', () => {
-    for (const sorte of PROJECTILES) {
+    for (const sorte of ['pipi', 'caca', 'pq', 'emballage'] as const) {
       const p = commencerZone(FESTIVAL_MONDE, RF, RANGEE, 100);
       p.lancee = true;
-      p.trous = [];
+      p.fesses!.suivante = Infinity;
       lacherSur(p, sorte, RF);
       expect(p.projectiles.map((q) => [q.sorte, q.x])).toEqual([[sorte, p.kaka.x]]);
       const evenements = jouer(p, 3);
       if (sorte === 'pipi') expect(p.kaka.taille).toBeLessThan(100);
       else expect(evenements).toContain({ caca: 'choc', pq: 'lingette', emballage: 'emballage' }[sorte]);
+    }
+  });
+  it('un bouton par tempérament : la bonne paire descend tout de suite', () => {
+    for (const nom of TEMPERAMENTS) {
+      const p = commencerZone(FESTIVAL_MONDE, RF, RANGEE, 100);
+      p.lancee = true;
+      jouer(p, 0.1);
+      inviter(p, nom, RF);
+      expect(p.fesses!.paires.map((q) => [q.nom, q.phase])).toEqual([[nom, 'descend']]);
+    }
+  });
+  it('un bouton « Chasse » : une vague suit, une seule', () => {
+    const p = commencerZone(FESTIVAL_MONDE, RF, RANGEE, 100);
+    p.lancee = true;
+    jouer(p, 0.1);
+    expect(lancerLaChasse(p)).toEqual(['chasse']);
+    expect(lancerLaChasse(p)).toEqual([]);
+    jouer(p, RF.chasse.gargouille + 0.1);
+    expect(p.fesses!.vague).toBeDefined();
+  });
+  it('le curseur « part de tirs qui visent Kaka » : de personne à tout le monde', () => {
+    for (const [vise, attendu] of [[0, [0, 0]], [55, [55, 60]], [100, [100, 100]]] as const) {
+      const r = copierReglages(RF);
+      appliquer({ ...valeursOrigine(CURSEURS_FESTIVAL), vise }, r, RF);
+      expect(r.fesses.vise).toEqual(attendu);
+      for (const i of [0, 1] as const) expect(r.fesses.vise[i] + r.fesses.autour[i]).toBeLessThanOrEqual(100);
     }
   });
   it('un bouton « Ruée » : la foule gronde deux secondes, puis arrive pendant huit', () => {
@@ -168,7 +207,7 @@ describe('La page d’essai', () => {
   });
   it('un curseur pour chaque valeur du niveau, et chacun change le jeu', () => {
     const groupes = new Set(CURSEURS_FESTIVAL.map((c) => c.groupe));
-    expect([...groupes]).toEqual(['Temps libre d’un trou', 'Avertissement, lumière éteinte', 'Vitesse de chute', 'Le mur', 'Nuage vert', 'Vitesse de DJ ZONZON au ras du sol', 'Vitesse de Colombin']);
+    expect([...groupes]).toEqual(['Les fesses géantes', "La chasse d'eau", 'Vitesse de chute', 'Le mur', 'Nuage vert', 'Vitesse de DJ ZONZON au ras du sol', 'Vitesse de Colombin']);
     expect(new Set(CURSEURS_FESTIVAL.map((c) => c.id)).size).toBe(CURSEURS_FESTIVAL.length);
     for (const c of CURSEURS_FESTIVAL) {
       const [neutre, change] = [copierReglages(RF), copierReglages(RF)];
@@ -180,8 +219,8 @@ describe('La page d’essai', () => {
       expect(c.origine).toBeLessThanOrEqual(c.max);
     }
   });
-  it('l’avertissement ne se règle jamais sous 0,8 seconde', () => {
-    for (const c of CURSEURS_FESTIVAL.filter(({ id }) => id.startsWith('avertissement'))) expect(c.min).toBe(0.8);
+  it('l’ombre ne se règle jamais plus courte que ce que demande la règle', () => {
+    expect(CURSEURS_FESTIVAL.filter(({ id }) => id.startsWith('avertissement')).map((c) => c.min)).toEqual([...RF.fesses.avertissement]);
   });
   it('les curseurs des deux autres niveaux ne touchent à rien de nouveau', () => {
     for (const [curseurs, origine] of [[CURSEURS, REGLAGES_ORIGINE], [CURSEURS_STATION, NIVEAUX[1]!.reglages]] as const) {
@@ -192,8 +231,8 @@ describe('La page d’essai', () => {
   });
   it('« Copier mes réglages » écrit les nombres à la française', () => {
     expect([enClair(1.6), enClair(0.95), enClair(0.1 + 0.2), enClair(240)]).toEqual(['1,6', '0,95', '0,3', '240']);
-    const texte = texteACopier({ ...valeursOrigine(CURSEURS_FESTIVAL), 'libre-min-0': 2.4 }, copierReglages(RF), CURSEURS_FESTIVAL, 'niveau 3, Le festival');
-    expect(texte).toContain('Au plus court, palier 1 : 2,4 s (changé, avant : 1,6)');
+    const texte = texteACopier({ ...valeursOrigine(CURSEURS_FESTIVAL), 'entre-min-0': 2.4 }, copierReglages(RF), CURSEURS_FESTIVAL, 'niveau 3, Le festival');
+    expect(texte).toContain('Entre deux actions, au plus court, rythme normal : 2,4 s (changé, avant : 0,7)');
     expect(texte.match(/changé/g)).toHaveLength(1);
   });
 });
