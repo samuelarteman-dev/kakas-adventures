@@ -1,7 +1,7 @@
 // Ce qui se lit sur les murs des niveaux 1 et 2, mot pour mot. Les graffitis du festival sont dans dessins/graffitis.ts.
 export const MURS_EGOUTS = {
   siphon: ['Marcel, tombé ici en 1987.', 'Ne lève pas les yeux.', 'On est tous passés par là.', 'Dernière lumière avant la rivière.', 'Appuyez fort. Merci.'],
-  colonne: ["5e étage : encore un curry.", "4e étage : régime. Ça s'entend.", '3e étage : Kévin. Trop de papier.', '2e étage : silence suspect.', '1er étage : parti en vacances.', 'Sous-sol : toi.'],
+  colonne: ["5e étage : encore un cassoulet.", "4e étage : régime. Ça s'entend.", '3e étage : Kévin. Trop de papier.', '2e étage : silence suspect.', '1er étage : parti en vacances.', 'Sous-sol : toi.'],
   plaques: ['Quai des Odeurs', 'Rue du Bac à graisse', 'Impasse du Bouchon', 'Boulevard du Transit', "Place du Tout-à-l'égout", 'Avenue des Champignons-Élysées'],
   murs: [
     'Ni queue ni maître.', 'Tous les égouts sont dans la nature.', 'Égout et couleurs.', 'Chats dehors.', 'En haut, ils paient un loyer.', 'La surface ment.', 'Biodégradable, mon œil.',

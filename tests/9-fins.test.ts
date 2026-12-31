@@ -41,12 +41,12 @@ describe('Les fins', () => {
 });
 
 describe('Score', () => {
-  it('grains × 100 + secondes × 50 + taille × 20', () => {
-    expect(calculerScore(40, 60, 80, R)).toBe(4000 + 3000 + 1600);
+  it('grains × 200 + secondes × 50 + taille × 20', () => {
+    expect(calculerScore(40, 60, 80, R)).toBe(8000 + 3000 + 1600);
     const p = commencerZone(NIVEAU, R, 6, 50);
     Object.assign(p, { grains: 7, chrono: 41.3 });
     while (p.etat !== 'fin') avancerPartie(p, DROITE, R);
-    expect(p.fin).toMatchObject({ grains: 7, secondes: 42, taille: 50, score: 700 + 2100 + 1000 });
+    expect(p.fin).toMatchObject({ grains: 7, secondes: 42, taille: 50, score: 1400 + 2100 + 1000 });
   });
 });
 

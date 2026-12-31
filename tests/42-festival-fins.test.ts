@@ -1,8 +1,8 @@
 // Niveau 3, preuves 12 et 13 : les trois fins, chacune dans sa condition, et la porte du niveau. Avec les textes et le panneau.
 import { describe, expect, it } from 'vitest';
 import { Messages } from '../src/affichage/messages';
-import { messageEnBas } from '../src/affichage/rendu';
-import { NiveauxGagnes, prouveUneVictoire } from '../src/memoire';
+import { placeDuMessage } from '../src/affichage/place-message';
+import { MeilleurScore, NiveauxGagnes } from '../src/memoire';
 import { FESTIVAL } from '../src/niveau/festival';
 import { FESTIVAL_MONDE } from '../src/niveau/festival-monde';
 import { NIVEAUX } from '../src/niveau/niveaux';
@@ -97,12 +97,10 @@ describe('Le niveau 3 : ouvert à tout le monde, et son cœur se retient', () =>
     expect([0, 1, 2].map((r) => visite().a(r))).toEqual([true, false, true]);
   });
   it('un niveau gagné avant l’arrivée des cœurs a droit au sien. Un niveau perdu, jamais', () => {
-    const { monde, reglages } = NIVEAUX[1]!;
-    const grains = monde.objets.filter((o) => o.type === 'grain').length;
-    const toutRamasse = grains * reglages.score.grain;
-    expect(prouveUneVictoire(toutRamasse, grains, reglages.score.grain)).toBe(false);
-    expect(prouveUneVictoire(0, grains, reglages.score.grain)).toBe(false);
-    expect(prouveUneVictoire(toutRamasse + 1, grains, reglages.score.grain)).toBe(true);
+    const grains = NIVEAUX[1]!.monde.objets.filter((o) => o.type === 'grain').length;
+    // Ces records-là datent du temps où un grain valait 100 points.
+    const prouve = (record: number): boolean => new MeilleurScore(() => ({ getItem: (c) => (c === 'kaka-record' && record ? String(record) : null), setItem: () => {} })).prouveUneVictoire(grains);
+    expect([0, grains * 100, grains * 100 + 1].map(prouve)).toEqual([false, false, true]);
   });
   it('trois vies et une taille de 100 au départ', () => {
     const p = creerPartie(FESTIVAL_MONDE, RF);
@@ -152,7 +150,7 @@ describe('Les textes', () => {
     expect(jouer(p, 1)).toContain('pluieFaiblit');
   });
   it('les messages passent sous le plancher, pour ne pas cacher les fesses, sauf dans le mur', () => {
-    for (const { numero, role } of FESTIVAL_MONDE.zones) expect(messageEnBas(commencerZone(FESTIVAL_MONDE, RF, numero, 100))).toBe(role !== 'montee');
+    for (const { numero, role } of FESTIVAL_MONDE.zones) expect(placeDuMessage(commencerZone(FESTIVAL_MONDE, RF, numero, 100))).toBe(role === 'montee' ? 'haut' : 'sol');
   });
 });
 

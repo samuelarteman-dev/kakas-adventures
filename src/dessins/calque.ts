@@ -19,6 +19,8 @@ export function couleur(hexa: string, opacite = 1): Couleur {
 
 export class Calque {
   readonly pixels: Uint32Array<ArrayBuffer>;
+  /** Les rangées du haut qui ne comptent pas dans la taille du mot : l'accent d'une majuscule. */
+  depasse = 0;
 
   constructor(
     readonly l: number,

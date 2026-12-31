@@ -32,12 +32,6 @@ function lireNombre(cle: string, memoire: () => Memoire): number {
   return Number.isSafeInteger(lu) && lu > 0 ? lu : 0;
 }
 
-/**
- * Ce record prouve-t-il une victoire ? Une partie perdue ne compte que ses grains : au-dessus du total des grains, elle a été gagnée.
- * C'est ce qui donne son cœur à un niveau gagné avant que les cœurs existent.
- */
-export const prouveUneVictoire = (record: number, grains: number, parGrain: number): boolean => record > grains * parGrain;
-
 /** Les niveaux déjà gagnés : un petit cœur sous leur porte, et rien d'autre. Tous les niveaux sont ouverts à tout le monde. */
 export class NiveauxGagnes {
   private readonly rangs: Set<number>;
@@ -119,24 +113,45 @@ export class Aventure {
   }
 }
 
+/** Un grain valait 100 points avant d'en valoir 200. Un record sans barème noté à côté date de cette époque. */
+const ANCIEN_GRAIN = 100;
+
 /** Le meilleur score d'un niveau, dans la case donnée par sa fiche. 0 s'il n'y en a pas, ou si la mémoire contient n'importe quoi. */
 export class MeilleurScore {
   private meilleur: number;
+  /** Ce que valait un grain le jour de ce record. */
+  private parGrain = ANCIEN_GRAIN;
 
   constructor(private readonly memoire: () => Memoire = duNavigateur, private readonly case_ = 'kaka-record') {
     this.meilleur = lireNombre(case_, memoire);
+    // « 14500/200 » : ce record-là, à 200 points le grain. Si le record n'est plus le même, une page plus ancienne l'a battu.
+    const [score, grain] = (lire(this.caseBareme, memoire) ?? '').split('/').map(Number);
+    if (score === this.meilleur && grain! > 0) this.parGrain = grain!;
+  }
+
+  private get caseBareme(): string {
+    return `${this.case_}-bareme`;
   }
 
   get valeur(): number {
     return this.meilleur;
   }
 
-  /** Vrai si ce score bat le record. Il est alors retenu. */
-  proposer(score: number): boolean {
+  /** Vrai si ce score bat le record. Il est alors retenu, avec ce que valait un grain ce jour-là. */
+  proposer(score: number, parGrain: number): boolean {
     if (score <= this.meilleur) return false;
-    this.meilleur = score;
+    [this.meilleur, this.parGrain] = [score, parGrain];
     ecrire(this.case_, String(score), this.memoire);
+    ecrire(this.caseBareme, `${score}/${parGrain}`, this.memoire);
     return true;
+  }
+
+  /**
+   * Ce record prouve-t-il une victoire ? Une partie perdue ne compte que ses grains : au-dessus du total des grains, elle a été gagnée.
+   * C'est ce qui donne son cœur à un niveau gagné avant que les cœurs existent. On compte au barème du jour du record.
+   */
+  prouveUneVictoire(grains: number): boolean {
+    return this.meilleur > grains * this.parGrain;
   }
 }
 

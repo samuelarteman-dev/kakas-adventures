@@ -3,7 +3,7 @@
 import { TUILE } from '../reglages';
 import { tuileEn, TUILES, type Monde, type NomDecor, type Zone } from '../regles/monde';
 import { Calque, couleur, degrade, eteindre, hasard } from './calque';
-import { dessinerAffiche, dessinerPanneau, ecrireAuMur, pencher, PANNEAUX, poserGraffitis, type Rectangle, smileyCaca, type Encres, type Graffiti } from './graffitis';
+import { AFFICHE, dessinerAffiche, dessinerPanneau, ecrireAuMur, estUnePhrase, nomsDeLAffiche, pencher, PANNEAUX, POSES, poserGraffitis, type Ecrit, type Rectangle, smileyCaca, type Encres, type Graffiti } from './graffitis';
 import { ecrire, largeurTexte } from './police';
 
 export type DecorFestival = Extract<NomDecor, 'cuvette' | 'rangee' | 'paroi' | 'sousLeToit' | 'ruee' | 'carreVip' | 'porte'>;
@@ -187,6 +187,8 @@ export function peindreFestival(decor: DecorFestival, [loin, milieu, pres]: read
 export interface Paroi {
   calque: Calque;
   graffitis: readonly Graffiti[];
+  /** Les affiches de concert, et les noms qu'on y lit sous DJ ZONZON. */
+  affiches?: readonly { x: number; y: number; noms: readonly string[] }[];
 }
 
 /** Une enceinte du mur du son : sa boîte, et ses membranes. */
@@ -225,8 +227,23 @@ function peindreMurDuSon(c: Calque, zone: Zone): void {
   }
 }
 
+/** Les phrases déjà écrites dans chaque zone, en px du monde. */
+const ecrits = new WeakMap<Zone, readonly Ecrit[]>();
+/** Les phrases des zones d'avant, dans le repère de celle-ci : une blague ne revient pas de l'autre côté d'une porte. */
+function phrasesDAvant(monde: Monde, zone: Zone): Ecrit[] {
+  return monde.zones.slice(0, monde.zones.indexOf(zone)).flatMap((z) => {
+    if (!ecrits.has(z)) peindreParoi(monde, z);
+    return (ecrits.get(z) ?? []).map((e) => ({ ...e, x: e.x - zone.col * TUILE, y: e.y - zone.lig * TUILE }));
+  });
+}
+
 /** Ce qu'on voit dans chaque zone, posé sur la paroi : panneaux, affiches et objets du lieu. */
 export function peindreParoi(monde: Monde, zone: Zone): Paroi | undefined {
+  const paroi = peindre(monde, zone);
+  ecrits.set(zone, (paroi?.graffitis ?? []).filter(estUnePhrase).map(({ x, y, quoi, dessin: { l, h } }) => ({ x: x + zone.col * TUILE, y: y + zone.lig * TUILE, l, h, quoi })));
+  return paroi;
+}
+function peindre(monde: Monde, zone: Zone): Paroi | undefined {
   const decor = zone.decor as DecorFestival;
   const { joint, bord, encres } = TEINTES[decor];
   const [l, h] = [zone.colonnes * TUILE, zone.lignes * TUILE];
@@ -235,7 +252,8 @@ export function peindreParoi(monde: Monde, zone: Zone): Paroi | undefined {
   /** Ne garde que ce qui tombe devant du vide. */
   if (decor === 'paroi') {
     peindreMurDuSon(c, zone);
-    const graffitis = poserGraffitis(monde, zone, 31, encres, [3 * TUILE + 2, (zone.colonnes - 3) * TUILE - 2], [150, (zone.lignes - 4) * TUILE - 4]);
+    const ronds = empilerEnceintes(zone).flatMap((e) => e.membranes);
+    const graffitis = poserGraffitis(monde, zone, 31, encres, [3 * TUILE + 2, (zone.colonnes - 3) * TUILE - 2], [150, (zone.lignes - 4) * TUILE - 4], [], { avant: phrasesDAvant(monde, zone), ronds, devant: [] });
     for (const g of graffitis) c.coller(g.dessin, g.x, g.y);
     return { calque: c, graffitis };
   }
@@ -264,15 +282,26 @@ export function peindreParoi(monde: Monde, zone: Zone): Paroi | undefined {
       }
     };
     // L'affiche déchirée d'abord, puis les panneaux et les autocollants. Les graffitis remplissent ce qui reste : trois jours de festival.
-    const petite = reduire(eteindre(dessinerAffiche(true, zone.numero), joint, 0.4));
-    for (let x = decor === 'cuvette' ? 330 : 220, i = 0; x < l - 80; x += 620, i++) accrocher(x, HAUT_DE_PAROI + 10 + (i % 2) * 8, pencher(petite, i % 2 ? 0.06 : -0.05));
+    const gabarit = new Calque(AFFICHE.l, 92);
+    for (let x = decor === 'cuvette' ? 330 : 220, i = 0; x < l - 80; x += 620, i++) accrocher(x, HAUT_DE_PAROI + 10 + (i % 2) * 8, pencher(gabarit, i % 2 ? 0.06 : -0.05));
+    const affiches = accroches.length;
     if (decor === 'cuvette') accrocher(500, HAUT_DE_PAROI + 12, eteindre(dessinerPlan(), joint, 0.58));
     if (decor === 'rangee') for (let x = 420, i = 0; x < l; x += 640, i++) accrocher(x, HAUT_DE_PAROI + 14, eteindre(reveil(), joint, 0.35));
     for (let x = 150, i = zone.numero; x < l - 60; x += 268, i++) accrocher(x, HAUT_DE_PAROI + 12 + (i % 3) * 14, pencher(dessinerPanneau(PANNEAUX[i % PANNEAUX.length]!, [0, 3, 2, 1, 2, 0][i % 6]!, bois), (i % 2 ? 1 : -1) * 0.07));
     for (let x = 60, i = 0; x < l - 30; x += 190, i++) accrocher(x + hasard(i, zone.numero) * 60, HAUT_DE_PAROI + 14 + hasard(i, 77) * 60, eteindre(smileyCaca(18, '#E8C23A', '#5A3A10', '#2A1C10'), joint, 0.4), true);
-    const graffitis = poserGraffitis(monde, zone, zone.numero * 7 + 3, encres, [6, l - 6], [HAUT_DE_PAROI + 8, SOL - 4], accroches);
-    for (const { x, y, dessin } of [...graffitis, ...accroches]) c.coller(dessin, x, y);
-    return { calque: c, graffitis: [...graffitis, ...accroches.filter((a) => a.graffiti).map(({ x, y, dessin }) => ({ x, y, dessin, quoi: 'autocollant' }))] };
+    // Chaque affiche se pousse un peu, juste assez pour que ses noms se lisent. Panneaux et autocollants, eux, ne bougent pas.
+    const autres = accroches.slice(affiches);
+    const posees = accroches.slice(0, affiches).flatMap((ici, i) => {
+      const pente = i % 2 ? 0.06 : -0.05;
+      const place = placerAffiche(monde, zone, ici, pente, RESTES[decor][i]!, autres);
+      if (!place) return [];
+      const dessin = pencher(eteindre(dessinerAffiche(place.noms, zone.numero + i), joint, 0.4), pente);
+      return [{ x: place.x, y: place.y, l: dessin.l, h: dessin.h, dessin, noms: place.noms }];
+    });
+    const colles = [...posees, ...autres];
+    const graffitis = poserGraffitis(monde, zone, zone.numero * 7 + 3, encres, [6, l - 6], [HAUT_DE_PAROI + 8, SOL - 4], accroches, { avant: phrasesDAvant(monde, zone), ronds: [], devant: colles });
+    for (const { x, y, dessin } of [...graffitis, ...colles]) c.coller(dessin, x, y);
+    return { calque: c, graffitis: [...graffitis, ...autres.filter((a) => a.graffiti).map(({ x, y, dessin }) => ({ x, y, dessin, quoi: 'autocollant' }))], affiches: posees.map(({ x, y, noms }) => ({ x, y, noms })) };
   }
   if (decor === 'sousLeToit') {
     // Les platines, au fond de la scène. La DJ, elle, vole.
@@ -300,14 +329,30 @@ export function peindreParoi(monde: Monde, zone: Zone): Paroi | undefined {
   return undefined;
 }
 
-/** L'affiche entière est trop haute pour la paroi : on n'en garde que le haut, là où sont les gros noms. */
-function reduire(c: Calque): Calque {
-  const g = new Calque(c.l, 92);
-  for (let y = 0; y < 92; y++) for (let x = 0; x < c.l; x++) {
-    const p = c.lire(x, y);
-    if (p !== 0 && y < 82 + Math.sin(x * 0.4) * 4 + hasard(x >> 1, 6) * 5) g.point(x, y, p);
+/** Ce qui reste de chaque affiche, sous DJ ZONZON, dans l'ordre où on les croise. Les trois têtes de la nuit reviennent plus souvent. */
+export const RESTES: Record<'cuvette' | 'rangee' | 'ruee', readonly (readonly string[])[]> = {
+  cuvette: [['MASSIVE ÉTRON']],
+  rangee: [['DEPECHE MERDE'], ['RAGE AGAINST', 'THE LATRINE'], ['MASSIVE ÉTRON', 'PINK FLUSH'], ['LES CHEMICAL CABINES', 'AC/DCACA']],
+  ruee: [['RAGE AGAINST', 'THE LATRINE'], ['PETS SHOP BOYS', 'DAFT PROUT'], ['DEPECHE MERDE', 'RADIOCACA']],
+};
+/** Au plus près de sa place, là où rien ne passe devant ses noms. S'il n'y a pas la place pour deux lignes, la déchirure en laisse une. */
+function placerAffiche(monde: Monde, zone: Zone, { x, y }: Rectangle, pente: number, reste: readonly string[], autres: readonly Rectangle[]): { x: number; y: number; noms: readonly string[] } | undefined {
+  const cache = (px: number, py: number): boolean =>
+    tuileEn(monde, zone.col + Math.floor(px / TUILE), zone.lig + Math.floor(py / TUILE)) !== TUILES.VIDE ||
+    monde.objets.some((o) => POSES.includes(o.type) && Math.abs(o.x - zone.col * TUILE - px) < 8 && Math.abs(o.y - zone.lig * TUILE - 8 - py) < 10);
+  const places: [number, number][] = [];
+  for (let dy = -10; dy <= 8; dy += 2) for (let dx = -160; dx <= 160; dx += 4) if (y + dy >= HAUT_DE_PAROI + 8) places.push([x + dx, y + dy]);
+  places.sort((a, b) => Math.hypot(a[0] - x, a[1] - y) - Math.hypot(b[0] - x, b[1] - y));
+  const marge = pente < 0 ? Math.ceil(-pente * AFFICHE.l) : 0;
+  for (const noms of [reste, reste.slice(0, 1)]) for (const [ax, ay] of places) {
+    if (ax < 6 || ax + AFFICHE.l > zone.colonnes * TUILE - 6 || autres.some((r) => ax < r.x + r.l && r.x < ax + AFFICHE.l && ay < r.y + r.h && r.y < ay + 92 + marge)) continue;
+    const lisible = nomsDeLAffiche(noms).every((n) => {
+      for (let i = 0; i <= n.l; i += 3) for (let j = 0; j <= n.h; j += 3) if (cache(ax + n.x + i, ay + marge + pente * (n.x + i) + n.y + j)) return false;
+      return true;
+    });
+    if (lisible) return { x: ax, y: ay, noms };
   }
-  return g;
+  return undefined;
 }
 
 /** Le plan du site, sous plastique. Presque tout y mène aux toilettes. 74 × 62. */

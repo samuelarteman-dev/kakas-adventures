@@ -1,4 +1,5 @@
 // Aucune règle ne bouge : trois parties de chaque niveau, enregistrées avant le chantier suivant, se rejouent à l'identique.
+// Le barème du score a changé depuis : les parties enregistrées, elles, restent telles quelles.
 import { describe, expect, it } from 'vitest';
 import { PAS } from '../src/reglages';
 import type { Commandes } from '../src/regles/kaka';
@@ -36,6 +37,7 @@ describe.each([
       if ((pas + 1) % Math.round(1 / PAS) === 0) releve.push([partie.kaka.x, partie.kaka.y, partie.kaka.taille]);
     });
     expect(releve).toEqual(temoin.secondes);
-    expect(partie.fin).toEqual(temoin.fin);
+    // Seul changement depuis l'enregistrement : un grain vaut 200 points au lieu de 100.
+    expect(partie.fin).toEqual({ ...temoin.fin, score: temoin.fin.score + 100 * temoin.fin.grains });
   });
 });

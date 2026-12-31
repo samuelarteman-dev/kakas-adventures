@@ -186,7 +186,7 @@ describe('Game over', () => {
     expect(evenements.map((e) => e.includes('derniereChance'))).toEqual([false, true, false]);
     expect(evenements[2]).toContain('fin');
     expect(evenements[2]).not.toContain('retour');
-    expect(p.fin).toEqual({ type: 'gameover', grains: 7, secondes: 0, taille: 0, score: 700 });
+    expect(p.fin).toEqual({ type: 'gameover', grains: 7, secondes: 0, taille: 0, score: 1400 });
   });
   it('avec les deux graines : à la 5e', () => {
     const p = lancer(NIVEAU);

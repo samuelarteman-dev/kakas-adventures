@@ -29,8 +29,8 @@ const JEU = [3, 8.1, 12, 24.2, 33, 41, 47, 53, 60, 68, 76, 90, 104, 112, 118, 12
   await page.goto(process.argv[3] ?? 'http://localhost:5199/');
   const images = await page.evaluate(async ({ SCENES, JEU, TEMOIN }) => {
     const m = (chemin) => import(`/src/${chemin}.ts`);
-    const [{ NIVEAUX }, { Decor }, { reglerFinesse }, { dessinerTitre }, rendu, { Effets }, { AnimationKaka }, { Camera }, { Messages }, { avancerPartie, copierPartie, creerPartie }] =
-      await Promise.all(['niveau/niveaux', 'affichage/decor', 'affichage/images', 'scenes/titre', 'affichage/rendu', 'affichage/effets', 'affichage/animation', 'affichage/camera', 'affichage/messages', 'regles/partie'].map(m));
+    const [{ NIVEAUX }, { Decor }, { reglerFinesse }, { dessinerTitre }, rendu, { Effets }, { AnimationKaka }, { Camera }, { Messages }, { avancerPartie, copierPartie, creerPartie }, places] =
+      await Promise.all(['niveau/niveaux', 'affichage/decor', 'affichage/images', 'scenes/titre', 'affichage/rendu', 'affichage/effets', 'affichage/animation', 'affichage/camera', 'affichage/messages', 'regles/partie', 'affichage/place-message'].map(m));
     const fiche = NIVEAUX[2];
     const { reglages } = fiche;
     const PAS = 1 / 60;
@@ -79,7 +79,7 @@ const JEU = [3, 8.1, 12, 24.2, 33, 41, 47, 53, 60, 68, 76, 90, 104, 112, 118, 12
         prendre(`jeu-${deux(t)}`, () => {
           rendu.dessinerJeu(ctx, { partie, camera: place, reglages, decor, effets, animation, fiche, horloge: pas * PAS });
           rendu.dessinerCompteurs(ctx, partie, reglages, pas * PAS, effets, fiche.chrono);
-          if (messages.actuel !== undefined) rendu.dessinerMessage(ctx, messages.actuel, fiche.boss, rendu.messageEnBas(partie));
+          if (messages.actuel !== undefined) rendu.dessinerMessage(ctx, messages.actuel, fiche.boss, places.placeDuMessage(partie));
         });
       }
     }

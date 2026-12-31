@@ -1,13 +1,12 @@
 // Niveau 2, preuves 12 et 13 : les trois fins, chacune dans sa condition, et la porte du niveau.
 import { describe, expect, it } from 'vitest';
 import { Messages } from '../src/affichage/messages';
-import { messageEnBas } from '../src/affichage/rendu';
 import { NiveauxGagnes } from '../src/memoire';
 import { NIVEAUX } from '../src/niveau/niveaux';
 import { STATION } from '../src/niveau/station';
 import { STATION_MONDE } from '../src/niveau/station-monde';
 import { appliquer, CURSEURS_STATION, resultat, texteACopier, valeursOrigine } from '../src/panneau/valeurs';
-import { copierReglages, PAS, REGLAGES_ORIGINE, REGLAGES_STATION as RS } from '../src/reglages';
+import { copierReglages, PAS, REGLAGES_STATION as RS } from '../src/reglages';
 import { mesurerSaut } from '../src/regles/saut';
 import { avancerPartie, commencerZone, creerPartie, type Evenement, type Partie } from '../src/regles/partie';
 import { TEXTES_STATION } from '../src/textes';
@@ -98,14 +97,6 @@ describe('Le niveau 2 : ouvert à tout le monde, et son cœur se retient', () =>
   it('trois vies et une taille de 100 au départ', () => {
     const p = creerPartie(STATION_MONDE, RS);
     expect([p.vies, p.kaka.taille, p.chrono]).toEqual([3, 100, 240]);
-  });
-});
-
-describe('Les messages de la salle d’ODILE', () => {
-  it('passent sous le plancher, pour ne pas cacher ses voyants, et restent en haut partout ailleurs', () => {
-    for (const zone of [1, 2, 3, 4]) expect(messageEnBas(commencerZone(STATION_MONDE, RS, zone, 100))).toBe(false);
-    for (const zone of [5, 6]) expect(messageEnBas(commencerZone(STATION_MONDE, RS, zone, 100))).toBe(true);
-    for (const zone of [1, 2, 3, 4, 5, 6]) expect(messageEnBas(commencerZone(NIVEAUX[0]!.monde, REGLAGES_ORIGINE, zone, 100))).toBe(false);
   });
 });
 

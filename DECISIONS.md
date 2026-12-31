@@ -453,3 +453,16 @@ Deux documents l'ont dessiné. Le second (« version 2 ») remplace le premier l
 - Les trois portes remplacent les deux anciens bruits d'entrée. Rien d'autre ne change dans le couloir.
 - « Prennent les couleurs de leur niveau » : le voile, les boutons, les titres, et une frise en haut et en bas. L'or des boutons reste celui de l'écran titre et des affiches.
 - Deux scènes clignotaient trop vite pour des yeux sensibles. Dans le passage vers la station, il défilait dix-huit nuages : il en reste neuf, chacun dans son couloir. Dans l'ouverture de la station, le nom peint sur la coque n'apparaît que lorsque la caméra ralentit.
+
+## Les huit corrections d'après l'aventure complète
+
+- Les rats ennemis des égouts ont un liseré crème, celui des mouches du festival. L'ambre reste à Kaka. Les rats du décor n'en ont pas, un rat battu non plus : il n'est plus dangereux.
+- Les messages d'aide se lisent dans la bande du sol. S'il y a une fosse sur le chemin, ils descendent dans la dernière rangée de terre. Dans la colonne, il n'y a pas de sol : ils se posent sur le mur de gauche. Un message ne change pas de place pendant qu'on le lit. Un test rejoue six parties entières et vérifie qu'aucun ne cache un danger ni un texte.
+- Le nom d'un boss s'affiche aussi dans la bande du sol : en haut, « RAOUL, videur » cachait l'enseigne « CHEZ RAOUL ».
+- Les graffitis du festival sont relus une fois posés. Une phrase coupée, répétée à moins de deux écrans ou collée à une autre est remplacée par une phrase qui tient, sinon par un petit dessin. Ce qui était bon n'a pas bougé. Conséquence : le mur d'enceintes a beaucoup moins de phrases qu'avant, parce que les haut-parleurs ne laissent presque pas de place entre eux.
+- Les mots géants presque effacés suivent la même règle : aucun n'était lisible en entier, ils sont partis.
+- Chaque affiche déchirée a ses groupes, écrits au-dessus de la déchirure. « RAGE AGAINST THE LATRINE » tient sur deux lignes : sur une seule, la déchirure de droite le coupait. Quand un bloc passait devant les noms, l'affiche se décale ou n'en garde qu'un. L'affiche de l'intro est la même au pixel près.
+- Un grain vaut 200 points. Les anciens records restent tels quels, donc ils sont un peu plus faciles à battre. Chaque nouveau record retient la valeur du grain qui l'a fait : un ancien record est jugé avec l'ancienne valeur, et aucun niveau gagné ne se perd.
+- « É » et « À » ont la hauteur des autres majuscules, avec l'accent par-dessus. Les panneaux gardent leur taille : le texte descend d'un pixel, et rien ne bouge autour.
+- Le bouton « Réglages » n'existe que sur la page d'essai : en bas à gauche à la souris, en onglet vertical à droite au doigt. La fabrication de la page à partager s'arrête s'il en reste une trace.
+- Les 40 images de référence du festival sont refaites : seuls les graffitis et les affiches ont changé.

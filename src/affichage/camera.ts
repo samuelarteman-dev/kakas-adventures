@@ -3,7 +3,7 @@ import { TUILE, VUE_HAUTEUR, VUE_LARGEUR } from '../reglages';
 import { zoneEn, type Point, type Zone } from '../regles/monde';
 import { antreGagne, combatGagne, type Partie } from '../regles/partie';
 
-/** Dans une chute, Kaka reste en haut de l'écran, juste sous les messages : on voit où il va tomber. */
+/** Dans une chute, Kaka reste en haut de l'écran, sous les compteurs : on voit où il va tomber. */
 const KAKA_EN_CHUTE = 92;
 /** Dans une montée, il reste en bas, comme sur un sol ordinaire : on voit où il va sauter. */
 const KAKA_EN_MONTEE = 152;

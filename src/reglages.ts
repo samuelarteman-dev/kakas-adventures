@@ -530,7 +530,7 @@ export const REGLAGES_ORIGINE: Reglages = {
     pousse: 0.8, // Kakette le pousse du pied, s
   },
   score: {
-    grain: 100, // points par grain de maïs
+    grain: 200, // points par grain de maïs
     seconde: 50, // points par seconde restante
     point: 20, // points par point de taille à l'arrivée
   },

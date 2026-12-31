@@ -88,10 +88,14 @@ for (const [lettre, { base, dessin }] of Object.entries(ACCENTS)) {
 }
 // La cédille, et l'espace fine des grands nombres.
 GLYPHES.set('ç', [...GLYPHES.get('c')!.slice(0, 7), '..#..', '.#...']);
-// Quatre lettres de plus, pour la station.
+// Les majuscules accentuées ont le corps des autres : leur accent dépasse, au-dessus de la ligne.
+const ACCENTS_HAUTS: Record<string, { base: string; points: readonly (readonly [number, number])[] }> = {
+  É: { base: 'E', points: [[2, -2], [3, -3]] },
+  À: { base: 'A', points: [[2, -2], [1, -3]] },
+};
+for (const [lettre, { base }] of Object.entries(ACCENTS_HAUTS)) GLYPHES.set(lettre, GLYPHES.get(base)!);
+// Deux lettres de plus, pour la station.
 for (const [lettre, dessin] of [
-  ['É', '...#. ..#.. ##### #.... ####. #.... #####'],
-  ['À', '.#... ..#.. .###. #...# ##### #...# #...#'],
   ['Ç', '.#### #.... #.... #.... #.... #.... .#### ..#.. .#...'],
   ['œ', '......... ......... .###.###. #...#...# #...##### #...#.... .###.####'],
 ] as const) {
@@ -100,6 +104,9 @@ for (const [lettre, dessin] of [
   GLYPHES.set(lettre, rangees);
 }
 const ESPACES: Record<string, number> = { ' ': 3, '\u00a0': 3, '\u202f': 2 };
+
+/** Ce qu'il faut de place en plus au-dessus d'une ligne : 3 px si elle contient un « É » ou un « À », sinon rien. */
+export const placeDesAccents = (ligne: string): number => ([...ligne].some((l) => l in ACCENTS_HAUTS) ? 3 : 0);
 
 /** Hauteur d'une ligne de texte, en px. */
 export const LIGNE = 11;
@@ -120,7 +127,7 @@ function glyphe(lettre: string): readonly string[] {
   return g;
 }
 
-/** Écrit une ligne sur un calque. (x, y) est le coin haut gauche des majuscules. */
+/** Écrit une ligne sur un calque. (x, y) est le coin haut gauche des majuscules : leur accent monte 3 px plus haut. */
 export function ecrire(calque: Calque, texte: string, x: number, y: number, c: Couleur | string): void {
   for (const lettre of texte) {
     const espace = ESPACES[lettre];
@@ -132,6 +139,7 @@ export function ecrire(calque: Calque, texte: string, x: number, y: number, c: C
     g.forEach((rangee, j) => {
       for (let i = 0; i < rangee.length; i++) if (rangee[i] === '#') calque.point(x + i, y + j, c);
     });
+    for (const [i, j] of ACCENTS_HAUTS[lettre]?.points ?? []) calque.point(x + i, y + j, c);
     x += g[0]!.length + 1;
   }
 }
@@ -164,7 +172,12 @@ export function couperEnLignes(texte: string, largeur: number): string[] {
 export function blocDeTexte(texte: string, largeur: number, c: string, contour?: string): Calque {
   const lignes = couperEnLignes(texte, largeur - 2);
   const l = Math.max(...lignes.map(largeurTexte)) + 2;
-  const calque = new Calque(l, lignes.length * LIGNE + 1);
-  lignes.forEach((ligne, i) => ecrire(calque, ligne, 1 + Math.round((l - 2 - largeurTexte(ligne)) / 2), 1 + i * LIGNE, c));
+  const calque = new Calque(l, lignes.length * LIGNE + 1 + lignes.reduce((h, ligne) => h + placeDesAccents(ligne), 0));
+  let y = 1;
+  for (const ligne of lignes) {
+    y += placeDesAccents(ligne);
+    ecrire(calque, ligne, 1 + Math.round((l - 2 - largeurTexte(ligne)) / 2), y, c);
+    y += LIGNE;
+  }
   return contour ? calque.contour(contour) : calque;
 }

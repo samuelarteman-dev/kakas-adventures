@@ -1,10 +1,10 @@
 // Ce qui peuple le festival : projectiles, mouches mélomanes, DJ ZONZON, Colombin et le carré VIP.
 // Règle du niveau : ce qui blesse a un contour clair, ce qui ne blesse pas n'en a pas.
+import { DANGER } from './bestiaire';
 import { Calque, couleur, hasard } from './calque';
 import { smileyCaca } from './graffitis';
 import { boule, type Rampe } from './volume';
 
-const DANGER = '#FFF8DC';
 const ENCRE = '#17121C';
 const OLIVE: Rampe = ['#1E260C', '#2E3A14', '#4A5A22', '#6A7E30', '#98AE4C'];
 

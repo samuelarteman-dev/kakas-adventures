@@ -11,13 +11,14 @@ import { Effets } from './affichage/effets';
 import { entreDeux } from './affichage/fluide';
 import { Messages } from './affichage/messages';
 import { Oreilles, type Oreille } from './affichage/oreilles';
-import { dessinerCompteurs, dessinerJeu, dessinerMessage, messageEnBas } from './affichage/rendu';
+import { placeDuMessage, type PlaceMessage } from './affichage/place-message';
+import { dessinerCompteurs, dessinerJeu, dessinerMessage } from './affichage/rendu';
 import { Appuis } from './commandes/appuis';
 import { brancherClavier } from './commandes/clavier';
 import { Manette } from './commandes/commandes';
 import { brancherTactile } from './commandes/tactile';
 import type { Humeur } from './dessins/rats';
-import { Aventure, lireSon, MeilleurScore, NiveauxGagnes, prouveUneVictoire, retenirSon } from './memoire';
+import { Aventure, lireSon, MeilleurScore, NiveauxGagnes, retenirSon } from './memoire';
 import type { Fiche, SceneDeFin } from './niveau/fiche';
 import { NIVEAUX } from './niveau/niveaux';
 import { BLANC, BOUTONS, ecrireLAccueil, ecrireLAffiche, ecrireLaPage, ecrireLeScore, ECRANS, element, habiller, remplir } from './page';
@@ -56,7 +57,7 @@ const records = NIVEAUX.map((n) => new MeilleurScore(undefined, n.caseRecord));
 const gagnes = new NiveauxGagnes();
 const grainsDe = NIVEAUX.map(({ monde }) => monde.objets.filter((o) => o.type === 'grain').length);
 // Un niveau gagné avant que les cœurs existent a droit au sien.
-NIVEAUX.forEach(({ reglages: r }, i) => prouveUneVictoire(records[i]!.valeur, grainsDe[i]!, r.score.grain) && gagnes.gagner(i));
+records.forEach((r, i) => r.prouveUneVictoire(grainsDe[i]!) && gagnes.gagner(i));
 const aventure = new Aventure(NIVEAUX.length);
 /** Les trois vies à la suite, ou un seul niveau choisi derrière sa porte. */
 let mode: 'aventure' | 'seul' = 'aventure';
@@ -327,7 +328,7 @@ const estHeureuse = (): boolean => fin.type === 'entier' || fin.type === 'grain'
 
 function montrerScore(): void {
   const { titre, texte } = sceneDeFin();
-  const nouveau = record.proposer(fin.score);
+  const nouveau = record.proposer(fin.score, reglages.score.grain);
   const heureuse = estHeureuse();
   if (heureuse) gagnes.gagner(rang);
   const vie = rang + 1;
@@ -687,6 +688,8 @@ function fouleVoulue(): number {
 }
 
 const RIDEAU = 0.6;
+let texteAffiche: string | undefined;
+let placeDuTexte: PlaceMessage | undefined;
 function dessiner(ecoule: number): void {
   const { ctx } = ecran;
   if (etape === 'accueil') return dessinerAccueil(ctx, age);
@@ -705,7 +708,11 @@ function dessiner(ecoule: number): void {
   const place = camera.avancer(vue, ecoule);
   dessinerJeu(ctx, { partie: vue, camera: place, reglages, decor, effets, animation, fiche, horloge: anime });
   dessinerCompteurs(ctx, vue, reglages, anime, effets, fiche.chrono);
-  if (messages.actuel !== undefined) dessinerMessage(ctx, messages.actuel, fiche.boss, messageEnBas(vue));
+  const texte = messages.actuel;
+  // Un message garde sa place tant qu'on le lit.
+  placeDuTexte = texte === undefined ? undefined : placeDuMessage(vue, texte === texteAffiche ? placeDuTexte : undefined);
+  texteAffiche = texte;
+  if (texte !== undefined) dessinerMessage(ctx, texte, fiche.boss, placeDuTexte!);
   rideau(ctx, vue.kaka.x - place.x, vue.kaka.y - 10 - place.y, 0.05 + age / RIDEAU);
 }
 

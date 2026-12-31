@@ -94,12 +94,28 @@
   user-select: text;
   -webkit-user-select: text;
 }
+/* À la souris : le coin en bas à gauche. Rien ne s'y écrit, et « Passer » est de l'autre côté. */
 #ouvrir-panneau {
   position: absolute;
   z-index: 1;
   bottom: calc(8px + var(--marge-b));
-  left: 50%;
-  transform: translateX(-50%);
+  left: calc(8px + var(--marge-g));
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+/* Au doigt, ce coin est pris par les flèches : une languette à droite, entre la pause et le saut. S'il y a une bande noire, elle s'y range. */
+@media (any-pointer: coarse) {
+  #ouvrir-panneau {
+    top: calc(82px + var(--marge-h));
+    right: max(var(--marge-d), calc((var(--image-gauche) - 24px) / 2));
+    bottom: auto;
+    left: auto;
+    width: 24px;
+    height: 84px;
+    padding: 0;
+    writing-mode: vertical-rl;
+  }
 }
 /* Sur un petit écran, le panneau passe par-dessus le jeu. */
 @media (max-width: 1000px) {

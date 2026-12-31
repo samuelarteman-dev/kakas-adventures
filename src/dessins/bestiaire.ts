@@ -2,6 +2,9 @@
 import { Calque, couleur, depuisTexte } from './calque';
 import { blocDeTexte } from './police';
 
+/** Le liseré clair de tout ce qui blesse. Celui de Kaka est ambré ou brun : on ne les confond pas. */
+export const DANGER = '#FFF8DC';
+
 const RAT = { K: '#17181F', B: '#77708A', L: '#A69DB5', D: '#514A62', R: '#D98A8A', W: '#F5F5E0', E: '#E8433A' };
 
 /** Petit rat, 22 × 13 : 16 px de corps, la queue en plus. Il regarde à droite. */
@@ -38,6 +41,11 @@ const RATS = [
   ],
 ];
 export const dessinerRat = (temps: number): Calque => depuisTexte(RATS[temps % 2]!, RAT);
+/** Celui qui mord porte le liseré du danger, 24 × 15. Les rats du décor n'en ont jamais. */
+export function dessinerRatEnnemi(temps: number): Calque {
+  const nu = dessinerRat(temps);
+  return new Calque(nu.l + 2, nu.h + 2).coller(nu, 1, 1).contour(DANGER);
+}
 
 /** Grain de maïs, 8 × 10. */
 export const dessinerGrain = (): Calque =>

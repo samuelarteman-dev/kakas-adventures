@@ -1,7 +1,7 @@
 // L'aventure : trois vies à la suite, un score total, une mémoire qui peut manquer.
 import { BOUCLE, ENTREE, REPERES_BOUCLE, TOURBILLON } from '../src/scenes/deroule';
 import { describe, expect, it } from 'vitest';
-import { Aventure, prouveUneVictoire } from '../src/memoire';
+import { Aventure } from '../src/memoire';
 import { NIVEAUX } from '../src/niveau/niveaux';
 
 function memoire(contenu: Record<string, string> = {}) {
@@ -64,11 +64,6 @@ describe('Aventure', () => {
   it('les trois niveaux ont 156 grains en tout', () => {
     expect(NIVEAUX.reduce((n, { monde }) => n + monde.objets.filter((o) => o.type === 'grain').length, 0)).toBe(156);
   });
-});
-
-it('un record au-dessus de tous les grains prouve une victoire', () => {
-  expect(prouveUneVictoire(5200, 52, 100)).toBe(false);
-  expect(prouveUneVictoire(5201, 52, 100)).toBe(true);
 });
 
 describe('Les nouveaux écrans tiennent leur minutage', () => {

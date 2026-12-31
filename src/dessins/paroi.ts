@@ -39,7 +39,8 @@ const croise = (a: Boite, b: Boite): number => Math.max(0, Math.min(a.x + a.l, b
 
 /** Voit-on au moins les trois quarts de cette boîte depuis une caméra posée là ? */
 export const vu = (b: Boite, x: number, y: number): boolean => croise(b, { x, y, l: VUE_LARGEUR, h: VUE_HAUTEUR }) >= b.l * b.h * 0.75;
-const boite = ({ x, y, dessin: { l, h } }: Detail): Boite => ({ x, y, l, h });
+/** L'accent d'une majuscule dépasse au-dessus : il ne compte pas dans la place prise. */
+const boite = ({ x, y, dessin: { l, h, depasse } }: Detail): Boite => ({ x, y: y + depasse, l, h: h - depasse });
 export const detailsVus = (details: readonly Detail[], x: number, y: number): Detail[] => details.filter((d) => vu(boite(d), x, y));
 
 /** Une place prise. Sur une vitre, on a quand même le droit de coller un mot. */
@@ -109,10 +110,10 @@ export class Chantier implements Paroi {
 
   /** Pose un détail, exactement là. Refuse s'il n'y tient pas. */
   poser(quoi: string, x: number, y: number, dessin: Calque, lire = false, cache = lire ? 0.02 : 0.2, flotte = lire): boolean {
-    const b = { x: Math.round(x), y: Math.round(y), l: dessin.l, h: dessin.h };
+    const b = { x: Math.round(x), y: Math.round(y), l: dessin.l, h: dessin.h - dessin.depasse };
     if (!this.tient(b, lire, cache, this.memes(quoi), this.details, this.prises, flotte)) return false;
-    this.details.push({ x: b.x, y: b.y, quoi, dessin, ...(lire && { lire: true }) });
-    this.calque.coller(dessin, b.x, b.y);
+    this.details.push({ x: b.x, y: b.y - dessin.depasse, quoi, dessin, ...(lire && { lire: true }) });
+    this.calque.coller(dessin, b.x, b.y - dessin.depasse);
     return true;
   }
 
@@ -168,7 +169,7 @@ export class Chantier implements Paroi {
         if (memes.some((d) => d.x >= cx + VUE_LARGEUR - ECART.x && d.x <= cx + ECART.x && Math.abs(d.y - cy) <= ECART.y - VUE_HAUTEUR)) continue;
         const image = (m.image ??= m.dessin());
         const [g0, g1] = [Math.max(x0, cx + 2), Math.min(x1, cx + VUE_LARGEUR) - image.l - 2];
-        const [h0, h1] = [Math.max(m.haut ?? haut, cy), Math.min(m.bas ?? bas, cy + VUE_HAUTEUR) - image.h];
+        const [h0, h1] = [Math.max(m.haut ?? haut, cy), Math.min(m.bas ?? bas, cy + VUE_HAUTEUR) - image.h + image.depasse];
         if (g1 < g0 || h1 < h0) continue;
         const [nx, ny] = [Math.floor((g1 - g0) / PAS_DE_POSE) + 1, Math.floor((h1 - h0) / PAS_DE_POSE) + 1];
         const total = nx * ny;
@@ -177,7 +178,7 @@ export class Chantier implements Paroi {
         const saut = total % 389 ? 389 : 397;
         for (let k = 0; k < total; k++) {
           const n = (depart + k * saut) % total;
-          const b = { x: Math.round(g0 + (n % nx) * PAS_DE_POSE), y: Math.round(h0 + Math.floor(n / nx) * PAS_DE_POSE), l: image.l, h: image.h };
+          const b = { x: Math.round(g0 + (n % nx) * PAS_DE_POSE), y: Math.round(h0 + Math.floor(n / nx) * PAS_DE_POSE), l: image.l, h: image.h - image.depasse };
           if (!this.tient(b, m.lire ?? false, m.lire ? 0.02 : 0.2, memes, details, prises, m.flotte ?? m.lire)) continue;
           this.poser(m.quoi, b.x, b.y, image, m.lire, undefined, m.flotte ?? m.lire);
           rang = (rang + i + 1) % voulu.length;

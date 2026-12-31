@@ -3,7 +3,7 @@ import type { Odile } from '../regles/odile';
 import { battements } from './alerte';
 import {
   dessinerBouee, dessinerCoeur, dessinerCoeurVide, dessinerEtiquette, dessinerFeuille, dessinerGoutte, dessinerGrain, dessinerGraineDeVie, dessinerLingette, dessinerNenuphar,
-  dessinerRat, dessinerTrognon,
+  dessinerRatEnnemi, dessinerTrognon,
 } from '../dessins/bestiaire';
 import { Calque, hasard } from '../dessins/calque';
 import { halo } from '../dessins/details';
@@ -26,6 +26,7 @@ import type { Effets } from './effets';
 import { feteA, rebondDuDrop } from './fete';
 import type { Vie } from './habitants';
 import { caler, coller, image, rect, type Ctx } from './images';
+import { cadreDuMessage, ligneMax, type PlaceMessage } from './place-message';
 import {
   auFestival, dessinerBenne, dessinerCielFestival, dessinerEtatDeKaka, dessinerFondFestival, dessinerPQColle, dessinerSolFestival, placeDeKakette,
 } from './rendu-festival';
@@ -134,7 +135,8 @@ export function dessinerJeu(ctx: Ctx, scene: Scene): void {
     const [x, y] = place(rat);
     // Ses pattes suivent le chemin fait : elles ne patinent pas.
     const pas = Math.floor(rat.x / 6) % 2;
-    coller(ctx, image(`${habits.rat} ${pas}`, () => (habits.rat === 'rat' ? dessinerRat(pas) : dessinerAspirobot(pas))), rat.sens > 0 ? x - 13 : x - 9, y - (habits.rat === 'rat' ? 13 : 12), rat.sens < 0);
+    if (habits.rat === 'rat') coller(ctx, image(`rat cerné ${pas}`, () => dessinerRatEnnemi(pas)), rat.sens > 0 ? x - 14 : x - 10, y - 14, rat.sens < 0);
+    else coller(ctx, image(`${habits.rat} ${pas}`, () => dessinerAspirobot(pas)), rat.sens > 0 ? x - 13 : x - 9, y - 12, rat.sens < 0);
   }
 
   for (const r of effets.retournes) dessinerAspirobotRetourne(ctx, r.x - camera.x, r.y - camera.y, r.age);
@@ -310,13 +312,13 @@ function dessinerNuage(ctx: Ctx, x: number, y: number, horloge: number, force: n
   }
 }
 
-/** Le message du moment, sous les compteurs. Le boss a droit à son nom en grand. */
-export function dessinerMessage(ctx: Ctx, texte: string, tous: Fiche['boss'], enBas: boolean): void {
+/** Le message du moment, à sa place. Le boss a droit à son nom en grand. */
+export function dessinerMessage(ctx: Ctx, texte: string, tous: Fiche['boss'], place: PlaceMessage): void {
   const milieu = VUE_LARGEUR / 2;
   const boss = tous.find(({ nom }) => texte.startsWith(nom));
   if (boss) {
     const nom = image(`nom ${boss.nom}`, () => blocDeTexte(boss.nom, 300, '#FFCB7A', '#14040A'));
-    const haut = enBas ? BAS : 22;
+    const haut = place === 'haut' ? 22 : BAS;
     fondSombre(ctx, milieu - nom.width - 6, haut, nom.width * 2 + 12, nom.height * 2 + 4);
     ctx.drawImage(nom, milieu - nom.width, haut + 2, nom.width * 2, nom.height * 2);
     const replique = image(`réplique ${boss.nom}`, () => blocDeTexte(boss.replique, 300, ENCRE));
@@ -325,23 +327,14 @@ export function dessinerMessage(ctx: Ctx, texte: string, tous: Fiche['boss'], en
     else bulleDeParole(ctx, VUE_LARGEUR - replique.width - 24, 54, replique, 'bas');
     return;
   }
-  const bloc = image(`message ${texte}`, () => blocDeTexte(texte, 300, '#FFFFFF'));
-  const [x, y] = [Math.round(milieu - bloc.width / 2) - 7, enBas ? BAS + 6 : 25];
-  fondSombre(ctx, x, y, bloc.width + 14, bloc.height + 7);
-  coller(ctx, bloc, x + 7, y + 4);
+  const bloc = image(`message ${ligneMax(place)} ${texte}`, () => blocDeTexte(texte, ligneMax(place), '#FFFFFF'));
+  const { x, y, l, h, dx, dy } = cadreDuMessage(place, bloc.width, bloc.height);
+  fondSombre(ctx, x, y, l, h);
+  coller(ctx, bloc, x + dx, y + dy);
 }
 
-/** Sous le plancher : c'est là que se lisent les messages quand le plafond compte. */
+/** Le nom d'un boss, sous le plancher. */
 const BAS = 160;
-/**
- * Dans la salle d'ODILE, un message en haut cacherait sa tête et ses voyants. Au festival, il cacherait les fesses,
- * sauf dans la montée : là, c'est en bas que tout se joue.
- */
-export function messageEnBas(partie: Partie): boolean {
-  const { odile, salle, kaka, monde } = partie;
-  if (auFestival(partie)) return zoneEn(monde, kaka)?.role !== 'montee';
-  return odile !== undefined && salle !== undefined && kaka.x > salle.gauche;
-}
 
 /** Le même fond pour tous les messages : sombre, coins cassés, un filet brun en bas. */
 function fondSombre(ctx: Ctx, x: number, y: number, l: number, h: number): void {
