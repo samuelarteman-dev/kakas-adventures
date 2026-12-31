@@ -10,19 +10,21 @@ import { Ecran } from './affichage/ecran';
 import { Effets } from './affichage/effets';
 import { entreDeux } from './affichage/fluide';
 import { Messages } from './affichage/messages';
+import { Oreilles, type Oreille } from './affichage/oreilles';
 import { dessinerCompteurs, dessinerJeu, dessinerMessage, messageEnBas } from './affichage/rendu';
 import { Appuis } from './commandes/appuis';
 import { brancherClavier } from './commandes/clavier';
 import { Manette } from './commandes/commandes';
 import { brancherTactile } from './commandes/tactile';
+import type { Humeur } from './dessins/rats';
 import { Aventure, lireSon, MeilleurScore, NiveauxGagnes, prouveUneVictoire, retenirSon } from './memoire';
 import type { Fiche, SceneDeFin } from './niveau/fiche';
 import { NIVEAUX } from './niveau/niveaux';
-import { BLANC, BOUTONS, ecrireLAccueil, ecrireLAffiche, ecrireLaPage, ecrireLeScore, ECRANS, element, remplir } from './page';
+import { BLANC, BOUTONS, ecrireLAccueil, ecrireLAffiche, ecrireLaPage, ecrireLeScore, ECRANS, element, habiller, remplir } from './page';
 import { creerPanneau, type Panneau } from './panneau/panneau';
 import { CURSEURS, CURSEURS_FESTIVAL, CURSEURS_STATION } from './panneau/valeurs';
 import { copierReglages, PAS, TUILE, type Categorie } from './reglages';
-import { DROP, prochainBattement } from './regles/battement';
+import { DROP, dropEn, prochainBattement } from './regles/battement';
 import { TEMPERAMENTS, type Temperament } from './regles/fesses';
 import { nouvelleGraine } from './regles/hasard';
 import { Horloge } from './regles/horloge';
@@ -67,6 +69,8 @@ let record = records[rang]!;
 let messages = new Messages(fiche.messages);
 /** Les décors d'un seul niveau à la fois : ceux des autres ne prennent ni temps ni mémoire. */
 let decor = new Decor(fiche.monde);
+habiller(rang);
+const oreilles = new Oreilles();
 /** Une partie neuve. Dans un niveau qui tire au sort, chacune a sa graine. Ailleurs, on ne dérange pas le hasard. */
 const neuve = (): Partie => creerPartie(fiche.monde, reglages, undefined, graine());
 const graine = (): number | undefined => (fiche.monde.regles.hasard ? nouvelleGraine(Math.random()) : undefined);
@@ -177,6 +181,7 @@ function choisirNiveau(nouveau: number): void {
   decor = new Decor(fiche.monde);
   partie = neuve();
   couper();
+  habiller(rang);
   panneau?.montrerNiveau(rang);
 }
 
@@ -201,6 +206,7 @@ function commencer(nouvelle: Partie): void {
   partie = nouvelle;
   messages.vider();
   effets.vider();
+  oreilles.vider();
   changerEtape('jeu');
   couper();
 }
@@ -210,6 +216,7 @@ function ranger(): void {
   partie = neuve();
   messages.vider();
   effets.vider();
+  oreilles.vider();
   couper();
 }
 
@@ -270,7 +277,7 @@ function entrer(i: number): void {
   porte = i;
   son.demarrer();
   changerEtape('entree');
-  son.bruit(i === 1 ? 'sas' : 'porte');
+  son.bruit((['porteEgouts', 'porteStation', 'porteFestival'] as const)[i]!);
 }
 
 /** L'affiche du niveau choisi, avec sa musique. */
@@ -572,6 +579,7 @@ function annoncer(evenement: Evenement): void {
 /** Un pas de calcul du jeu, et tout ce qu'il déclenche à l'image et au son. */
 function avancerJeu(): void {
   precedente = copierPartie(partie);
+  const humeurAvant = effets.humeur;
   const evenements = avancerPartie(partie, manette.lire(), reglages);
   for (const evenement of evenements) annoncer(evenement);
   // Le chrono de la station s'entend : ses bips se rapprochent, et montent un peu.
@@ -585,6 +593,7 @@ function avancerJeu(): void {
     const scande = partie.chrono <= reglages.chrono.alerte && !plusDeBoss(partie);
     for (const [bruit, force] of clameurs(precedente.temps, partie.temps, reglages, { scande, drop: effets.dropCommande, de: Math.random() })) son.bruit(bruit, force, true);
   }
+  ecouterLesMurs(precedente, humeurAvant);
   // Pendant la chute, un étage, un voisin, une seconde de sa musique.
   const voisin = voisinEn(zoneEn(partie.monde, partie.kaka), partie.kaka);
   if (voisin !== undefined && voisin > (voisinEn(zoneEn(partie.monde, precedente.kaka), precedente.kaka) ?? -1)) son.voisin(voisin);
@@ -599,6 +608,15 @@ function avancerJeu(): void {
     messages.vider();
     changerEtape('fin');
   }
+}
+
+/** Aux niveaux 1 et 2, les murs ont des habitants, et les habitants font du bruit. */
+function ecouterLesMurs(avant: Partie, humeurAvant: Humeur): void {
+  const zone = zoneEn(partie.monde, partie.kaka);
+  const paroi = zone && !partie.fesses && partie.lancee && decor.murale(zone)?.paroi;
+  if (!paroi) return;
+  const oreille = ({ kaka, temps }: Partie, humeur: Humeur): Oreille => ({ kaka, temps, humeur, depuis: dropEn(temps, effets.dropCommande).depuis });
+  for (const [bruit, force] of oreilles.ecouter(paroi, zone, oreille(avant, humeurAvant), oreille(partie, effets.humeur))) son.bruit(bruit, force, true);
 }
 
 /** Joue les bruitages d'une scène, chacun à son moment. */

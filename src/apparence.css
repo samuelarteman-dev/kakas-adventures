@@ -273,9 +273,82 @@ button {
 .voile p {
   margin: 0;
 }
+/* La pause et le score portent les couleurs de leur niveau : « dessins/frises.ts » peint les deux bandes. */
+#scene[data-monde='egouts'] {
+  --voile: #0a1e20;
+  --bouton: #ffc46a;
+  --bouton-clair: #ffe6b0;
+  --bouton-ombre: #c8803a;
+  --bouton-bord: #2c1a0c;
+  --discret: #1e4a48;
+  --discret-clair: #5c9a8a;
+}
+#scene[data-monde='station'] {
+  --voile: #0a1030;
+  --bouton: #8cf0c0;
+  --bouton-clair: #dcfff0;
+  --bouton-ombre: #4aa88c;
+  --bouton-bord: #0c2038;
+  --discret: #26346a;
+  --discret-clair: #6a84cc;
+}
+#scene[data-monde='festival'] {
+  --voile: #220a24;
+  --bouton: #ff8abc;
+  --bouton-clair: #ffd4e6;
+  --bouton-ombre: #d04a8a;
+  --bouton-bord: #3b0e2c;
+  --discret: #54204e;
+  --discret-clair: #a05a94;
+}
+#ecran-pause,
+#ecran-fin {
+  background: color-mix(in srgb, var(--voile) 78%, transparent);
+}
+#ecran-pause::before,
+#ecran-pause::after,
+#ecran-fin::before,
+#ecran-fin::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: calc(var(--px) * 22);
+  background: center / calc(var(--px) * 96) calc(var(--px) * 22) repeat-x;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+#ecran-pause::before,
+#ecran-fin::before {
+  top: 0;
+  background-image: var(--frise-haut);
+}
+#ecran-pause::after,
+#ecran-fin::after {
+  bottom: 0;
+  background-image: var(--frise-bas);
+}
+.voile .bouton {
+  border-color: var(--bouton-bord);
+  background: var(--bouton);
+  box-shadow:
+    inset 0 calc(var(--px) * -3) 0 var(--bouton-ombre),
+    inset 0 var(--px) 0 var(--bouton-clair),
+    0 calc(var(--px) * 2) 0 #17121c80;
+}
+.voile .bouton:hover {
+  background: var(--bouton-clair);
+}
+.voile .bouton.discret {
+  border-color: #0c0a14;
+  background: var(--discret);
+  box-shadow: inset 0 var(--px) 0 var(--discret-clair);
+}
+.voile .bouton.discret:hover {
+  background: var(--discret-clair);
+}
 #ecran-fin {
   gap: calc(var(--px) * 6);
-  background: #17121cb8;
 }
 #ecran-fin .boutons {
   display: flex;

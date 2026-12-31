@@ -9,6 +9,7 @@ import { TEXTES, TEXTES_STATION } from '../textes';
 import { ENTIER, REINCARNATION as R } from './deroule';
 import { coeurDeBulles, riviere } from './fins';
 import { doux, entre, part, voile } from './outils';
+import { bergeDevant, reflets, SOIR } from './temoins';
 import { carton, sousTitre } from './texte';
 
 /** La station grossit de tant : d'un point à un mur. */
@@ -23,6 +24,7 @@ export function dessinerReincarnation(ctx: Ctx, t: number, decor: Decor): void {
     ctx.translate(0, Math.round(altitude));
     // La rivière reprend là où la fin « Entier » l'a laissée.
     riviere(ctx, ENTIER.duree + t, decor);
+    reflets(ctx, 162, ENTIER.duree + t, 0.42), bergeDevant(ctx, ENTIER.duree + t, SOIR);
     ctx.restore();
   }
   const nuit = part(altitude, 620, 1000);
@@ -53,14 +55,15 @@ export function dessinerReincarnation(ctx: Ctx, t: number, decor: Decor): void {
   voile(ctx, '#000000', part(t, R.duree - 0.35, R.duree - 0.05));
 }
 
+/** Trois couloirs, trois nuages par couloir : au même endroit de l'écran, il n'en passe jamais plus de trois par seconde. */
 function nuages(ctx: Ctx, t: number, altitude: number, devant: boolean): void {
-  for (let i = 0; i < 18; i++) {
-    if ((i % 3 === 0) !== devant) continue;
-    const vitesse = devant ? 1.5 : 0.75 + hasard(i, 911) * 0.5;
-    const y = 108 + (altitude - 240 - i * 29) * vitesse;
+  for (let i = 0; i < 9; i++) {
+    if ((i % 4 === 1) !== devant) continue;
+    const vitesse = devant ? 1.3 : 0.75 + hasard(i, 911) * 0.35;
+    const y = 108 + (altitude - 240 - i * 62) * vitesse;
     if (y < -60 || y > VUE_HAUTEUR + 40) continue;
     const toile = image(`nuage ${i % 5}`, () => nuage(i % 5));
-    coller(ctx, toile, hasard(i, 912) * (VUE_LARGEUR + 120) - 130 + t * (4 + i % 4), y - 22);
+    coller(ctx, toile, ((i * 2) % 3) * 165 - 95 + hasard(i, 912) * 24 + t * (4 + i % 4), y - 22);
   }
 }
 

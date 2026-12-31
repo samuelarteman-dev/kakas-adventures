@@ -40,8 +40,8 @@ Un niveau tient dans une fiche, au format décrit par `src/niveau/fiche.ts`. Le 
 | Habits des ennemis | `habits` dans la fiche, dessins dans `src/dessins/` |
 | Affiche du niveau | `affiche` dans la fiche, dessin dans `src/scenes/titre.ts` |
 | Réincarnation, ouverture et fins | `src/scenes/`, minutage dans `src/scenes/deroule.ts` |
-| Musiques | `src/son/morceaux.ts` |
-| Bruits propres au lieu | `src/son/bruitages.ts`, puis `bruits` dans la fiche |
+| Musiques | partitions dans `src/son/concerts-*.ts`, une par quartier dans `musiques.quartiers` |
+| Bruits propres au lieu | `src/son/bruitages.ts`, puis `bruits` dans la fiche. Ceux des murs : `src/son/bruitages-murs.ts` |
 | Case du record | `caseRecord`, jamais renommée ensuite |
 
 Les rôles de zone : `course` (on court et on saute), `chute` (on tombe), `conduit` (sans gravité, on avance par poussées), `montee` (on grimpe, et un liquide monte derrière), `antre` (le combat, un seul écran), `arrivee` (les retrouvailles). La caméra et les règles ne regardent que le rôle. Il y a un antre par boss, dans l'ordre de la liste `boss` donnée à `assembler`. Le dernier antre est l'avant-dernière zone, l'arrivée la dernière.
@@ -52,14 +52,41 @@ Un niveau futur peut reprendre ces éléments sans écrire une ligne de règle :
 
 Depuis le festival : les paires de fesses et leurs six tempéraments, leurs quatre projectiles, la chasse d'eau et sa vague, la ruée, les mouches et leur nuage, la montée et son liquide. La carte dit seulement où elles viennent : `fesses` (une seule), `cohue` (deux) et `calme` (personne) valent jusqu'au repère suivant. Avec eux viennent deux outils : un hasard à graine (`hasard: true` dans `assembler`), qui rend une partie rejouable au pixel près, et un battement commun, calé sur l'horloge du jeu et jamais sur le son.
 
+## Habiller un niveau : la méthode
+
+Les règles d'abord, le décor ensuite. Un niveau se joue déjà en blocs gris avant qu'on peigne quoi que ce soit. Puis, dans cet ordre :
+
+1. **Une paroi d'un seul tenant.** Le mur derrière Kaka est peint sur toute la longueur de la zone, à sa vitesse. Aucun motif d'un écran répété en boucle. Le mur du niveau 3 a prouvé la recette, `src/dessins/paroi.ts` en fait un outil : on pose les détails un par un (`poser`, `pres`, `habiter`), l'outil refuse ce qui se cache, ce qui se chevauche et ce qui se répète. `remplir` bouche les trous.
+2. **Des quartiers.** Une zone longue se coupe en deux ou trois quartiers de 70 à 90 tuiles, dans `src/niveau/quartiers.ts`. Chacun a sa matière, sa couleur, ses gens, ses blocs et son liseré. Un gros pilier cache la couture. Un quartier est du décor : les règles n'en savent rien. La page d'essai lui fait son bouton toute seule.
+3. **Des textes.** Ils sont écrits d'avance dans `src/textes-murs.ts`, par quartier. Chaque texte a son support : enseigne, pochoir, écran, note collante. Le boss s'annonce de loin, puis de plus en plus souvent.
+4. **De la vie.** Au moins deux habitants par écran (`src/affichage/habitants.ts`). Ils respirent, ils regardent Kaka, ils réagissent quand il se cogne ou quand il réussit. Des gens inventés, tous adultes. Leurs bruits sont dans `src/son/bruitages-murs.ts`, et `src/affichage/oreilles.ts` décide quand on les entend.
+5. **Des objets perdus.** Le sol n'est jamais une boîte vide : dix objets différents au moins dorment dans la matière. Les blocs où l'on marche sont eux-mêmes des objets du quartier (`src/dessins/objets-perdus.ts`).
+6. **Un grand moment.** À 8 secondes de jeu, puis toutes les 16 secondes, quelque chose traverse l'écran et tout le monde réagit : la chasse d'en haut, le lever de soleil, le drop. C'est une image. Le chrono, les dangers et le hasard n'y touchent jamais.
+7. **Un morceau par quartier.** L'orchestre (`src/son/orchestre.ts`) joue des partitions écrites dans `src/son/`. Dans un même niveau, jamais deux fois le même tempo, jamais deux fois les mêmes instruments. La musique s'efface pour laisser entrer la suivante.
+8. **Les écrans autour.** Une affiche où l'on vit, une ouverture en sept ou huit plans, des fins avec leur liseré, des reflets, un premier plan et des témoins (`src/scenes/temoins.ts`). La pause et le score portent la robe du niveau (`src/dessins/frises.ts`).
+
+### Ce que les tests exigent
+
+| | Le compte |
+|---|---|
+| Détails par écran | 6 au moins, dont 2 à lire. 4 dans un endroit étroit |
+| Même détail | jamais dans deux écrans qui se suivent |
+| Habitants par écran | 2 au moins |
+| Liseré de Kaka contre le mur | 3 pour 1 au moins |
+| Couleurs interdites aux murs | le bleu de l'eau qui dissout, l'or des grains, le vert de la javel |
+| Objets différents dans le sol | 10 au moins |
+| Clignotements sur une grande surface | 3 par seconde au plus |
+
+Et le seul test qui ne se programme pas : mets une image de ton quartier à côté d'une image du festival. Si l'une des deux a l'air plus pauvre, tu n'as pas fini.
+
 ## Ajouter un niveau, pas à pas
 
 1. **Écris les zones** dans `src/niveau/`, un caractère par tuile. Le sens de chaque caractère est en haut de `src/regles/monde.ts`.
 2. **Assemble-les** avec `assembler` : pour chacune, un numéro, un nom, un rôle, un décor et une place. Ajoute le boss et les fins ratées.
 3. **Donne un nom à chaque décor** dans `NomDecor`. TypeScript réclame alors ses couleurs (`THEMES`) et ses fonds (`peindreFonds`) : il ne laisse rien oublier.
 4. **Pose la grande règle nouvelle** dans `src/regles/`, avec ses valeurs dans `src/reglages.ts`. Elle doit rester inactive dans les autres niveaux.
-5. **Écris la fiche**, puis ajoute-la à la fin de `NIVEAUX` dans `src/niveau/niveaux.ts`. « Vie suivante » et le record suivent tout seuls. Il reste à dessiner sa porte dans `src/dessins/portes.ts` et `src/scenes/portes.ts`. Pour la page d'essai, ajoute ses curseurs dans `src/panneau/valeurs.ts` et une ligne dans `propres`, à la fin de `src/main.ts`. Cette ligne accepte aussi des boutons (`essais`), pour déclencher tout de suite ce qu'on veut essayer.
-6. **Prouve que rien d'autre n'a bougé** : `npm test` rejoue les parties témoins des niveaux 1 et 2. Ajoute celles du dernier niveau fini **avant** de toucher au code.
+5. **Écris la fiche**, puis ajoute-la à la fin de `NIVEAUX` dans `src/niveau/niveaux.ts`. « Vie suivante » et le record suivent tout seuls. Il reste à dessiner sa porte dans `src/dessins/portes.ts` et `src/scenes/portes.ts`, et sa robe dans `src/dessins/frises.ts`. Pour la page d'essai, ajoute ses curseurs dans `src/panneau/valeurs.ts` et une ligne dans `propres`, à la fin de `src/main.ts`. Cette ligne accepte aussi des boutons (`essais`), pour déclencher tout de suite ce qu'on veut essayer.
+6. **Prouve que rien d'autre n'a bougé** : `npm test` rejoue les parties témoins de tous les niveaux finis. Ajoute celles du dernier **avant** de toucher au code. `node outils/images-festival.cjs comparer` revérifie aussi 40 images du festival, au pixel près.
 7. **Prouve que le niveau se termine** : un robot en Gros, en Moyen, en Petit, comme dans `tests/robot.ts`.
 
 L'ordre de la liste est l'ordre de l'aventure. Tous les niveaux sont ouverts à tout le monde, derrière leur porte.

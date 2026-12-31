@@ -2,6 +2,7 @@
 import { ecrireEnPixels } from './affichage/ecriture';
 import { versToile } from './affichage/images';
 import { dessinerCaca } from './dessins/caca';
+import { dessinerFrise, ROBES } from './dessins/frises';
 import { TEXTES } from './textes';
 
 export function element<T extends HTMLElement>(selecteur: string): T {
@@ -48,12 +49,21 @@ export function ecrireLaPage(): void {
   ecrireEnPixels(BOUTONS.depart, TEXTES.depart, { couleur: ENCRE });
   ecrireEnPixels(BOUTONS.passer, TEXTES.passer, { couleur: BLANC });
   ecrireEnPixels(BOUTONS.retour, TEXTES.retour, { couleur: BLANC });
-  ecrireEnPixels(element('#ecran-pause h2'), TEXTES.pause, { couleur: BLANC, grossi: 3 });
-  ecrireEnPixels(BOUTONS.reprendre, TEXTES.reprendre, { couleur: ENCRE });
   ecrireEnPixels(BOUTONS.quitter, TEXTES.quitter, { couleur: BLANC });
   ecrireEnPixels(BOUTONS.autre, TEXTES.autreNiveau, { couleur: BLANC });
   ecrireEnPixels(element('#ecran-portrait p'), TEXTES.portrait, { couleur: BLANC, largeur: 150 });
   element<HTMLLinkElement>('link[rel=icon]').href = versToile(dessinerCaca({ categorie: 'gros' })).toDataURL();
+}
+
+/** La robe du niveau en cours : la pause et le score prennent ses couleurs. */
+let robe: (typeof ROBES)[number] = ROBES[0];
+export function habiller(niveau: number): void {
+  robe = ROBES[niveau]!;
+  const scene = element('#scene');
+  scene.dataset.monde = robe.nom;
+  for (const bas of [false, true]) scene.style.setProperty(bas ? '--frise-bas' : '--frise-haut', `url(${versToile(dessinerFrise(niveau, bas)).toDataURL()})`);
+  ecrireEnPixels(element('#ecran-pause h2'), TEXTES.pause, { couleur: robe.titre, contour: robe.contour, grossi: 3 });
+  ecrireEnPixels(BOUTONS.reprendre, TEXTES.reprendre, { couleur: robe.encre });
 }
 
 /** Les deux boutons de l'écran titre. `vie` : laquelle on peut reprendre, si une aventure attend. */
@@ -86,11 +96,11 @@ export function ecrireLeScore({ vie, titre, recit, score, record, suite, autre }
     el.hidden = !texte;
     if (texte) ecrireEnPixels(el, texte, { couleur, largeur });
   };
-  ligne('.vie', vie, '#FFD84A');
-  ecrireEnPixels(element('#ecran-fin h2'), titre, { couleur: '#FFE9A0', contour: '#5A1F3E', grossi: 2, largeur: 180 });
+  ligne('.vie', vie, robe.accent);
+  ecrireEnPixels(element('#ecran-fin h2'), titre, { couleur: robe.titre, contour: robe.contour, grossi: 2, largeur: 180 });
   ligne('.recit', recit, BLANC, 270);
   ligne('.score', score, BLANC);
-  ligne('.record', record, '#FFD84A');
-  ecrireEnPixels(BOUTONS.suite, suite, { couleur: ENCRE });
+  ligne('.record', record, robe.accent);
+  ecrireEnPixels(BOUTONS.suite, suite, { couleur: robe.encre });
   BOUTONS.autre.hidden = !autre;
 }

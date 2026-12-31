@@ -124,7 +124,7 @@ export const REPERES_REINCARNATION: readonly Repere[] = [
 export const OUVERTURE_STATION = {
   // 1. L'orbite, 3 s
   nom: 1.25, // le nom est au milieu de l'image
-  plonge: 2.3, // la caméra plonge vers un hublot allumé
+  plonge: 2.1, // la caméra plonge vers un hublot allumé, sans brusquer les yeux
   // 2. L'équipage, 3 s
   equipage: 3,
   cuisine: 3.75, // du tapis roulant à la nouille

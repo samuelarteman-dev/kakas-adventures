@@ -52,7 +52,13 @@ function lOrbite(ctx: Ctx, t: number): void {
   const lire = VUE_LARGEUR / 2 - FLANC.nom;
   const x = plonge > 0 ? entre(lire - 16, 192 - hx, doux(plonge)) : t < O.nom ? entre(lire, 460, (1 - part(t, 0.1, O.nom)) ** 2.4) : lire - 16 * part(t, O.nom, O.plonge);
   const y = 104 - hy + Math.sin(t * 1.1) * 2 * (1 - plonge);
-  tourne(ctx, 192, 104, 0, () => coller(ctx, image('flanc peint', () => flancPeint(TEXTES.station, TEXTES_STATION.phrase)), x, y), entre(1, COQUE.r / r, plonge ** 2.2));
+  // De grandes lettres sombres qui filent sur une coque claire, ça clignote : on ne les voit que quand la station ralentit.
+  tourne(ctx, 192, 104, 0, () => {
+    coller(ctx, image('flanc peint', () => flancPeint(TEXTES.station, TEXTES_STATION.phrase)), x, y);
+    ctx.globalAlpha = Math.max(1 - part(t, 0.5, 0.85), part(t, O.plonge, O.plonge + 0.25));
+    if (ctx.globalAlpha > 0) coller(ctx, image('flanc nu', () => flancPeint('', '')), x, y);
+    ctx.globalAlpha = 1;
+  }, entre(1, COQUE.r / r, plonge ** 2.2));
   if (t < 0.5) rideau(ctx, 192, 108, part(t, 0, 0.5) * 1.2);
 }
 

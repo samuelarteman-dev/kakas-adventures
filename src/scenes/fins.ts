@@ -1,5 +1,5 @@
 // Les quatre scènes de fin. Tout est joué au premier degré : c'est une tragédie.
-import { collerCaca, clignement } from '../affichage/animation';
+import { collerCaca, clignement, LISERES } from '../affichage/animation';
 import type { Decor } from '../affichage/decor';
 import { caler, coller, image, rect, type Ctx } from '../affichage/images';
 import { animerFond, volDOiseaux } from '../affichage/vie';
@@ -12,9 +12,12 @@ import { VUE_HAUTEUR, VUE_LARGEUR, type Categorie } from '../reglages';
 import type { TypeFin } from '../regles/partie';
 import { ENTIER as E, EPURATION as P, GAMEOVER as O, GRAIN as G } from './deroule';
 import { bras, doux, entre, gerbe, grosPlan, nappe, part, rideau, trempe } from './outils';
+import { bergeDevant, herbesDevant, NUIT, parapluie, rat, reflets, SOIR, type Humeur, type Lueur } from './temoins';
 
 const RIVIERE = 160;
 const BRUN = ['#8A4B20', '#B86C34', '#6B3716'];
+/** Au couchant, tout ce qui vit prend la couleur du ciel. */
+const COUCHANT: Lueur = ['#8A3460', 0.24];
 
 export function dessinerFin(ctx: Ctx, type: TypeFin, t: number, categorie: Categorie, decor: Decor): void {
   if (type === 'entier') dessinerEntier(ctx, t, categorie, decor);
@@ -50,11 +53,14 @@ function berge(ctx: Ctx, decor: Decor): void {
 const nenuphar = (ctx: Ctx, l: number, x: number, y: number): void => coller(ctx, image(`nénuphar ${l}`, () => dessinerNenuphar(l)), x - l / 2, y);
 
 /** Kaka ou Kakette, dont une part a déjà fondu. */
-export function fondant(ctx: Ctx, categorie: Categorie, noeud: boolean, x: number, y: number, fondu: number): void {
+export function fondant(ctx: Ctx, categorie: Categorie, noeud: boolean, x: number, y: number, fondu: number, lisere: keyof typeof LISERES = 'brun'): void {
   const etape = Math.round(Math.min(1, fondu) * 28);
   if (etape >= 28) return;
-  const toile = image(`fonte ${categorie} ${noeud} ${etape}`, () => dessinerCaca({ categorie, noeud, yeux: etape > 0 ? 'fermes' : 'ouverts' }).eroder((etape / 28) * 1.02));
-  coller(ctx, toile, x - toile.width / 2, y - toile.height);
+  const toile = image(`fonte ${categorie} ${noeud} ${etape} ${lisere}`, () => {
+    const nu = dessinerCaca({ categorie, noeud, yeux: etape > 0 ? 'fermes' : 'ouverts' }).eroder((etape / 28) * 1.02);
+    return new Calque(nu.l + 2, nu.h + 2).coller(nu, 1, 1).contour(LISERES[lisere]);
+  });
+  coller(ctx, toile, x - toile.width / 2, y - toile.height + 1);
 }
 
 function bulles(ctx: Ctx, x: number, y: number, t: number, force: number, large = 40): void {
@@ -82,6 +88,9 @@ function dessinerEntier(ctx: Ctx, t: number, categorie: Categorie, decor: Decor)
   const enfonce = Math.sin(part(t, E.pose, E.pose + 0.5) * Math.PI) * 3;
   const [px, py] = [206 + quitte * 74, 153 + houle + enfonce];
   nenuphar(ctx, 70, px, py);
+  // Trois rats sont venus voir, et ne disent rien.
+  const emus: Humeur = t > E.bulles + 0.4 ? 'bravo' : 'calme';
+  assistance(ctx, t, emus, [['mamie', 8], ['pêcheur', 30], ['enfant', 58]]);
 
   const saut = part(t, E.saut, E.pose);
   const eauY = doux(part(t, E.glissade, E.fonte));
@@ -101,12 +110,13 @@ function dessinerEntier(ctx: Ctx, t: number, categorie: Categorie, decor: Decor)
   }
   const marche = t < E.saut ? ((Math.floor(t * 9) % 2) + 1) as 1 | 2 : 0;
   if (fondu === 0) {
-    collerCaca(ctx, { categorie, pied: marche, pose: saut > 0 && saut < 0.5 ? 'etire' : 'normal', yeux: t > E.coeur + 0.3 ? 'fermes' : 'ouverts' }, kx, ky);
-    collerCaca(ctx, { categorie: 'gros', noeud: true, yeux: t > E.coeur + 0.3 ? 'fermes' : 'ouverts' }, lx, ly);
+    collerCaca(ctx, { categorie, lisere: 'brun', pied: marche, pose: saut > 0 && saut < 0.5 ? 'etire' : 'normal', yeux: t > E.coeur + 0.3 ? 'fermes' : 'ouverts' }, kx, ky);
+    collerCaca(ctx, { categorie: 'gros', noeud: true, lisere: 'brun', yeux: t > E.coeur + 0.3 ? 'fermes' : 'ouverts' }, lx, ly);
   } else {
     fondant(ctx, categorie, false, kx + fondu * 6, ky + fondu * 5, fondu);
     fondant(ctx, 'gros', true, lx - fondu * 6, ly + fondu * 5, fondu);
   }
+  reflets(ctx, RIVIERE + 2, t, 0.42);
   berge(ctx, decor);
   if (eauY > 0) {
     // L'eau passe devant eux, et brunit un peu.
@@ -119,7 +129,8 @@ function dessinerEntier(ctx: Ctx, t: number, categorie: Categorie, decor: Decor)
   bulles(ctx, 206, RIVIERE + 2, t, Math.sin(part(t, E.fonte, E.bulles + 0.6) * Math.PI));
   coeur(ctx, 206, 122, part(t, E.coeur, E.coeur + 1.5), true);
 
-  if ((t > E.mains && t < E.glissade) || (t > E.fonte + 0.3 && t < E.bulles - 0.5)) grosPlan(ctx, 206, 146);
+  const pres = (t > E.mains && t < E.glissade) || (t > E.fonte + 0.3 && t < E.bulles - 0.5);
+  if (pres) grosPlan(ctx, 206, 146);
 
   // Un cœur de bulles remonte.
   const monte = part(t, E.bulles, E.duree - 0.6);
@@ -127,6 +138,12 @@ function dessinerEntier(ctx: Ctx, t: number, categorie: Categorie, decor: Decor)
     const [r, cy] = [entre(0.5, 2.1, doux(Math.min(1, monte * 1.6))), entre(RIVIERE - 4, 74, doux(monte)) + houle * 1.5];
     coeurDeBulles(ctx, 206, cy, r, t);
   }
+  bergeDevant(ctx, t, SOIR, pres, pres);
+}
+
+/** Les rats de la berge. Ils ont fait le chemin depuis les quais, à pied. */
+function assistance(ctx: Ctx, t: number, humeur: Humeur, rangs: readonly (readonly [Parameters<typeof rat>[2], number])[]): void {
+  for (const [tenue, x] of rangs) rat(ctx, t, tenue, x, 149, { humeur, lueur: COUCHANT });
 }
 
 /** Le cœur de bulles qui sort de la rivière : trente bulles, dont on ne voit que celles hors de l'eau. */
@@ -145,6 +162,7 @@ function dessinerGrainFinal(ctx: Ctx, t: number, decor: Decor): void {
   riviere(ctx, t, decor);
   const houle = Math.sin(t * 1.8);
   berge(ctx, decor);
+  assistance(ctx, t, t > G.serre + 0.5 ? 'bravo' : t > G.fonte && t < G.flotte ? 'peur' : 'calme', [['dame', 8], ['marin', 28], ['enfant', 47]]);
   const [kx, ky] = [entre(30, 72, part(t, 0, 0.9)), 149];
   const [lx, ly] = [168, 156 + houle];
   nenuphar(ctx, 46, lx, 153 + houle);
@@ -156,7 +174,7 @@ function dessinerGrainFinal(ctx: Ctx, t: number, decor: Decor): void {
 
   // Kakette tend les bras vers lui, puis vers le grain, puis le serre.
   const yeux = serre >= 1 || clignement(t, 1.2) ? 'fermes' : 'ouverts';
-  collerCaca(ctx, { categorie: 'gros', noeud: true, yeux }, lx, ly);
+  collerCaca(ctx, { categorie: 'gros', noeud: true, lisere: 'brun', yeux }, lx, ly);
 
   // Le grain de maïs : tout ce qui reste de Kaka.
   let [gx, gy] = [kx, ky - 6];
@@ -173,7 +191,7 @@ function dessinerGrainFinal(ctx: Ctx, t: number, decor: Decor): void {
       bras(ctx, kx + 3, ky - 3, kx + 3 + 11 * tend, ky - 3);
     }
     if (fondu > 0) fondant(ctx, 'petit', false, kx, ky, fondu);
-    else collerCaca(ctx, { categorie: 'petit', pied: t < 0.9 ? ((Math.floor(t * 10) % 2) + 1) as 1 | 2 : 0 }, kx, ky);
+    else collerCaca(ctx, { categorie: 'petit', lisere: 'brun', pied: t < 0.9 ? ((Math.floor(t * 10) % 2) + 1) as 1 | 2 : 0 }, kx, ky);
   }
   for (let i = 0; i < 14 && fondu > 0 && fondu < 1; i++) {
     const p = (hasard(i, 31) + t * 0.9) % 1;
@@ -191,8 +209,12 @@ function dessinerGrainFinal(ctx: Ctx, t: number, decor: Decor): void {
     bras(ctx, lx - 9, ly - 6, lx - 9 - 14 * tend, ly - 6 + vise);
   }
   coeur(ctx, lx, 126, part(t, G.serre + 0.4, G.duree - 0.1), false);
-  if (t > G.bras && t < G.chute - 0.3) grosPlan(ctx, 104, 138);
-  if (t > G.serre) grosPlan(ctx, lx, 132);
+  reflets(ctx, RIVIERE + 2, t, 0.42, { gauche: 83 });
+  const chezLui = t > G.bras && t < G.chute - 0.3;
+  const chezElle = t > G.serre;
+  if (chezLui) grosPlan(ctx, 104, 138);
+  if (chezElle) grosPlan(ctx, lx, 132);
+  bergeDevant(ctx, t, SOIR, chezLui || chezElle, chezElle);
 }
 
 /** Assombrit tout ce qui est déjà peint, vers le bleu de la nuit. */
@@ -249,14 +271,35 @@ function dessinerGameOver(ctx: Ctx, t: number, decor: Decor): void {
   const couche = doux(part(t, O.couchant - 0.4, O.nuit - 0.4));
   const nuit = doux(part(t, O.couchant + 0.5, O.nuit + 0.4));
   riviereLaNuit(ctx, t, decor, couche, nuit, () => berge(ctx, decor), () => nuit);
+  // Un seul rat est resté. Il a apporté sa lanterne.
+  rat(ctx, t, 'gardien', 62, 149, { lueur: ['#4A2E5E', 0.3] });
 
   const houle = Math.sin(t * 1.8);
   const [lx, ly] = [212, 156 + houle];
   nenuphar(ctx, 46, lx, 153 + houle);
-  collerCaca(ctx, { categorie: 'gros', noeud: true, yeux: clignement(t, 1.9) ? 'fermes' : 'ouverts' }, lx, ly, true);
+  collerCaca(ctx, { categorie: 'gros', noeud: true, lisere: 'ambre', yeux: clignement(t, 1.9) ? 'fermes' : 'ouverts' }, lx, ly, true);
   assombrir(ctx, nuit * 0.35);
+  lanterne(ctx, 73, 137, t, nuit);
   coeur(ctx, lx, 128, part(t, O.coeur, O.coeur + 1.5), false);
-  if (t > O.nuit) grosPlan(ctx, lx - 26, 128);
+  reflets(ctx, RIVIERE + 2, t, 0.42, { gauche: 83 });
+  const pres = t > O.nuit;
+  if (pres) grosPlan(ctx, lx - 71, 128);
+  bergeDevant(ctx, t, nuit > 0.5 ? NUIT : SOIR, pres, false, 34);
+}
+
+/** Un halo en trois cercles, sans dégradé : la lanterne du gardien. */
+function lanterne(ctx: Ctx, x: number, y: number, t: number, force: number): void {
+  for (const [r, a] of [[26, 0.1], [16, 0.16], [7, 0.3]] as const) {
+    ctx.globalAlpha = a * force;
+    ctx.fillStyle = '#FFC46A';
+    for (let j = -r; j <= r; j += 1) {
+      const demi = Math.round(Math.sqrt(r * r - j * j) + Math.sin(t * 5) * 0.6);
+      ctx.fillRect(x - demi, y + j, demi * 2, 1);
+    }
+  }
+  ctx.globalAlpha = force;
+  rect(ctx, x - 1, y - 2, 3, 4, '#FFF3C0');
+  ctx.globalAlpha = 1;
 }
 
 function dessinerEpuration(ctx: Ctx, t: number, categorie: Categorie): void {
@@ -272,13 +315,24 @@ function dessinerVanne(ctx: Ctx, t: number, categorie: Categorie): void {
   ctx.save();
   if (choc > 0 && choc < 0.35) ctx.translate(0, Math.round(Math.sin(choc * 70) * 3 * (1 - choc / 0.35)));
   coller(ctx, image('déversoir', deversoir), 0, 0);
+  // Là-haut, sur le mur, on est venu en voisins. Avec un parapluie pour deux.
+  const effroi: Humeur = choc > -0.15 && choc < 0.9 ? 'peur' : 'calme';
+  const gris: Lueur = ['#33404F', 0.3];
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, -10, VUE_LARGEUR, 54);
+  ctx.clip();
+  rat(ctx, t, 'monsieur', 44, 64, { humeur: effroi, lueur: gris }), rat(ctx, t, 'dame', 68, 64, { humeur: effroi, lueur: gris });
+  rat(ctx, t, 'pêcheur', 318, 64, { humeur: effroi, regard: -1, lueur: gris });
+  ctx.restore();
+  parapluie(ctx, 57, 30, 'rouge');
   // L'intérieur du tuyau : l'eau file encore, Kaka arrive.
   const force = 1 - part(t, 0.4, P.arret);
   const niveau = 160 - 10 * force;
   rect(ctx, 148, niveau, 88, 164 - niveau, '#2C7F9E');
   for (let x = 148; x < 236; x += 4) if (Math.sin(x * 0.7 - t * 14) > 0) rect(ctx, x, niveau, 4, 1, '#A9E3EE');
   const approche = part(t, 0.7, P.vanne);
-  if (choc < 0.1) collerCaca(ctx, { categorie, pied: ((Math.floor(t * 10) % 2) + 1) as 1 | 2 }, 192, 146 + approche * 14);
+  if (choc < 0.1) collerCaca(ctx, { categorie, lisere: 'ambre', pied: ((Math.floor(t * 10) % 2) + 1) as 1 | 2 }, 192, 146 + approche * 14);
   const ferme = part(t, P.vanne - 0.16, P.vanne);
   ctx.save();
   ctx.beginPath();
@@ -293,6 +347,17 @@ function dessinerVanne(ctx: Ctx, t: number, categorie: Categorie): void {
     ctx.fillRect(Math.round(hasard(i, 43) * 430 - y * 0.15), Math.round(y - 12), 1, 9);
   }
   if (choc > 0 && choc < 0.7) gerbe(ctx, 192, 164, choc, 40, ['#A9E3EE', '#D9D2C8', '#8B8F96'], 0.7);
+  reflets(ctx, 183, t, 0.34);
+  // Chaque goutte fait son rond dans l'eau. Il y en a de moins en moins.
+  for (let i = 0; i < 26 * Math.max(0.1, force); i++) {
+    const age = (t * 1.6 + hasard(i, 44)) % 1;
+    const tour = Math.floor(t * 1.6 + hasard(i, 44));
+    const [x, y] = [hasard(i + tour * 7, 45) * VUE_LARGEUR, 188 + hasard(i + tour * 7, 46) * 26];
+    ctx.globalAlpha = 0.7 * (1 - age);
+    for (const cote of [-1, 1]) rect(ctx, x + cote * age * 9, y, 3, 1, '#CFEAF2');
+  }
+  ctx.globalAlpha = 1;
+  bergeDevant(ctx, t, ['#10181E', '#3E5562'], false);
   ctx.restore();
 }
 
@@ -308,8 +373,11 @@ function dessinerStation(ctx: Ctx, age: number, t: number, categorie: Categorie)
   const [bx, by] = [cx + Math.cos(angle) * rx * 0.94, cy + Math.sin(angle) * ry * 0.94];
   const kaka = (): void => {
     const a = angle + 0.6;
-    collerCaca(ctx, { categorie, yeux: clignement(t) ? 'fermes' : 'pieds' }, cx + Math.cos(a) * rx * 0.68, cy + Math.sin(a) * ry * 0.68 + 7);
+    collerCaca(ctx, { categorie, lisere: 'brun', yeux: clignement(t) ? 'fermes' : 'pieds' }, cx + Math.cos(a) * rx * 0.68, cy + Math.sin(a) * ry * 0.68 + 7);
   };
+  // Deux souris en blouse prennent des notes. Personne ne leur a rien demandé.
+  const jour: Lueur = ['#8FB6C0', 0.12];
+  rat(ctx, t, 'blouse', 30, 152, { regard: 1, lueur: jour }), rat(ctx, t, 'laborantine', 358, 154, { regard: -1, lueur: jour });
   const devant = Math.sin(angle) > 0;
   if (!devant) kaka();
   // La passerelle, son garde-corps et sa colonne.
@@ -325,6 +393,14 @@ function dessinerStation(ctx: Ctx, age: number, t: number, categorie: Categorie)
   rect(ctx, cx - 5, cy - 18, 5, 20, '#8D9AA2');
   rect(ctx, cx - 9, cy - 21, 18, 4, '#C9D3DA');
   if (devant) kaka();
+  // Le ciel et les cuves se retournent dans le bassin.
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(192, 164, 130, 31, 0, 0, Math.PI * 2);
+  ctx.clip();
+  reflets(ctx, cy + 4, t, 0.26, { bas: 197, ecrase: 2.6, ondule: 1.4 });
+  ctx.restore();
+  herbesDevant(ctx, t, 34);
 }
 
 /** Un champ de tournesols. L'un d'eux a les yeux de Kaka. */
@@ -349,12 +425,28 @@ function dessinerChamp(ctx: Ctx, t: number): void {
       coller(ctx, toile, x + vent - toile.width / 2 + large / 2, haut - toile.height / 2);
     }
   }
+  abeilles(ctx, t);
   const vent = Math.sin(t * 1.2) * 3;
   tige(190, 104, VUE_HAUTEUR, 5, vent);
   const yeux = (t > P.clin && t < P.clin + 0.16) || (t > P.clin + 0.4 && t < P.clin + 0.56) || (t > P.duree && clignement(t)) ? 'fermes' : 'ouverts';
   const toile = fleur(17, yeux);
   coller(ctx, toile, 192 + vent - toile.width / 2, 98 - toile.height / 2);
-  if (t > P.clin + 0.9) grosPlan(ctx, 192, 100);
+  // Deux promeneurs. L'un des deux a bien vu la fleur cligner.
+  const surpris: Humeur = t > P.clin && t < P.clin + 1.4 ? 'peur' : 'calme';
+  rat(ctx, t, 'épicier', 62, 197, { humeur: surpris, lueur: ['#E8C860', 0.08] }), rat(ctx, t, 'mamie', 268, 198, { regard: -1, lueur: ['#E8C860', 0.08] });
+  const pres = t > P.clin + 0.9;
+  if (pres) grosPlan(ctx, 192, 100);
+  herbesDevant(ctx, t, pres ? 46 : 36);
+}
+
+/** Des abeilles, qui se fichent bien de savoir qui elles butinent. */
+function abeilles(ctx: Ctx, t: number): void {
+  for (let i = 0; i < 7; i++) {
+    const x = hasard(i, 2131) * VUE_LARGEUR + Math.sin(t * (0.9 + i * 0.1) + i) * 30;
+    const y = 70 + hasard(i, 2132) * 90 + Math.sin(t * 2.1 + i * 2) * 8;
+    rect(ctx, x, y, 5, 3, '#E8A81E'), rect(ctx, x + 1, y, 1, 3, '#2A2010'), rect(ctx, x + 3, y, 1, 3, '#2A2010');
+    rect(ctx, x + 1, y - (Math.floor(t * 20 + i) % 2 ? 2 : 1), 3, 1, '#F4FAFF');
+  }
 }
 
 // Les images peintes une fois.

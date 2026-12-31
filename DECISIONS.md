@@ -441,3 +441,15 @@ Deux documents l'ont dessiné. Le second (« version 2 ») remplace le premier l
 - Kévin n'a toujours pas de visage : de dos dans le couloir, coupé au cou sur le trône.
 - Les deux boutons de l'aspiration : un petit vert avec un rouleau dessus, un gros rouge avec rien dessus. La note « Kévin, lâche ce bouton. » est celle du conduit.
 - Après la réincarnation, l'ouverture commence au plan 2, et la valse avec elle. Si tu passes la réincarnation, le nom du niveau n'a pas été vu : l'ouverture commence au plan 1.
+
+**Partie 6 : les finitions**
+
+- Les fins des niveaux 1 et 2 gardent leurs plans et leurs durées. Les rats regardent depuis la berge, l'équipage à travers le hublot de la porte du sas et ceux de la station.
+- L'étoile filante commence maintenant dans la vraie salle d'ODILE, repeinte, avec l'équipage derrière sa vitre. Avant, elle montrait l'ancienne pièce.
+- « Au couchant » le liseré est brun, comme au bord de la rivière dans le jeu. Un liseré doré sur un ciel orange ne se verrait pas.
+- Le champ de tournesols n'a pas d'eau : pas de reflet, mais des herbes, des abeilles et deux promeneurs.
+- Les bruits des murs s'entendent quand Kaka s'approche, puis se taisent quelques secondes : personne ne radote. Ils passent avec la musique, donc le bouton « Son » les coupe.
+- Les rats rient après la chasse d'en haut, et quand Kaka réussit quelque chose. Quand il se cogne, ils ont peur : se moquer serait trop.
+- Les trois portes remplacent les deux anciens bruits d'entrée. Rien d'autre ne change dans le couloir.
+- « Prennent les couleurs de leur niveau » : le voile, les boutons, les titres, et une frise en haut et en bas. L'or des boutons reste celui de l'écran titre et des affiches.
+- Deux scènes clignotaient trop vite pour des yeux sensibles. Dans le passage vers la station, il défilait dix-huit nuages : il en reste neuf, chacun dans son couloir. Dans l'ouverture de la station, le nom peint sur la coque n'apparaît que lorsque la caméra ralentit.

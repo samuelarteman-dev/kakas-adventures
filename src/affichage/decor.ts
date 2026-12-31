@@ -75,9 +75,14 @@ export class Decor {
     return plans;
   }
 
+  /** La première zone qui a ce décor : les scènes y retournent. */
+  zone(decor: NomDecor): Zone {
+    return this.modele.zones.find((z) => z.decor === decor)!;
+  }
+
   /** Les murs peints d'une petite zone, d'un seul tenant, pour les scènes qui s'y passent. */
   murs(decor: NomDecor): HTMLCanvasElement {
-    return this.terrain(this.modele.zones.find((z) => z.decor === decor)!)[0]!;
+    return this.terrain(this.zone(decor))[0]!;
   }
 
   private terrain(zone: Zone): HTMLCanvasElement[] {
