@@ -2,7 +2,7 @@
 // Règle : le fond reste plus sombre et moins vif que l'action. Ce qui bouge est dans affichage/vie-festival.ts.
 import { TUILE } from '../reglages';
 import { tuileEn, TUILES, type Monde, type NomDecor, type Zone } from '../regles/monde';
-import { Calque, couleur, degrade, hasard } from './calque';
+import { Calque, couleur, degrade, eteindre, hasard } from './calque';
 import { dessinerAffiche, dessinerPanneau, ecrireAuMur, pencher, PANNEAUX, poserGraffitis, type Rectangle, smileyCaca, type Encres, type Graffiti } from './graffitis';
 import { ecrire, largeurTexte } from './police';
 
@@ -298,17 +298,6 @@ export function peindreParoi(monde: Monde, zone: Zone): Paroi | undefined {
     return { calque: c, graffitis: [] };
   }
   return undefined;
-}
-
-/** Ternit un dessin vers une couleur sombre : il reste au fond. `part` : 0 intact, 1 disparu. */
-export function eteindre(c: Calque, vers: string, part: number): Calque {
-  const cible = couleur(vers);
-  const mele = (a: number, dec: number): number => Math.round(((a >>> dec) & 255) * (1 - part) + ((cible >>> dec) & 255) * part);
-  const g = new Calque(c.l, c.h);
-  c.pixels.forEach((p, i) => {
-    if (p !== 0) g.pixels[i] = ((p & 0xff000000) | (mele(p, 16) << 16) | (mele(p, 8) << 8) | mele(p, 0)) >>> 0;
-  });
-  return g;
 }
 
 /** L'affiche entière est trop haute pour la paroi : on n'en garde que le haut, là où sont les gros noms. */

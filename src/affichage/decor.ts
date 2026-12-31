@@ -3,13 +3,20 @@ import { Calque, hasard } from '../dessins/calque';
 import { FOND_H, FOND_L, peindreFonds, peindreTerrain, THEMES, VITESSES, type Theme } from '../dessins/decors';
 import { dessinerMontant, estFestival, peindreParoi, type DecorFestival } from '../dessins/fonds-festival';
 import { estStation } from '../dessins/fonds-station';
+import { dessinerObjetTombe, dessinerTable, objetTombe } from '../dessins/objets-perdus';
+import { aUneParoi, avancerParoi, batirParoi } from '../dessins/parois';
+import type { Paroi } from '../dessins/paroi';
 import { dessinerObjetPerdu, objetPerdu } from '../dessins/sol-festival';
+import { GRAND_MOMENT, quartierEn } from '../niveau/quartiers';
 import { TUILE, VUE_HAUTEUR, VUE_LARGEUR, type Reglages } from '../reglages';
 import { profondeur, sensDuCourant } from '../regles/eau';
 import { tuileEn, TUILES, type Monde, type NomDecor, type Point, type Zone } from '../regles/monde';
+import { dessinerChasseDenHaut } from './chasse-den-haut';
 import { rebondDuDrop, type Fete } from './fete';
+import { dessinerHabitants, dessinerLampes, SEUL, type Vie } from './habitants';
 import { caler, coller, enTranches, image, rect, versToile, type Ctx } from './images';
 import { animerFond } from './vie';
+import { animerParoi } from './vie-egouts';
 import { animerFestival } from './vie-festival';
 import { animerStation, CALME, type Ambiance } from './vie-station';
 
@@ -27,17 +34,35 @@ export class Decor {
   private readonly terrains = new Map<Zone, HTMLCanvasElement[]>();
   /** Au festival : les parois en plastique, peintes à la vitesse de Kaka. */
   private readonly parois = new Map<Zone, HTMLCanvasElement[]>();
+  /** Aux niveaux 1 et 2 : la paroi, et ce qui vit dedans. */
+  private readonly murales = new Map<Zone, { paroi: Paroi; tranches: HTMLCanvasElement[] }>();
 
   constructor(private readonly modele: Monde) {}
 
-  /** Peint une zone d'avance, pendant l'écran titre ou l'ouverture. Faux s'il n'y a plus rien à faire. */
+  /** Peint un morceau de décor d'avance, pendant l'écran titre ou l'ouverture : un par image. Faux s'il n'y a plus rien à faire. */
   preparerUneZone(): boolean {
-    const zone = this.modele.zones.find((z) => !this.terrains.has(z));
-    if (!zone) return false;
-    this.terrain(zone);
-    this.fond(zone.decor);
-    this.paroi(zone);
-    return true;
+    for (const zone of this.modele.zones) {
+      if (!this.terrains.has(zone)) return this.terrain(zone), true;
+      if (!this.fonds.has(zone.decor)) return this.fond(zone.decor), true;
+      if (estFestival(zone.decor) && !this.parois.has(zone)) return this.paroi(zone), true;
+      if (aUneParoi(zone.decor) && !this.murales.has(zone)) {
+        // Un quartier à la fois : le mur d'une zone longue figerait l'image.
+        if (!avancerParoi(this.modele, zone)) this.murale(zone);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** La paroi d'une zone des niveaux 1 et 2. Rien si elle n'en a pas. */
+  murale(zone: Zone): { paroi: Paroi; tranches: HTMLCanvasElement[] } | undefined {
+    if (!aUneParoi(zone.decor)) return undefined;
+    let m = this.murales.get(zone);
+    if (!m) {
+      const paroi = batirParoi(this.modele, zone);
+      this.murales.set(zone, (m = { paroi, tranches: enTranches(paroi.calque, TRANCHE) }));
+    }
+    return m;
   }
 
   fond(decor: NomDecor): HTMLCanvasElement[] {
@@ -74,7 +99,7 @@ export class Decor {
     });
   }
 
-  dessinerFonds(ctx: Ctx, camera: Point, temps: number, pluie: number, ambiance: Ambiance = CALME, fete?: Fete): void {
+  dessinerFonds(ctx: Ctx, camera: Point, temps: number, pluie: number, ambiance: Ambiance = CALME, fete?: Fete, vie: Vie = SEUL): void {
     rect(ctx, 0, 0, VUE_LARGEUR, VUE_HAUTEUR, '#000000');
     for (const zone of this.visibles(camera)) {
       ctx.save();
@@ -82,7 +107,11 @@ export class Decor {
       ctx.rect(zone.col * TUILE - camera.x, zone.lig * TUILE - camera.y, zone.colonnes * TUILE, zone.lignes * TUILE);
       ctx.clip();
       const descend = zone.role === 'chute' || zone.role === 'montee';
+      const murale = this.murale(zone);
+      const pluieIci = zone.role === 'arrivee' ? 0 : pluie;
       this.fond(zone.decor).forEach((plan, i) => {
+        // Le mur peint remplace le plan le plus proche.
+        if (murale && i === 2) return;
         const vitesse = VITESSES[i]!;
         const x = -modulo(caler((camera.x - zone.col * TUILE) * vitesse), FOND_L);
         const y = descend ? -modulo(caler((camera.y - zone.lig * TUILE) * vitesse), FOND_H) : 0;
@@ -96,8 +125,17 @@ export class Decor {
         }
         if (fete && estFestival(zone.decor)) animerFestival(ctx, zone, i, camera, fete);
         // La pluie tombe entre les plans : on la voit faiblir avec le chrono.
-        if (i === 1) dessinerPluie(ctx, camera, temps, zone.role === 'arrivee' ? 0 : pluie, THEMES[zone.decor].pluie);
+        if (i === 1 && !murale) dessinerPluie(ctx, camera, temps, pluieIci, THEMES[zone.decor].pluie);
       });
+      if (murale) {
+        this.collerTranches(ctx, murale.tranches, zone, camera);
+        const ici = GRAND_MOMENT.has(zone.decor) ? vie : { ...vie, depuis: Infinity };
+        animerParoi(ctx, murale.paroi, zone, camera, temps, ici);
+        dessinerLampes(ctx, murale.paroi, zone, camera, temps, ici.depuis);
+        dessinerHabitants(ctx, murale.paroi, zone, camera, temps, ici);
+        dessinerChasseDenHaut(ctx, murale.paroi, zone, camera, ici.depuis);
+        dessinerPluie(ctx, camera, temps, pluieIci, THEMES[zone.decor].pluie, 0.55);
+      }
       if (fete && estFestival(zone.decor)) {
         this.collerTranches(ctx, this.paroi(zone), zone, camera);
         animerFestival(ctx, zone, 3, camera, fete);
@@ -152,10 +190,10 @@ export class Decor {
   }
 }
 
-function dessinerPluie(ctx: Ctx, camera: Point, temps: number, force: number, couleur: string): void {
+function dessinerPluie(ctx: Ctx, camera: Point, temps: number, force: number, couleur: string, opacite = 1): void {
   const nombre = Math.round(90 * force);
   ctx.fillStyle = couleur;
-  ctx.globalAlpha = 0.35 + 0.4 * force;
+  ctx.globalAlpha = (0.35 + 0.4 * force) * opacite;
   for (let i = 0; i < nombre; i++) {
     const vitesse = 250 + hasard(i, 1) * 130;
     const longueur = 5 + Math.floor(hasard(i, 2) * 9 * (0.4 + force));
@@ -240,6 +278,21 @@ export function dessinerTuilesVives(ctx: Ctx, monde: Monde, modele: Monde, camer
           ctx.drawImage(toile, (col - debut) * TUILE, 0, TUILE, toile.height, x, y + caler(rebondDuDrop(fete)), TUILE, toile.height);
           break;
         }
+        const zone = monde.zones.find((z) => col >= z.col && col < z.col + z.colonnes && lig >= z.lig && lig < z.lig + z.lignes);
+        const quartier = quartierEn(zone, { x: col * TUILE });
+        if (quartier) {
+          let [debut, fin] = [col, col + 1];
+          while (tuileEn(monde, debut - 1, lig) === tuile) debut--;
+          while (tuileEn(monde, fin, lig) === tuile) fin++;
+          if (tuile === TUILES.MARCHE) {
+            coller(ctx, tranche(image('table pliante', dessinerTable), (col - debut) % 2), x, y);
+            break;
+          }
+          const quoi = objetTombe(quartier.cle, debut - zone!.col, lig - zone!.lig);
+          const toile = image(`objet tombé ${quoi} ${fin - debut}`, () => dessinerObjetTombe(quoi, (fin - debut) * TUILE));
+          ctx.drawImage(toile, (col - debut) * TUILE, 0, TUILE, toile.height, x, y, TUILE, toile.height);
+          break;
+        }
         rect(ctx, x, y, TUILE, 7, theme.contour);
         rect(ctx, x, y + 1, TUILE, 5, moyen);
         rect(ctx, x, y + 1, TUILE, 1, clair);
@@ -303,6 +356,18 @@ export function dessinerTuilesVives(ctx: Ctx, monde: Monde, modele: Monde, camer
         break;
     }
   });
+}
+
+/** Une tuile découpée dans un dessin plus large. */
+const tranches = new Map<string, HTMLCanvasElement>();
+function tranche(toile: HTMLCanvasElement, n: number): HTMLCanvasElement {
+  let t = tranches.get(`${n}`);
+  if (!t) {
+    t = Object.assign(document.createElement('canvas'), { width: TUILE, height: toile.height });
+    t.getContext('2d')!.drawImage(toile, -n * TUILE, 0);
+    tranches.set(`${n}`, t);
+  }
+  return t;
 }
 
 /** Du papier mouillé, tassé en boule. */

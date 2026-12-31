@@ -5,7 +5,7 @@ import {
   type PoseColombin,
 } from '../dessins/objets-festival';
 import { halo } from '../dessins/details';
-import { eteindre } from '../dessins/fonds-festival';
+import { eteindre } from '../dessins/calque';
 import { TUILE, VUE_HAUTEUR, VUE_LARGEUR, type Reglages } from '../reglages';
 import { corpsDeColombin, largeurDe, lireFosseVIP, type Colombin, type Fosse } from '../regles/colombin';
 import { tuileEn, TUILES, zoneEn, type NomBoss, type Point, type Zone } from '../regles/monde';

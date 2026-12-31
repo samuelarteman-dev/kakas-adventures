@@ -1,8 +1,8 @@
 // Le sol du festival raconte trois jours de fête, et les plateformes sont des objets perdus.
 import { TUILE } from '../reglages';
 import { tuileEn, TUILES, type Monde, type Zone } from '../regles/monde';
-import { Calque, couleur, hasard } from './calque';
-import { eteindre, type DecorFestival } from './fonds-festival';
+import { Calque, couleur, eteindre, hasard } from './calque';
+import type { DecorFestival } from './fonds-festival';
 import { smileyCaca } from './graffitis';
 
 const ENCRE = '#0E0A1A';

@@ -54,15 +54,16 @@ export class AnimationKaka {
   }
 }
 
-/** Une fine lumière chaude autour de lui : dans la nuit du festival, on ne le perd jamais des yeux. */
-const LISERE = '#FFC46A';
+/** Une fine lumière chaude autour de lui : dans le noir, on ne le perd jamais des yeux. Sur un fond clair, un trait brun très foncé. */
+export const LISERES = { ambre: '#FFC46A', brun: '#2A1206' } as const;
 /** Colle Kaka ou Kakette, (x, y) sous le milieu de ses pieds. */
-export function collerCaca(ctx: Ctx, options: OptionsCaca & { lisere?: boolean }, x: number, y: number, versGauche = false): void {
+export function collerCaca(ctx: Ctx, options: OptionsCaca & { lisere?: boolean | keyof typeof LISERES }, x: number, y: number, versGauche = false): void {
   const { categorie, noeud = false, pied = 0, pose = 'normal', yeux = 'ouverts' } = options;
   if (options.lisere) {
-    const cerne = image(`caca cerné ${categorie} ${noeud} ${pied} ${pose} ${yeux}`, () => {
+    const lisere = options.lisere === true ? 'ambre' : options.lisere;
+    const cerne = image(`caca cerné ${lisere} ${categorie} ${noeud} ${pied} ${pose} ${yeux}`, () => {
       const nu = dessinerCaca(options);
-      return new Calque(nu.l + 2, nu.h + 2).coller(nu, 1, 1).contour(LISERE);
+      return new Calque(nu.l + 2, nu.h + 2).coller(nu, 1, 1).contour(LISERES[lisere]);
     });
     coller(ctx, cerne, x - cerne.width / 2, y - cerne.height + 1, versGauche);
     return;

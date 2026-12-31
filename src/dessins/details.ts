@@ -272,7 +272,7 @@ function silhouette(qui: 'peigne' | 'plante' | 'chat' | 'douche', teinte: string
 }
 
 /** Habille les murs d'une zone : plafonds moussus, objets pris dans la pierre, petites choses posées au sol. */
-export function detaillerTerrain(c: Calque, monde: Monde, zone: Zone): void {
+export function detaillerTerrain(c: Calque, monde: Monde, zone: Zone, moussu: (x: number) => boolean = () => true): void {
   const lire = (col: number, lig: number): string => tuileEn(monde, Math.max(0, Math.min(monde.colonnes - 1, col)), Math.max(0, lig));
   const mur = (col: number, lig: number): boolean => lire(col, lig) === TUILES.MUR;
   const vide = (col: number, lig: number): boolean => lire(col, lig) === TUILES.VIDE;
@@ -281,7 +281,7 @@ export function detaillerTerrain(c: Calque, monde: Monde, zone: Zone): void {
   for (let lig = 0; lig < zone.lignes; lig++) {
     for (let col = 0; col < zone.colonnes; col++) {
       const [a, b] = [zone.col + col, zone.lig + lig];
-      if (!mur(a, b)) continue;
+      if (!mur(a, b) || !moussu(a * TUILE)) continue;
       const [x, y] = [col * TUILE, lig * TUILE];
       if (estStation(decor)) {
         if (vide(a, b + 1) && lig + 1 < zone.lignes) plafondDeLaStation(c, decor, x, y + TUILE, hasard(a, b, 206));

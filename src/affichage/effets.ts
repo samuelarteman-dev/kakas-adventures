@@ -2,6 +2,7 @@
 import { dessinerRat } from '../dessins/bestiaire';
 import type { Habits } from '../niveau/fiche';
 import { Calque } from '../dessins/calque';
+import type { Humeur } from '../dessins/rats';
 import { TUILE } from '../reglages';
 import { placeDeLaVague } from '../regles/chasse';
 import { profondeur } from '../regles/eau';
@@ -52,6 +53,13 @@ const ARRETS: Partial<Record<Evenement, number>> = { rat: 0.05, choc: 0.07, bouc
 /** Une mouche écrasée, un boss touché : la foule adore. */
 const JOIES: ReadonlySet<Evenement> = new Set(['mouche', 'diode', 'zonzonVaincue', 'bain', 'colombinVaincu']);
 
+/** Ce que les habitants des murs en pensent, aux niveaux 1 et 2. */
+const HUMEURS: Partial<Record<Evenement, Humeur>> = {
+  choc: 'peur', mortEau: 'peur', mortChoc: 'peur', rat: 'bravo', passage: 'bravo', dent: 'bravo', raoulVaincu: 'bravo', bouton: 'bravo', odileVaincue: 'bravo', graineVie: 'bravo', trognon: 'miam',
+};
+/** Combien de temps ça dure, en s. */
+const DUREE_HUMEUR = 1.5;
+
 /** Temps que met Kaka à regrossir à l'image, et sa barre à se remplir, en s. */
 const CROISSANCE = 0.5;
 
@@ -75,6 +83,8 @@ export class Effets {
   joie = Infinity;
   frisson = Infinity;
   dropCommande: number | undefined;
+  /** Aux niveaux 1 et 2 : l'humeur de ceux qui regardent, et depuis quand. */
+  private emotion: { quoi: Humeur; age: number } = { quoi: 'calme', age: Infinity };
   private foulee = 0;
   private dansLeau = false;
   private bulles = 0;
@@ -94,6 +104,8 @@ export class Effets {
         this.frisson = 0;
         bruits.push('ohhh');
       }
+      const humeur = HUMEURS[e];
+      if (humeur) this.emotion = { quoi: humeur, age: 0 };
       switch (e) {
         case 'saut':
         case 'atterrissage':
@@ -284,12 +296,18 @@ export class Effets {
     this.battement += ecoule;
     this.joie += ecoule;
     this.frisson += ecoule;
+    this.emotion.age += ecoule;
     for (const r of this.retournes) r.age += ecoule;
     this.retournes = this.retournes.filter((r) => r.age < REPOS);
     if (this.croissance && (this.croissance.age += ecoule) >= CROISSANCE) this.croissance = undefined;
     this.tremblement = Math.max(0, this.tremblement - ecoule * 14);
     const ouverte = etatDuBoss(partie) === 'vaincu' || zoneEn(partie.monde, partie.kaka)?.role === 'arrivee';
     this.lumiere = ouverte ? this.lumiere + ecoule : 0;
+  }
+
+  /** L'humeur du moment, dans les murs. */
+  get humeur(): Humeur {
+    return this.emotion.age < DUREE_HUMEUR ? this.emotion.quoi : 'calme';
   }
 
   /** La taille montrée sur la barre : elle se remplit en une demi-seconde après un trognon. */
@@ -324,6 +342,7 @@ export class Effets {
     this.joie = Infinity;
     this.frisson = Infinity;
     this.dropCommande = undefined;
+    this.emotion = { quoi: 'calme', age: Infinity };
     this.tremblement = 0;
     this.lumiere = 0;
     this.arret = 0;

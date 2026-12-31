@@ -1,10 +1,13 @@
 // Les décors de chaque zone, par leur nom : textures des murs, et trois plans de fond par zone.
+import { quartierEn } from '../niveau/quartiers';
 import { TUILE } from '../reglages';
 import { tuileEn, TUILES, type Monde, type NomDecor, type Zone } from '../regles/monde';
 import { Calque, couleur, degrade, hasard } from './calque';
 import { detaillerFonds, detaillerTerrain } from './details';
 import { estFestival, peindreFestival } from './fonds-festival';
 import { estStation, peindreStation } from './fonds-station';
+import { blocEn, border, enfouir } from './matieres';
+import { dessinerPoutre } from './objets-perdus';
 import { habillerTerre, peindreTerre } from './sol-festival';
 
 export interface Theme {
@@ -255,6 +258,14 @@ export function peindreTerrain(monde: Monde, zone: Zone): Calque {
     habillerTerre(c, monde, zone, theme.dessus, theme.mur);
     return c;
   }
+  if (blocEn(zone, zone.col * TUILE)) {
+    peindreBlocs(c, monde, zone, (x, y) => d[(y + M) * L + x + M]!);
+    dessusDesSols(c, monde, zone, theme);
+    // La mousse et les touffes : là où il y a de la pierre et de la terre, pas sur du velours ni sur des caisses.
+    detaillerTerrain(c, monde, zone, (x) => blocEn(zone, x)?.moussu ?? false);
+    enfouir(c, monde, zone);
+    return c;
+  }
   const [bl, bh, decale] = theme.brique;
   const tole = estStation(zone.decor);
   const rampe = theme.mur.map((m) => couleur(m));
@@ -296,6 +307,22 @@ export function peindreTerrain(monde: Monde, zone: Zone): Calque {
   return c;
 }
 
+/** Les blocs prennent la matière de leur quartier. Entre deux quartiers, la limite est dentelée, comme un vieux mur. */
+function peindreBlocs(c: Calque, monde: Monde, zone: Zone, lire: (x: number, y: number) => number): void {
+  const [ox, oy] = [zone.col * TUILE, zone.lig * TUILE];
+  const avant = monde.zones.find((z) => z.col + z.colonnes === zone.col && z.lig + z.lignes === zone.lig + zone.lignes);
+  for (let y = 0; y < c.h; y++) {
+    const dent = Math.round((hasard(y >> 3, zone.numero, 17) - 0.5) * 22);
+    for (let x = 0; x < c.l; x++) {
+      const v = lire(x, y);
+      if (v === 0) continue;
+      const chez = avant && x < 11 + dent ? avant : zone;
+      const bloc = (chez === avant ? blocEn(avant!, ox - 1) : undefined) ?? blocEn(zone, x + ox + dent)!;
+      c.pixels[y * c.l + x] = v <= 2 ? couleur(bloc.contour) : bloc.matiere(x + ox, y + oy, v / 2);
+    }
+  }
+}
+
 /** Le dessus des sols et les tuyaux. */
 function dessusDesSols(c: Calque, monde: Monde, zone: Zone, theme: Theme): void {
   for (let lig = 0; lig < zone.lignes; lig++) {
@@ -303,8 +330,14 @@ function dessusDesSols(c: Calque, monde: Monde, zone: Zone, theme: Theme): void 
       const [a, b] = [zone.col + col, zone.lig + lig];
       const [x, y] = [col * TUILE, lig * TUILE];
       const t = tuileEn(monde, a, b);
-      if (t === TUILES.MUR && !solide(monde, a, b - 1) && tuileEn(monde, a, b - 1) !== TUILES.PORTE_OUVERTE) dessusDeSol(c, zone.decor, theme, x, y, a);
-      if (t === TUILES.TUYAU) {
+      const bloc = blocEn(zone, a * TUILE);
+      if (t === TUILES.MUR && !solide(monde, a, b - 1) && tuileEn(monde, a, b - 1) !== TUILES.PORTE_OUVERTE) bloc ? border(c, bloc, x, y, a) : dessusDeSol(c, zone.decor, theme, x, y, a);
+      if (t === TUILES.TUYAU && bloc) {
+        if (tuileEn(monde, a - 1, b) === TUILES.TUYAU) continue;
+        let n = 1;
+        while (tuileEn(monde, a + n, b) === TUILES.TUYAU) n++;
+        c.coller(dessinerPoutre(quartierEn(zone, { x: a * TUILE })!.cle, n * TUILE), x, y);
+      } else if (t === TUILES.TUYAU) {
         const bout = tuileEn(monde, a - 1, b) !== TUILES.TUYAU ? 'g' : tuileEn(monde, a + 1, b) !== TUILES.TUYAU ? 'd' : '';
         tuyau(c, theme, x, y, bout);
       }

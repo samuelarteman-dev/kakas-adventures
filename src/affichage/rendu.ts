@@ -4,13 +4,15 @@ import {
   dessinerBouee, dessinerCoeur, dessinerCoeurVide, dessinerEtiquette, dessinerFeuille, dessinerGoutte, dessinerGrain, dessinerGraineDeVie, dessinerLingette, dessinerNenuphar,
   dessinerRat, dessinerTrognon,
 } from '../dessins/bestiaire';
-import { hasard } from '../dessins/calque';
+import { Calque, hasard } from '../dessins/calque';
 import { halo } from '../dessins/details';
 import { dessinerRouleau } from '../dessins/objets-festival';
 import { dessinerAspirobot, dessinerDebouche, dessinerDesinfectant } from '../dessins/objets-station';
 import { blocDeTexte, largeurTexte } from '../dessins/police';
 import type { Fiche } from '../niveau/fiche';
+import { quartierEn } from '../niveau/quartiers';
 import { TUILE, VUE_HAUTEUR, VUE_LARGEUR, type Reglages } from '../reglages';
+import { dropEn } from '../regles/battement';
 import { goutteDe, type Goutte } from '../regles/ennemis';
 import { categorieDe } from '../regles/kaka';
 import { tuileEn, TUILES, zoneEn, type Point } from '../regles/monde';
@@ -21,6 +23,7 @@ import { AnimationKaka, clignement, collerCaca } from './animation';
 import { Decor, dessinerEau, dessinerTuilesVives } from './decor';
 import type { Effets } from './effets';
 import { feteA, rebondDuDrop } from './fete';
+import type { Vie } from './habitants';
 import { caler, coller, image, rect, type Ctx } from './images';
 import {
   auFestival, dessinerBenne, dessinerCielFestival, dessinerEtatDeKaka, dessinerFondFestival, dessinerPQColle, dessinerSolFestival, placeDeKakette,
@@ -63,8 +66,8 @@ export function dessinerJeu(ctx: Ctx, scene: Scene): void {
   const fete = !festival ? undefined : partie.lancee
     ? feteA(temps, reglages, { joie: effets.joie, frisson: effets.frisson, scande: secondesRestantes(partie) <= reglages.chrono.alerte && !combatGagne(partie) }, effets.dropCommande)
     : { ...feteA(horloge % 5, reglages), temps: horloge };
-  decor.dessinerFonds(ctx, camera, horloge, chrono === 'pluie' ? reste : 0, { alerte: alerte ? 1 - reste : 0, phase: alerte ? phase : horloge, kaka: kaka.x - camera.x }, fete);
-  if (arene) dessinerVieuxTuyau(ctx, arene.sommetGauche - camera.x, arene.sommet - camera.y);
+  decor.dessinerFonds(ctx, camera, horloge, chrono === 'pluie' ? reste : 0, { alerte: alerte ? 1 - reste : 0, phase: alerte ? phase : horloge, kaka: kaka.x - camera.x }, fete, vieDesMurs(scene));
+  if (arene) dessinerBar(ctx, arene.sommetGauche - camera.x, arene.sommet - camera.y);
   if (festival) dessinerFondFestival(ctx, partie, camera, horloge, reglages);
   dessinerEau(ctx, monde, camera, horloge, reglages, false);
   decor.dessinerMurs(ctx, camera);
@@ -162,7 +165,9 @@ export function dessinerJeu(ctx: Ctx, scene: Scene): void {
     // Au drop, les plateformes sautent, et Kaka saute avec celle qui le porte.
     const porte = fete && kaka.auSol && [-6, 0, 6].some((d) => tuileEn(monde, Math.floor((kaka.x + d) / TUILE), Math.floor((kaka.y + 1) / TUILE)) === TUILES.PLATEFORME);
     const y = porte ? sol + rebondDuDrop(fete) : sol;
-    const options = { ...animation.options(partie, reglages), ...(festival && zoneEn(monde, kaka)?.role !== 'arrivee' && { lisere: true }) };
+    const ici = zoneEn(monde, kaka);
+    const lisere = quartierEn(ici, kaka)?.lisere ?? (festival && ici?.role !== 'arrivee');
+    const options = { ...animation.options(partie, reglages), ...(lisere && { lisere }) };
     if (feuilleOuverte(partie)) {
       const souffle = Math.floor(horloge * 8) % 2;
       const { hauteur } = reglages.categories[categorieDe(kaka.taille, reglages)];
@@ -200,17 +205,23 @@ function dessinerJavel(ctx: Ctx, { x, y, sol, annonce }: Goutte, camera: Point, 
   if (y !== undefined) coller(ctx, habit === 'javel' ? image('goutte', dessinerGoutte) : image('désinfectant', dessinerDesinfectant), ex - 4, y - camera.y - 11);
 }
 
-/** Au centre de l'antre : le vieux tuyau qui porte les trois plateformes. */
-function dessinerVieuxTuyau(ctx: Ctx, x: number, y: number): void {
+/** Ce que les murs savent de la partie : où est Kaka, ce qui vient de lui arriver, et où en est le grand moment. */
+function vieDesMurs({ partie, effets }: Scene): Vie {
+  const { raoul, odile, kaka, temps, lancee } = partie;
+  const combat = (raoul !== undefined && raoul.phase !== 'absent' && raoul.phase !== 'vaincu') || (odile !== undefined && !['absente', 's’éteint', 'eteinte'].includes(odile.phase));
+  return { kaka: kaka.x, humeur: effets.humeur, combat, depuis: lancee ? dropEn(temps, effets.dropCommande).depuis : Infinity };
+}
+
+/** Au centre du club : le grand comptoir, vu de face. Les marches, ce sont deux tables pliantes. */
+function dessinerBar(ctx: Ctx, x: number, y: number): void {
   if (x < -100 || x > VUE_LARGEUR + 40) return;
-  for (const [dx, l, haut] of [[24, 16, 4], [-25, 6, 36], [83, 6, 36]] as const) {
-    rect(ctx, x + dx - 1, y + haut, l + 2, 64 - haut, '#14040A');
-    rect(ctx, x + dx, y + haut, l, 64 - haut, '#4A4852');
-    rect(ctx, x + dx + l * 0.25, y + haut, l * 0.3, 64 - haut, '#6C6A75');
-    rect(ctx, x + dx + l * 0.75, y + haut, l * 0.25, 64 - haut, '#33323B');
-  }
-  rect(ctx, x + 20, y + 30, 24, 6, '#14040A');
-  rect(ctx, x + 21, y + 31, 22, 4, '#6C6A75');
+  coller(ctx, image('bar', () => {
+    const c = new Calque(120, 50);
+    c.rect(32, 0, 56, 50, '#0E0408').rect(33, 0, 54, 50, '#34141E').rect(33, 0, 2, 50, '#6A3040');
+    for (let i = 0; i < 3; i++) c.rect(38 + i * 16, 5, 13, 38, '#240C14').rect(38 + i * 16, 5, 13, 1, '#6A3040').ovale(44 + i * 16, 22, 4, 8, '#3E1A26').ovale(43 + i * 16, 19, 2, 4, '#5E2A38');
+    return c.rect(30, 46, 60, 4, '#1A080E').rect(32, 44, 56, 1, '#8A6040');
+  }), x - 28, y + 14);
+  for (const dx of [-32, 64]) coller(ctx, image('pieds de table', () => new Calque(32, 20).trait(6, 0, 22, 19, '#4A4852', 2).trait(24, 0, 8, 19, '#4A4852', 2).rect(12, 9, 8, 1, '#33323B')), x + dx, y + 44);
 }
 
 /** La sortie est ouverte : la lumière du dehors entre dans l'antre. */

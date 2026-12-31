@@ -1,0 +1,51 @@
+// Les quartiers : une zone longue change de visage en route. C'est du décor : ni la carte ni les règles ne les connaissent.
+// Le mur du fond, la matière des blocs, les plateformes, le liseré de Kaka et la musique suivent le quartier.
+import { TUILE } from '../reglages';
+import type { NomDecor, Point, Zone } from '../regles/monde';
+
+export type NomQuartier =
+  | 'siphon' | 'colonne' | 'quais' | 'villeDesRats' | 'marche' | 'champignons' | 'jouets' | 'file' | 'club' | 'riviere'
+  | 'cabine' | 'conduit' | 'paillasses' | 'quarantaine' | 'cantine' | 'semis' | 'jungle' | 'compost' | 'salleOdile' | 'cargo';
+
+/** Autour de Kaka : une lumière ambre quand le fond est sombre, un trait brun très foncé quand il est clair. */
+export type Lisere = 'ambre' | 'brun';
+
+export interface Quartier {
+  cle: NomQuartier;
+  /** Pour s'y retrouver : le joueur ne le voit que dans le panneau de la page d'essai. */
+  nom: string;
+  /** En colonnes, depuis le début de la zone. `fin` n'en fait pas partie. */
+  debut: number;
+  fin: number;
+  lisere: Lisere;
+}
+
+const entier = (cle: NomQuartier, nom: string, fin: number, lisere: Lisere): readonly Quartier[] => [{ cle, nom, debut: 0, fin, lisere }];
+
+export const QUARTIERS: Partial<Record<NomDecor, readonly Quartier[]>> = {
+  siphon: entier('siphon', 'Le siphon', 48, 'brun'),
+  colonne: entier('colonne', 'La colonne', 24, 'ambre'),
+  grandEgout: [
+    { cle: 'quais', nom: 'Les quais', debut: 0, fin: 86, lisere: 'ambre' },
+    { cle: 'villeDesRats', nom: 'La ville des rats', debut: 86, fin: 172, lisere: 'ambre' },
+    { cle: 'marche', nom: 'Le marché', debut: 172, fin: 259, lisere: 'ambre' },
+  ],
+  vieuxReseau: [
+    { cle: 'champignons', nom: 'Les Champignons-Élysées', debut: 0, fin: 80, lisere: 'ambre' },
+    { cle: 'jouets', nom: 'Les jouets perdus', debut: 80, fin: 160, lisere: 'ambre' },
+    { cle: 'file', nom: 'La file de Chez Raoul', debut: 160, fin: 243, lisere: 'ambre' },
+  ],
+  antre: entier('club', 'Le club', 24, 'ambre'),
+  riviere: entier('riviere', 'La rivière', 10, 'brun'),
+};
+
+/** Là où le grand moment se voit : tout le parcours, mais ni les combats, ni l'arrivée. */
+export const GRAND_MOMENT: ReadonlySet<NomDecor> = new Set<NomDecor>(['siphon', 'colonne', 'grandEgout', 'vieuxReseau', 'cabine', 'conduit', 'labo', 'serre']);
+
+/** Le quartier de ce point du monde, en px. Rien au festival : lui, il a ses zones. */
+export function quartierEn(zone: Zone | undefined, { x }: Pick<Point, 'x'>): Quartier | undefined {
+  const liste = zone && QUARTIERS[zone.decor];
+  if (!liste) return undefined;
+  const col = Math.floor(x / TUILE) - zone.col;
+  return liste.find((q) => col < q.fin) ?? liste.at(-1);
+}

@@ -155,6 +155,17 @@ export function hasard(a: number, b = 0, c = 0): number {
   return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
 }
 
+/** Ternit un dessin vers une couleur sombre : il reste au fond. `part` : 0 intact, 1 disparu. */
+export function eteindre(c: Calque, vers: string, part: number): Calque {
+  const cible = couleur(vers);
+  const mele = (a: number, dec: number): number => Math.round(((a >>> dec) & 255) * (1 - part) + ((cible >>> dec) & 255) * part);
+  const g = new Calque(c.l, c.h);
+  c.pixels.forEach((p, i) => {
+    if (p !== 0) g.pixels[i] = ((p & 0xff000000) | (mele(p, 16) << 16) | (mele(p, 8) << 8) | mele(p, 0)) >>> 0;
+  });
+  return g;
+}
+
 /** Le même dessin en plus petit : chaque pixel est la moyenne d'un carré de `n` pixels. */
 export function reduire(c: Calque, n: number): Calque {
   const petit = new Calque(Math.floor(c.l / n), Math.floor(c.h / n));
