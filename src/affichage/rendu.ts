@@ -1,4 +1,5 @@
 // Dessine une image du jeu : décor, objets, personnages, effets, compteurs et messages.
+import type { Odile } from '../regles/odile';
 import { battements } from './alerte';
 import {
   dessinerBouee, dessinerCoeur, dessinerCoeurVide, dessinerEtiquette, dessinerFeuille, dessinerGoutte, dessinerGrain, dessinerGraineDeVie, dessinerLingette, dessinerNenuphar,
@@ -205,11 +206,19 @@ function dessinerJavel(ctx: Ctx, { x, y, sol, annonce }: Goutte, camera: Point, 
   if (y !== undefined) coller(ctx, habit === 'javel' ? image('goutte', dessinerGoutte) : image('désinfectant', dessinerDesinfectant), ex - 4, y - camera.y - 11);
 }
 
+/** ODILE s'énerve : sa pièce rougit quand elle vise, brûle quand elle aspire, et garde rancune de chaque voyant perdu. */
+function colereDe({ phase, reste, voyants }: Odile, { odile }: Reglages): number {
+  if (phase === 'absente' || phase === 'eteinte' || phase === 's’éteint') return 0;
+  const rancune = (3 - voyants) * 0.16;
+  const vise = 1 - Math.max(0, Math.min(1, reste / odile.visee[Math.min(2, 3 - voyants)]!));
+  return Math.min(1, rancune + (phase === 'aspire' ? 0.3 + 0.7 * Math.min(1, reste / 0.3) : phase === 'vise' ? 0.2 + 0.8 * vise : phase === 'remonte' || phase === 'recrache' ? 0.45 : 0));
+}
+
 /** Ce que les murs savent de la partie : où est Kaka, ce qui vient de lui arriver, et où en est le grand moment. */
-function vieDesMurs({ partie, effets }: Scene): Vie {
+function vieDesMurs({ partie, effets, camera, reglages }: Scene): Vie {
   const { raoul, odile, kaka, temps, lancee } = partie;
   const combat = (raoul !== undefined && raoul.phase !== 'absent' && raoul.phase !== 'vaincu') || (odile !== undefined && !['absente', 's’éteint', 'eteinte'].includes(odile.phase));
-  return { temps, kaka: kaka.x, humeur: effets.humeur, combat, depuis: lancee ? dropEn(temps, effets.dropCommande).depuis : Infinity };
+  return { temps, kaka: kaka.x - camera.x, humeur: effets.humeur, combat, ...(odile && { colere: colereDe(odile, reglages) }), depuis: lancee ? dropEn(temps, effets.dropCommande).depuis : Infinity };
 }
 
 /** Au centre du club : le grand comptoir, vu de face. Les marches, ce sont deux tables pliantes. */

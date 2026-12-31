@@ -98,7 +98,7 @@ export const THEMES: Record<NomDecor, Theme> = {
     brique: [32, 16, 16],
     eau: { fond: '#3E9BDC', clair: '#7CC6F2', surface: '#E8FAFF' },
     pluie: '#9CCBE6',
-    metal: ['#5B7C94', '#9CCBE6', '#E6F5FC'],
+    metal: ['#3A2A34', '#7E5C60', '#D8B0A0'],
   },
   conduit: {
     graine: 8,
@@ -118,7 +118,7 @@ export const THEMES: Record<NomDecor, Theme> = {
     brique: [32, 16, 16],
     eau: { fond: '#3E9BDC', clair: '#7CC6F2', surface: '#E8FAFF' },
     pluie: '#5FC8A0',
-    metal: ['#4E7264', '#8FB8A8', '#E4F4EC'],
+    metal: ['#1C3638', '#3E6462', '#8AB8AC'],
   },
   serre: {
     graine: 10,
@@ -128,7 +128,7 @@ export const THEMES: Record<NomDecor, Theme> = {
     brique: [32, 16, 16],
     eau: { fond: '#3E9BDC', clair: '#7CC6F2', surface: '#E8FAFF' },
     pluie: '#F2A0C8',
-    metal: ['#3E5A34', '#8FB07A', '#E0F0D0'],
+    metal: ['#2A1C48', '#54407E', '#A890D8'],
   },
   salleOdile: {
     graine: 11,

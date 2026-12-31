@@ -2,25 +2,15 @@
 import { VOISINS_DE_LA_COLONNE, type Quartier } from '../niveau/quartiers';
 import { MURS_EGOUTS } from '../textes-murs';
 import { affichette, ardoise, badigeon, graver, neon, plaqueDeRue } from './enseignes';
-import { bec, bords, couler, monterLeMur, percer, trottoir, tuyauDuPlafond, user, type Tuyau } from './batir';
+import { bec, bords, couler, melanger, monterLeMur, objetsDe, percer, textes, trottoir, tuyauDuPlafond, user, type Tuyau } from './batir';
 import { Calque, eteindre, hasard } from './calque';
-import { OBJETS_EGOUTS, type ObjetEgout } from './objets-egouts';
-import type { Chantier, Modele, Peintre, Peintres } from './paroi';
+import { OBJETS_EGOUTS } from './objets-egouts';
+import type { Chantier, Peintre, Peintres } from './paroi';
 import { appareil } from './textures';
 
 const { siphon: GRAVES, colonne: ETAGES, plaques: PLAQUES, murs: MURS, marche: MARCHE, club: CLUB } = MURS_EGOUTS;
 
-/** Les objets d'un quartier, ternis vers sa couleur : ils restent au fond. */
-const objets = (fond: string, part: number, liste: readonly (ObjetEgout | readonly [ObjetEgout, number, number])[]): Modele[] =>
-  liste.map((o) => {
-    const [quoi, haut, bas] = typeof o === 'string' ? [o, undefined, undefined] : o;
-    return { quoi, dessin: () => eteindre(OBJETS_EGOUTS[quoi](), fond, part), ...(haut !== undefined && { haut, bas }) };
-  });
-const textes = (liste: readonly string[], dessin: (texte: string, i: number) => Calque): Modele[] => liste.map((quoi, i) => ({ quoi, dessin: () => dessin(quoi, i), lire: true as const }));
-const melanger = <T>(...listes: readonly (readonly T[])[]): T[] => {
-  const n = Math.max(...listes.map((l) => l.length));
-  return Array.from({ length: n }, (_, i) => listes.flatMap((l) => (i < l.length ? [l[i]!] : []))).flat();
-};
+const objets = objetsDe(OBJETS_EGOUTS);
 
 const FONTE: Tuyau = { contour: '#050F12', sombre: '#17383C', corps: '#2E5A5C', clair: '#6E9E9A', collier: '#6E4A48' };
 const VIOLET: Tuyau = { contour: '#0C0718', sombre: '#281E46', corps: '#483A70', clair: '#8E7EB8', collier: '#6E4468' };

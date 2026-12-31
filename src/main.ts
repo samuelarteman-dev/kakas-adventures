@@ -284,8 +284,10 @@ function allerALAffiche(): void {
 
 /** `enchaine` : la réincarnation vient de finir, sa musique continue si c'est déjà la bonne. */
 function ouvrir(enchaine = false): void {
-  if (!enchaine || fiche.reincarnation?.depart === undefined) son.recommencerMusique(fiche.musiques.ouverture, fiche.ouverture.depart);
+  const debut = enchaine ? (fiche.ouverture.enchaine ?? 0) : 0;
+  if (!enchaine || fiche.reincarnation?.depart === undefined) son.recommencerMusique(fiche.musiques.ouverture, (fiche.ouverture.depart ?? 0) + debut);
   changerEtape('ouverture');
+  age = debut;
 }
 
 function passer(): void {

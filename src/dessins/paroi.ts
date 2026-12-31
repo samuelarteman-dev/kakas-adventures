@@ -12,8 +12,8 @@ export interface Detail { x: number; y: number; quoi: string; dessin: Calque; li
 export interface Habitant { x: number; y: number; qui: string; n: number }
 /** Une lampe : elle éclaire, elle tremble quand on tire la chasse. */
 export interface Lampe { x: number; y: number; r: number; teinte: string }
-/** Une bouche d'où sort quelque chose au grand moment. */
-export interface Bouche { x: number; y: number }
+/** Une bouche d'où sort quelque chose au grand moment : l'eau de la chasse, ou le soleil. `r` : un hublot, et ce qu'on y voit. */
+export interface Bouche { x: number; y: number; r?: number; dehors?: 'Terre' | 'étoiles' }
 
 export interface Paroi {
   calque: Calque;
@@ -24,7 +24,9 @@ export interface Paroi {
 }
 
 /** Un détail à poser : son dessin, et la bande où il a sa place, en px depuis le haut de la zone. */
-export interface Modele { quoi: string; dessin: () => Calque; lire?: true; haut?: number; bas?: number }
+export interface Modele { quoi: string; dessin: () => Calque; lire?: true; haut?: number; bas?: number   /** Il flotte : il peut passer devant une vitre. */
+  flotte?: true;
+}
 
 /** Deux écrans qui se suivent ne montrent jamais deux fois le même détail. */
 export const ECART = { x: 2 * VUE_LARGEUR, y: 2 * VUE_HAUTEUR } as const;
@@ -40,6 +42,9 @@ export const vu = (b: Boite, x: number, y: number): boolean => croise(b, { x, y,
 const boite = ({ x, y, dessin: { l, h } }: Detail): Boite => ({ x, y, l, h });
 export const detailsVus = (details: readonly Detail[], x: number, y: number): Detail[] => details.filter((d) => vu(boite(d), x, y));
 
+/** Une place prise. Sur une vitre, on a quand même le droit de coller un mot. */
+type Prise = Boite & { vitre: boolean };
+
 export class Chantier implements Paroi {
   readonly calque: Calque;
   readonly details: Detail[] = [];
@@ -47,7 +52,7 @@ export class Chantier implements Paroi {
   readonly lampes: Lampe[] = [];
   readonly bouches: Bouche[] = [];
   /** Les places prises par ce qui n'est pas un détail : un habitant, une fenêtre. */
-  private readonly prises: Boite[] = [];
+  private readonly prises: Prise[] = [];
   readonly l: number;
   readonly h: number;
   private n = 0;
@@ -80,9 +85,9 @@ export class Chantier implements Paroi {
     return Math.floor(y / TUILE) * TUILE;
   }
 
-  /** Une place que rien d'autre ne doit prendre. */
-  reserver(x: number, y: number, l: number, h: number): this {
-    this.prises.push({ x, y, l, h });
+  /** Une place que rien d'autre ne doit prendre. Sur une vitre, on a quand même le droit de coller un mot. */
+  reserver(x: number, y: number, l: number, h: number, vitre = false): this {
+    this.prises.push({ x, y, l, h, vitre });
     return this;
   }
 
@@ -92,20 +97,20 @@ export class Chantier implements Paroi {
   }
 
   /** Ce détail tient-il là ? Il ne se répète pas, n'en couvre aucun autre, et le terrain ne le cache pas. */
-  private tient(b: Boite, lire: boolean, cache: number, memes: readonly { x: number; y: number }[], details: readonly Detail[], prises: readonly Boite[]): boolean {
+  private tient(b: Boite, lire: boolean, cache: number, memes: readonly { x: number; y: number }[], details: readonly Detail[], prises: readonly Prise[], flotte = lire): boolean {
     if (b.x < 0 || b.x + b.l > this.l || b.y < 0 || b.y + b.h > this.h) return false;
     if (memes.some((d) => Math.abs(d.x - b.x) <= ECART.x && Math.abs(d.y - b.y) <= ECART.y)) return false;
     // Deux choses à lire ne se touchent pas : il reste quelques pixels de mur entre elles.
     const large = { x: b.x - 4, y: b.y - 4, l: b.l + 8, h: b.h + 8 };
-    if (prises.some((p) => croise(p, b) > (lire ? 0.01 : 0.06) * b.l * b.h)) return false;
+    if (prises.some((p) => !(flotte && p.vitre) && croise(p, b) > (lire ? 0.01 : 0.06) * b.l * b.h)) return false;
     if (details.some((d) => (lire && d.lire ? croise(boite(d), large) > 0 : croise(boite(d), b) > (lire || d.lire ? 0.01 : 0.06) * Math.min(b.l * b.h, d.dessin.l * d.dessin.h)))) return false;
     return this.cache(b) <= cache;
   }
 
   /** Pose un détail, exactement là. Refuse s'il n'y tient pas. */
-  poser(quoi: string, x: number, y: number, dessin: Calque, lire = false, cache = lire ? 0.02 : 0.2): boolean {
+  poser(quoi: string, x: number, y: number, dessin: Calque, lire = false, cache = lire ? 0.02 : 0.2, flotte = lire): boolean {
     const b = { x: Math.round(x), y: Math.round(y), l: dessin.l, h: dessin.h };
-    if (!this.tient(b, lire, cache, this.memes(quoi), this.details, this.prises)) return false;
+    if (!this.tient(b, lire, cache, this.memes(quoi), this.details, this.prises, flotte)) return false;
     this.details.push({ x: b.x, y: b.y, quoi, dessin, ...(lire && { lire: true }) });
     this.calque.coller(dessin, b.x, b.y);
     return true;
@@ -173,8 +178,8 @@ export class Chantier implements Paroi {
         for (let k = 0; k < total; k++) {
           const n = (depart + k * saut) % total;
           const b = { x: Math.round(g0 + (n % nx) * PAS_DE_POSE), y: Math.round(h0 + Math.floor(n / nx) * PAS_DE_POSE), l: image.l, h: image.h };
-          if (!this.tient(b, m.lire ?? false, m.lire ? 0.02 : 0.2, memes, details, prises)) continue;
-          this.poser(m.quoi, b.x, b.y, image, m.lire);
+          if (!this.tient(b, m.lire ?? false, m.lire ? 0.02 : 0.2, memes, details, prises, m.flotte ?? m.lire)) continue;
+          this.poser(m.quoi, b.x, b.y, image, m.lire, undefined, m.flotte ?? m.lire);
           rang = (rang + i + 1) % voulu.length;
           return true;
         }

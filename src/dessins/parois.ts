@@ -5,9 +5,10 @@ import type { Monde, NomDecor, Zone } from '../regles/monde';
 import { pilier } from './batir';
 import { Chantier, type Paroi, type Peintres } from './paroi';
 import { PEINTRES_EGOUTS, PILIERS_EGOUTS } from './paroi-egouts';
+import { PEINTRES_STATION, PILIERS_STATION } from './paroi-station';
 
-const PEINTRES: Peintres = { ...PEINTRES_EGOUTS };
-const PILIERS: Partial<Record<NomDecor, readonly [string, string, string, string]>> = { ...PILIERS_EGOUTS };
+const PEINTRES: Peintres = { ...PEINTRES_EGOUTS, ...PEINTRES_STATION };
+const PILIERS: Partial<Record<NomDecor, readonly [string, string, string, string]>> = { ...PILIERS_EGOUTS, ...PILIERS_STATION };
 
 /** Cette zone a-t-elle une paroi à elle ? Au festival, c'est peindreParoi qui s'en charge. */
 export const aUneParoi = (decor: NomDecor): boolean => QUARTIERS[decor]?.some((q) => PEINTRES[q.cle]) ?? false;

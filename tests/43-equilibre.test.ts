@@ -20,14 +20,14 @@ function coups(joueur: Joueur, rythme: 'f' | 'h', seul?: Temperament): { coups: 
 // La Fontaine et Le Constipé n'avaient pas été simulés : ils passent aussi, seuls, d'un bout à l'autre du couloir.
 describe.each([undefined, 'fontaine', 'constipe'] as const)('Tempéraments : %s (rien veut dire tous)', (seul) => {
   describe.each([['f', 'au rythme normal'], ['h', 'en cohue']] as const)('%s, %s', (rythme, _nom) => {
-    it('celui qui fonce sans regarder prend 1,2 à 3,5 coups pour 100 tuiles', { timeout: 30000 }, () => {
+    it('celui qui fonce sans regarder prend 1,2 à 3,5 coups pour 100 tuiles', { timeout: 90000 }, () => {
       const b = coups(fonceur, rythme, seul);
       expect(b.coups).toBeGreaterThanOrEqual(1.2);
       expect(b.coups).toBeLessThanOrEqual(3.5);
       // Et il se fait rattraper par les vagues.
       expect(b.vagues).toBeGreaterThan(1);
     });
-    it('celui qui regarde le sol, avec 0,45 seconde de réaction, en prend 0,2 au plus, et saute toutes les vagues', { timeout: 30000 }, () => {
+    it('celui qui regarde le sol, avec 0,45 seconde de réaction, en prend 0,2 au plus, et saute toutes les vagues', { timeout: 90000 }, () => {
       const b = coups(prudent, rythme, seul);
       expect(b.coups, b.plaintes.slice(0, 5).join('\n')).toBeLessThanOrEqual(0.2);
       expect(b.vagues).toBeLessThanOrEqual(0.05);

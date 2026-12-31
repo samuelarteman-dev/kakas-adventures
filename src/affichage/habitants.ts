@@ -3,6 +3,7 @@
 import { Calque, eteindre } from '../dessins/calque';
 import { halo } from '../dessins/details';
 import { dessinerPersonne, GENS, type Personne } from '../dessins/gens';
+import { estStation } from '../dessins/fonds-station';
 import type { Habitant, Paroi } from '../dessins/paroi';
 import { dessinerBete, type Bete } from '../dessins/petites-betes';
 import { dessinerRatDebout, RAT_DEBOUT, type Humeur, type Regard, type Tenue } from '../dessins/rats';
@@ -15,13 +16,15 @@ import { image, rect, type Ctx } from './images';
 export interface Vie {
   /** L'horloge de la partie, en s : la musique du combat bat avec elle. */
   temps: number;
-  /** Où est Kaka, en px du monde. */
+  /** Où est Kaka, en px de l'écran. */
   kaka: number;
   humeur: Humeur;
   /** Depuis combien de temps le grand moment a commencé, en s. L'infini s'il n'y en a pas eu. */
   depuis: number;
   /** Le combat a commencé : on se cache. */
   combat: boolean;
+  /** L'humeur d'ODILE, de 0 à 1. À 1, sa pièce est rouge. */
+  colere?: number;
 }
 export const SEUL: Vie = { temps: 0, kaka: 0, humeur: 'calme', depuis: Infinity, combat: false };
 
@@ -43,6 +46,12 @@ const ESPECES: Record<string, Dessinateur> = {
   },
 };
 export const accueillir = (espece: string, dessinateur: Dessinateur): void => void (ESPECES[espece] = dessinateur);
+
+/** Ce qu'on sait d'un habitant au moment de le montrer. (x, y) : ses pieds, à l'écran. */
+export interface Entree { ctx: Ctx; nom: string; x: number; y: number; n: number; t: number; vie: Vie; humeur: Humeur; quartier: NomQuartier; portrait: (qui: string, vue: number, regard: Regard, humeur: Humeur) => { toile: HTMLCanvasElement; x: number; y: number } }
+/** Certains ont leur façon à eux d'entrer en scène : la tête en bas, au fond d'un bocal, dehors. */
+const ENTREES: Record<string, (e: Entree) => void> = {};
+export const mettreEnScene = (espece: string, entree: (e: Entree) => void): void => void (ENTREES[espece] = entree);
 
 const VOLANTS = new Set(['bete/chauve-souris', 'bete/libellule', 'bete/lucioles']);
 
@@ -67,11 +76,13 @@ const cogne = (depuis: number): number => (depuis < 2.2 ? 1 - depuis / 2.2 : 0);
 
 export function dessinerHabitants(ctx: Ctx, paroi: Paroi, zone: Zone, camera: Point, t: number, vie: Vie): void {
   const [ox, oy] = [zone.col * TUILE - camera.x, zone.lig * TUILE - camera.y];
-  const applaudit = vie.depuis > 1.1 && vie.depuis < 3.4;
+  // Le grand moment : dans les égouts on applaudit la chasse, dans la station on met ses lunettes de soleil.
+  const auSoleil = estStation(zone.decor);
+  const moment: Humeur = auSoleil ? (vie.depuis > 0.25 && vie.depuis < 3.1 ? 'soleil' : 'calme') : vie.depuis > 1.1 && vie.depuis < 3.4 ? 'bravo' : 'calme';
   for (const h of paroi.habitants) {
     const [x, y] = [h.x + ox, h.y + oy];
     if (x < -50 || x > VUE_LARGEUR + 50 || y < -10 || y > VUE_HAUTEUR + 70) continue;
-    const humeur = vie.humeur !== 'calme' ? vie.humeur : applaudit ? 'bravo' : 'calme';
+    const humeur = vie.humeur !== 'calme' ? vie.humeur : moment;
     vivant(ctx, h, x, y, t, vie, humeur, quartierEn(zone, { x: h.x + zone.col * TUILE })!.cle);
   }
 }
@@ -79,6 +90,9 @@ export function dessinerHabitants(ctx: Ctx, paroi: Paroi, zone: Zone, camera: Po
 function vivant(ctx: Ctx, { qui, n }: Habitant, x: number, y: number, t: number, vie: Vie, humeur: Humeur, quartier: NomQuartier): void {
   if (qui === 'kevin') return kevin(ctx, x, y, t);
   if (qui === 'danseur') return danseur(ctx, x, y, t, n, vie);
+  const [espece, nom] = qui.split('/') as [string, string];
+  const entree = ENTREES[espece];
+  if (entree) return entree({ ctx, nom, x, y, n, t, vie, humeur, quartier, portrait: (q, vue, regard, h) => portrait(q, vue, regard, h, quartier) });
   const vole = VOLANTS.has(qui);
   const vif = humeur === 'bravo' ? 5 : vole ? 6 : 1.3;
   const vue = Math.floor(t * vif + n * 0.37) % 2;
@@ -87,7 +101,7 @@ function vivant(ctx: Ctx, { qui, n }: Habitant, x: number, y: number, t: number,
   if (qui === 'bete/yeux' && (t + n * 2.3) % 4.2 < 0.16) return;
   const saute = humeur === 'bravo' && !vole ? -Math.abs(Math.sin(t * 7 + n * 1.7)) * 3 : 0;
   const tremble = humeur === 'peur' ? Math.round(Math.sin(t * 34 + n)) : 0;
-  const p = portrait(qui, vue, regardVers(vie.kaka - (x - n * 0)), humeur, quartier);
+  const p = portrait(qui, vue, regardVers(vie.kaka - x), humeur, quartier);
   ctx.drawImage(p.toile, Math.round(x - p.x) + tremble, Math.round(y - p.y + saute));
 }
 

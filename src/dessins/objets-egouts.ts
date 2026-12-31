@@ -3,7 +3,7 @@ import { Calque, hasard } from './calque';
 
 const E = '#14101C';
 const c = (l: number, h: number): Calque => new Calque(l, h);
-const cercle = (k: Calque, x: number, y: number, r: number, t: string, ry = r): Calque => {
+export const cercle = (k: Calque, x: number, y: number, r: number, t: string, ry = r): Calque => {
   for (let a = 0; a < 6.3; a += 0.4 / r) k.point(x + Math.cos(a) * r, y + Math.sin(a) * ry, t);
   return k;
 };
@@ -42,7 +42,7 @@ function linge(pieces: readonly string[], teintes: readonly string[]): Calque {
   });
   return k;
 }
-const affutage = (l: number, h: number, corps: string, clair: string): Calque => c(l, h).rect(0, 0, l, h, E).rect(1, 1, l - 2, h - 2, corps).rect(1, 1, l - 2, 1, clair);
+export const affutage = (l: number, h: number, corps: string, clair: string): Calque => c(l, h).rect(0, 0, l, h, E).rect(1, 1, l - 2, h - 2, corps).rect(1, 1, l - 2, 1, clair);
 const poster = (dessin: (k: Calque) => unknown, fond: string, l = 28, h = 36): Calque => {
   const k = c(l, h).rect(0, 0, l, h, '#D8C8D0').rect(1, 1, l - 2, h - 2, fond);
   dessin(k);

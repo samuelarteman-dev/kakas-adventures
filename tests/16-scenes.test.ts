@@ -57,8 +57,12 @@ describe('Scènes du niveau 2', () => {
     expect(REINCARNATION.duree).toBeLessThanOrEqual(8);
     expect(croissant(Object.values(REINCARNATION))).toBe(true);
   });
-  it('l’ouverture dure 12 secondes au maximum, et tout y vient dans l’ordre', () => {
-    expect(OUVERTURE_STATION.duree).toBeLessThanOrEqual(12);
+  it('l’ouverture dure 18 secondes, en sept plans de la longueur demandée, et tout y vient dans l’ordre', () => {
+    const { equipage, commandes, rose, bouton, odile, regard, duree } = OUVERTURE_STATION;
+    const coupes = [0, equipage, commandes, rose, bouton, odile, regard, duree];
+    expect(coupes.slice(1).map((c, i) => Math.round((c - coupes[i]!) * 10) / 10)).toEqual([3, 3, 2, 4, 3, 1.5, 1.5]);
+    // La réincarnation a déjà montré le nom : on commence le nez contre le hublot.
+    expect(STATION.ouverture.enchaine).toBe(equipage);
     expect(croissant(Object.values(OUVERTURE_STATION))).toBe(true);
   });
   it('les trois fins durent 10 secondes, dans l’ordre du document', () => {

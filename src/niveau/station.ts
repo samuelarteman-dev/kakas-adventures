@@ -25,7 +25,7 @@ export const STATION: Fiche = {
     musique: (t) => (t < REINCARNATION.eclat ? 'ballade' : undefined),
     dessiner: dessinerReincarnation,
   },
-  ouverture: { duree: OUVERTURE_STATION.duree, reperes: REPERES_OUVERTURE_STATION, dessiner: dessinerOuvertureStation },
+  ouverture: { duree: OUVERTURE_STATION.duree, reperes: REPERES_OUVERTURE_STATION, enchaine: OUVERTURE_STATION.equipage, dessiner: dessinerOuvertureStation },
   fins: {
     entier: { ...FINS_STATION.entier, ...TEXTES_STATION.fins.entier, musique: () => 'valse', dessiner: dessinerEntierStation },
     grain: { ...FINS_STATION.grain, ...TEXTES_STATION.fins.grain, musique: () => 'valse', dessiner: dessinerGrainStation },

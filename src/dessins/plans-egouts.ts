@@ -6,8 +6,8 @@ import { dessinerBete } from './petites-betes';
 import { ecrire, largeurTexte } from './police';
 import { dessinerRatDebout } from './rats';
 
-const trame = (x: number, y: number): number => ((x & 1) * 2 + ((x ^ y) & 1)) / 4 + 0.125;
-const ton = (rampe: readonly string[], v: number, x: number, y: number): string => {
+export const trame = (x: number, y: number): number => ((x & 1) * 2 + ((x ^ y) & 1)) / 4 + 0.125;
+export const ton = (rampe: readonly string[], v: number, x: number, y: number): string => {
   const p = Math.max(0, Math.min(rampe.length - 1, v * (rampe.length - 1)));
   return rampe[Math.min(rampe.length - 1, Math.floor(p) + (p % 1 > trame(x, y) ? 1 : 0))]!;
 };

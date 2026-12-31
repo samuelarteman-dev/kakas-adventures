@@ -5,7 +5,8 @@ import { Calque } from './calque';
 /** Où ils regardent : à gauche, droit devant, à droite. */
 export type Regard = -1 | 0 | 1;
 /** Ce qu'ils pensent de Kaka. */
-export type Humeur = 'calme' | 'bravo' | 'peur' | 'miam';
+/** « soleil » : le même que d'habitude, avec des lunettes noires. */
+export type Humeur = 'calme' | 'bravo' | 'peur' | 'miam' | 'soleil';
 export type Tenue =
   | 'pêcheur' | 'marin' | 'accordéon' | 'épicier' | 'dame' | 'monsieur' | 'cartes' | 'enfant' | 'vendeur' | 'mamie' | 'amoureux' | 'amoureuse'
   | 'videur' | 'fêtard' | 'fêtarde' | 'boa' | 'balcon' | 'tuba' | 'facteur' | 'gardien' | 'barman' | 'blouse' | 'laborantine' | 'chef';
@@ -53,7 +54,7 @@ export function dessinerRatDebout(tenue: Tenue, vue: number, regard: Regard, hum
     for (const p of [-1, 1]) bras(p * (rx - 2) - 1, p * (e + 6) - 1, ty - 9 + (vue % 2));
   } else if (humeur === 'peur') for (const p of [-1, 1]) bras(p * (rx - 2) - 1, p * 8 - 1, ty + 3);
   else occuper(c, tenue, vue, x, epaule, cy, rx, sol, cote, bras);
-  tete(c, x, ty, regard, humeur, [ombre, corps, clair], petit ? 0.82 : 1, tenue === 'videur' || tenue === 'fêtard');
+  tete(c, x, ty, regard, humeur, [ombre, corps, clair], petit ? 0.82 : 1, tenue === 'videur' || tenue === 'fêtard' || humeur === 'soleil');
   coiffer(c, tenue, x, ty, cote, petit ? 0.82 : 1);
   return c.contour(ENCRE);
 }

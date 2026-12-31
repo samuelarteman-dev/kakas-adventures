@@ -16,6 +16,7 @@ import { rebondDuDrop, type Fete } from './fete';
 import { dessinerHabitants, dessinerLampes, SEUL, type Vie } from './habitants';
 import { caler, coller, enTranches, image, rect, versToile, type Ctx } from './images';
 import { animerFond } from './vie';
+import { animerMursStation } from './murs-station';
 import { animerParoi } from './vie-egouts';
 import { animerFestival } from './vie-festival';
 import { animerStation, CALME, type Ambiance } from './vie-station';
@@ -24,6 +25,9 @@ const modulo = (a: number, n: number): number => ((a % n) + n) % n;
 
 /** Hauteur d'une zone ordinaire, en tuiles : c'est par là qu'on entre dans une montée. */
 const ENTREE = 14;
+
+/** Les pièces dont le mur est plein : inutile de peindre ce qu'il y a derrière. */
+const AVEUGLES: ReadonlySet<NomDecor> = new Set<NomDecor>(['cabine', 'salleOdile']);
 
 /** Largeur d'une tranche de murs, en px. */
 const TRANCHE = 1024;
@@ -110,8 +114,8 @@ export class Decor {
       const murale = this.murale(zone);
       const pluieIci = zone.role === 'arrivee' ? 0 : pluie;
       this.fond(zone.decor).forEach((plan, i) => {
-        // Le mur peint remplace le plan le plus proche.
-        if (murale && i === 2) return;
+        // Le mur peint remplace le plan le plus proche, et cache tout s'il n'a pas d'ouverture. Le cargo garde son or.
+        if (murale && (AVEUGLES.has(zone.decor) || (i === 2 && zone.decor !== 'cargo'))) return;
         const vitesse = VITESSES[i]!;
         const x = -modulo(caler((camera.x - zone.col * TUILE) * vitesse), FOND_L);
         const y = descend ? -modulo(caler((camera.y - zone.lig * TUILE) * vitesse), FOND_H) : 0;
@@ -130,7 +134,8 @@ export class Decor {
       if (murale) {
         this.collerTranches(ctx, murale.tranches, zone, camera);
         const ici = GRAND_MOMENT.has(zone.decor) ? vie : { ...vie, depuis: Infinity };
-        animerParoi(ctx, murale.paroi, zone, camera, temps, ici);
+        if (estStation(zone.decor)) animerMursStation(ctx, murale.paroi, zone, camera, temps, ici, ambiance);
+        else animerParoi(ctx, murale.paroi, zone, camera, temps, ici);
         dessinerLampes(ctx, murale.paroi, zone, camera, temps, ici.depuis);
         dessinerHabitants(ctx, murale.paroi, zone, camera, temps, ici);
         dessinerChasseDenHaut(ctx, murale.paroi, zone, camera, ici.depuis);

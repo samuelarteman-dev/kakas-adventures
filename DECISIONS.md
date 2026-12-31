@@ -428,3 +428,16 @@ Deux documents l'ont dessiné. Le second (« version 2 ») remplace le premier l
 - La phrase et le nom du niveau sont gravés sur la plaque d'égout, bien au milieu, dans un métal uni : les picots de la fonte restent autour, sinon on ne lit rien.
 - Dans la rue, la caméra part de la plaque et remonte l'immeuble. Sur une image fixe, cinq étages et une plaque lisible ne tenaient pas ensemble.
 - L'ouverture se termine dans le vrai décor du siphon, à l'endroit exact où le jeu commence : le rideau se referme et se rouvre sur la même image.
+
+**Partie 5 : la station en mode nuit**
+
+- « ODILE un peu partout », « l'avis de recherche de plus en plus souvent » : aucun avis dans la cabine, un dans le conduit, cinq au laboratoire, sept dans la serre. Le test compte.
+- Rien n'est écrit au feutre : écrans, étiquettes, notes collantes et pancartes. Un écran ou une note peut se coller sur une vitre, comme dans un vrai bureau.
+- Une seule Terre par écran : dans le conduit, les hublots ne montrent que des étoiles, parce que la grande baie de la sortie dans l'espace a déjà la sienne.
+- La salle d'ODILE rougit pendant qu'elle vise et qu'elle aspire, un peu plus à chaque voyant perdu. L'image seule change : son rythme est le même.
+- Le lever de soleil ne touche ni au chrono, ni aux ennemis, ni à la musique. Il continue de passer pendant un combat dans la pièce d'à côté : on ne le voit pas, c'est tout.
+- Dans les murs du niveau 1 aussi, les habitants regardaient tous à droite après le premier écran. C'était un vrai bug, il est réparé dans les deux niveaux.
+- L'affiche garde la Terre, le couple et la sangle. La station vient plus près, sinon l'équipage ferait trois pixels de haut derrière ses hublots.
+- Kévin n'a toujours pas de visage : de dos dans le couloir, coupé au cou sur le trône.
+- Les deux boutons de l'aspiration : un petit vert avec un rouleau dessus, un gros rouge avec rien dessus. La note « Kévin, lâche ce bouton. » est celle du conduit.
+- Après la réincarnation, l'ouverture commence au plan 2, et la valse avec elle. Si tu passes la réincarnation, le nom du niveau n'a pas été vu : l'ouverture commence au plan 1.

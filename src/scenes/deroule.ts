@@ -120,31 +120,60 @@ export const REPERES_REINCARNATION: readonly Repere[] = [
   [REINCARNATION.eclat + 0.05, 'coeur'],
 ];
 
-/** L'ouverture de la station : 12 secondes au maximum. */
+/** L'ouverture de la station : 18 secondes, sept plans. Les plans commencent en orbite, equipage, commandes, rose, bouton, odile et regard. */
 export const OUVERTURE_STATION = {
-  rose: 0.4, // l'arrondi entre par le haut
-  couple: 1.5, // ils apparaissent
-  pret: 2, // les yeux fermés, prêts à tomber
-  etonnes: 2.9, // ils ne tombent pas : ils se regardent
-  valse: 3.8,
-  coeur: 6,
-  aspire: 7.1, // les toilettes démarrent, le papier s'envole
-  glisse: 7.5, // leurs mains glissent
-  lachent: 8.2,
-  disparue: 9, // Kakette est dans le conduit, Kaka tient la sangle
-  regard: 9.3,
-  lache: 10.5,
-  duree: 11.6,
+  // 1. L'orbite, 3 s
+  nom: 1.25, // le nom est au milieu de l'image
+  plonge: 2.3, // la caméra plonge vers un hublot allumé
+  // 2. L'équipage, 3 s
+  equipage: 3,
+  cuisine: 3.75, // du tapis roulant à la nouille
+  porte: 4.7, // de la nouille à la porte
+  // 3. Les commandes, 2 s
+  commandes: 6,
+  ceinture: 6.35,
+  pieds: 6.7,
+  leviers: 6.95,
+  // 4. L'apesanteur, 4 s
+  rose: 8, // l'arrondi entre par le haut
+  couple: 8.5, // ils apparaissent
+  pret: 8.8, // les yeux fermés, prêts à tomber
+  etonnes: 9.6, // ils ne tombent pas : ils se regardent
+  valse: 10.2,
+  coeur: 11.1,
+  // 5. L'aspiration, 3 s
+  bouton: 12,
+  appuie: 12.4,
+  aspire: 12.75, // le papier s'envole
+  glisse: 13, // leurs mains glissent
+  lachent: 13.5,
+  disparue: 14.2, // Kakette est dans le conduit, Kaka tient la sangle
+  // 6. ODILE, 1,5 s
+  odile: 15,
+  oeil: 15.2,
+  intrus: 15.5,
+  // 7. Kaka lâche, 1,5 s
+  regard: 16.5,
+  lache: 17.15,
+  duree: 18,
 } as const;
 
 export const REPERES_OUVERTURE_STATION: readonly Repere[] = [
+  [OUVERTURE_STATION.plonge, 'glisse'],
+  [OUVERTURE_STATION.porte + 0.6, 'gratte'],
+  [OUVERTURE_STATION.ceinture, 'bouton'],
+  [OUVERTURE_STATION.pieds, 'pop'],
+  [OUVERTURE_STATION.pieds + 0.15, 'pop'],
+  [OUVERTURE_STATION.leviers + 0.3, 'bip'],
   [OUVERTURE_STATION.couple, 'pop'],
   [OUVERTURE_STATION.coeur, 'coeur'],
+  [OUVERTURE_STATION.appuie, 'bouton'],
   [OUVERTURE_STATION.aspire, 'aspiration'],
   [OUVERTURE_STATION.lachent, 'glisse'],
   [OUVERTURE_STATION.disparue - 0.1, 'pop'],
+  [OUVERTURE_STATION.oeil, 'bip'],
   [OUVERTURE_STATION.lache, 'glisse'],
-  [OUVERTURE_STATION.lache + 0.8, 'pop'],
+  [OUVERTURE_STATION.lache + 0.6, 'pop'],
 ];
 
 export const ENTIER_STATION = {

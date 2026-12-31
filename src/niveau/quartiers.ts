@@ -37,6 +37,20 @@ export const QUARTIERS: Partial<Record<NomDecor, readonly Quartier[]>> = {
   ],
   antre: entier('club', 'Le club', 24, 'ambre'),
   riviere: entier('riviere', 'La rivière', 10, 'brun'),
+  cabine: entier('cabine', 'La cabine', 40, 'ambre'),
+  conduit: entier('conduit', 'Le conduit', 70, 'ambre'),
+  labo: [
+    { cle: 'paillasses', nom: 'Les paillasses', debut: 0, fin: 70, lisere: 'ambre' },
+    { cle: 'quarantaine', nom: 'La quarantaine', debut: 70, fin: 140, lisere: 'ambre' },
+    { cle: 'cantine', nom: 'La cantine', debut: 140, fin: 214, lisere: 'ambre' },
+  ],
+  serre: [
+    { cle: 'semis', nom: 'Les semis', debut: 0, fin: 75, lisere: 'ambre' },
+    { cle: 'jungle', nom: 'La jungle', debut: 75, fin: 150, lisere: 'ambre' },
+    { cle: 'compost', nom: 'Le compost', debut: 150, fin: 220, lisere: 'ambre' },
+  ],
+  salleOdile: entier('salleOdile', 'Chez ODILE', 24, 'brun'),
+  cargo: entier('cargo', 'Le cargo', 10, 'ambre'),
 };
 
 /** Là où le grand moment se voit : tout le parcours, mais ni les combats, ni l'arrivée. */

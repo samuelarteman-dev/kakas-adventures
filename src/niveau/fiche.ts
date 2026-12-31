@@ -21,6 +21,8 @@ export interface Ouverture extends Scene {
   etouffe?(t: number): boolean;
   /** Où la musique est prise en route, en s. Au début, si rien n'est dit. */
   depart?: number;
+  /** Où la scène commence quand la réincarnation vient de finir, en s : elle a déjà montré le nom du niveau. */
+  enchaine?: number;
   dessiner(ctx: Ctx, t: number, decor: Decor): void;
 }
 

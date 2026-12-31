@@ -4,6 +4,7 @@ import { quartierEn, type NomQuartier } from '../niveau/quartiers';
 import { TUILE } from '../reglages';
 import { tuileEn, TUILES, type Monde, type Zone } from '../regles/monde';
 import { couleur, eteindre, hasard, type Calque } from './calque';
+import { BLOCS_STATION } from './matieres-station';
 import { TROUVAILLES, trouvaille, type Trouvaille } from './trouvailles';
 import { appareil, mod, terre, type Matiere } from './textures';
 
@@ -97,6 +98,7 @@ function velours([creux, corps, clair]: readonly [string, string, string], [noir
 const mousse = (i: number): number => Math.floor(hasard(i, 5) * 4);
 
 export const BLOCS: Partial<Record<NomQuartier, Bloc>> = {
+  ...BLOCS_STATION,
   siphon: {
     matiere: appareil(['#86A4B6', '#A9C2D0', '#C6D9E3', '#DEEAF0', '#FFFFFF'], { l: 24, h: 16, decale: 12, graine: 1, grain: 0.03 }), contour: '#46677D', dessus: ['#FFFFFF', '#C6DEEA'],
     dedans: ['fleur', 'chaine', 'fleur bleue', 'savonnette', 'bague', 'peigne', 'lentille', 'cheveux', 'dent de lait', 'coton', 'bonde'], fond: '#A9C2D0', pas: 58,

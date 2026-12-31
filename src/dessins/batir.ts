@@ -1,9 +1,23 @@
 // De quoi bâtir une paroi : arches, piliers, corniches, tuyau du plafond. Les niveaux 1 et 2 s'en servent, chacun avec ses couleurs.
-import { Calque, couleur, hasard } from './calque';
-import type { Chantier } from './paroi';
+import { Calque, couleur, eteindre, hasard } from './calque';
+import type { Chantier, Modele } from './paroi';
 import { TUILE } from '../reglages';
 import type { Quartier } from '../niveau/quartiers';
 import { etaler, type Matiere } from './textures';
+
+/** Les objets d'un quartier, ternis vers sa couleur : ils restent au fond. On peut dire entre quelles hauteurs chacun a sa place. */
+export const objetsDe = <N extends string>(dessins: Record<N, () => Calque>) => (fond: string, part: number, liste: readonly (N | readonly [N, number, number])[]): Modele[] =>
+  liste.map((o) => {
+    const [quoi, haut, bas] = typeof o === 'string' ? [o, undefined, undefined] : (o as readonly [N, number, number]);
+    return { quoi, dessin: () => eteindre(dessins[quoi](), fond, part), ...(haut !== undefined && { haut, bas: bas! }) };
+  });
+/** Des mots à lire, chacun avec son support. */
+export const textes = (liste: readonly string[], dessin: (texte: string, i: number) => Calque): Modele[] => liste.map((quoi, i) => ({ quoi, dessin: () => dessin(quoi, i), lire: true as const }));
+/** Un de chaque liste, à tour de rôle. */
+export const melanger = <T>(...listes: readonly (readonly T[])[]): T[] => {
+  const n = Math.max(...listes.map((l) => l.length));
+  return Array.from({ length: n }, (_, i) => listes.flatMap((l) => (i < l.length ? [l[i]!] : []))).flat();
+};
 
 /** Les bords d'un quartier, en px de la zone. */
 export const bords = (c: Chantier, q: Quartier): readonly [number, number] => [q.debut * TUILE, Math.min(c.l, q.fin * TUILE)];

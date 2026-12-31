@@ -6,19 +6,23 @@ import { Calque, hasard } from './calque';
 
 const E = '#14101C';
 export type ObjetTombe =
-  | 'brosse à dents' | 'boîte de sardines' | 'balcon' | 'peigne' | 'chapeau de champignon' | 'rails' | 'boîte à musique' | 'enceinte' | 'caisse de soda' | 'comptoir' | 'étagère' | 'tapis roulé' | 'gouttière';
+  | 'brosse à dents' | 'boîte de sardines' | 'balcon' | 'peigne' | 'chapeau de champignon' | 'rails' | 'boîte à musique' | 'enceinte' | 'caisse de soda' | 'comptoir' | 'étagère' | 'tapis roulé' | 'gouttière'
+  | 'règle' | 'tiroir ouvert' | 'bonbonne couchée' | 'râteau' | 'sac d’engrais';
 
 const CHOIX: Partial<Record<NomQuartier, readonly ObjetTombe[]>> = {
   siphon: ['brosse à dents'], quais: ['boîte de sardines'], villeDesRats: ['balcon', 'peigne'], marche: ['étagère'], champignons: ['chapeau de champignon'],
   jouets: ['rails', 'boîte à musique'], file: ['enceinte', 'caisse de soda'], club: ['comptoir'],
+  paillasses: ['règle', 'tiroir ouvert'], semis: ['râteau'], compost: ['sac d’engrais'],
 };
 /** Quel objet sert de plateforme ici. Deux voisins ne se ressemblent pas. */
 export function objetTombe(quartier: NomQuartier, col: number, lig: number): ObjetTombe {
   const liste = CHOIX[quartier] ?? ['étagère'];
+  // Au labo, chacun a sa place : la règle d'abord, le tiroir plus loin.
+  if (quartier === 'paillasses') return liste[col < 30 ? 0 : 1]!;
   return liste[Math.floor(hasard(col, lig, 71) * 97 + (col >> 2) + lig) % liste.length]!;
 }
 /** Les longs tuyaux couchés, qui portent tout leur poids : 16 px d'épaisseur. */
-const POUTRES: Partial<Record<NomQuartier, ObjetTombe>> = { marche: 'tapis roulé', jouets: 'gouttière', file: 'gouttière' };
+const POUTRES: Partial<Record<NomQuartier, ObjetTombe>> = { marche: 'tapis roulé', jouets: 'gouttière', file: 'gouttière', quarantaine: 'bonbonne couchée' };
 
 /** L'objet, vu de côté. `l` en px. Il pend au plus une tuile. */
 export function dessinerObjetTombe(quoi: ObjetTombe, l: number): Calque {
@@ -89,6 +93,40 @@ export function dessinerObjetTombe(quoi: ObjetTombe, l: number): Calque {
       for (const x of [0, l - 10]) c.rect(x, 0, 10, 16, E).rect(x + 1, 1, 8, 14, '#C89AA0').ovale(x + 4.5, 8, 3, 5, '#6E3A4C').ovale(x + 4.5, 8, 1.4, 2.6, '#D8B8A8').rect(x + 1, 1, 8, 1, '#F4D4D8');
       for (const x of [l * 0.33, l * 0.66]) c.rect(x, 0, 4, 16, E).rect(x + 1, 0, 2, 16, '#C8BCA0');
       return c;
+    case 'règle': {
+      // Une règle de laborantin, graduée. Il manque un centimètre : personne ne sait où il est.
+      boite(9, '#A8C8C0', '#F4FFFB', '#6E9A90').rect(1, 6, l - 2, 1, '#8AB0A6');
+      for (let x = 3, n = 0; x < l - 3; x += 3, n++) c.rect(x, 3, 1, n % 5 ? 2 : 4, '#1E3A38');
+      for (let x = 12; x < l - 8; x += 30) c.rect(x, 7, 3, 1, '#C85A7A');
+      return c.ovale(l - 6, 5, 1.6, 1.6, '#1E3A38').rect(l * 0.4, 9, 2, 3, '#6E9A90');
+    }
+    case 'tiroir ouvert':
+      // Resté ouvert depuis l'expérience 11. Il en dépasse des choses.
+      boite(12, '#4E7A74', '#D4FCEC', '#2C5250').rect(1, 3, l - 2, 1, '#2C5250').rect(l / 2 - 8, 5, 16, 3, E).rect(l / 2 - 7, 5, 14, 1, '#A8D4CC');
+      for (const x of [3, l - 5]) c.rect(x, 12, 2, 4, '#2C5250');
+      return c.rect(8, 11, 6, 6, '#C8E4E0').rect(8, 14, 6, 3, '#C8668E').trait(l - 16, 12, l - 11, 17, '#8E66C4', 2);
+    case 'bonbonne couchée':
+      c.rect(0, 0, l, 16, E).rect(1, 1, l - 2, 14, '#4E7A8A').rect(1, 1, l - 2, 2, '#D8F0F8').rect(1, 3, l - 2, 2, '#7AA8B8').rect(1, 12, l - 2, 3, '#2E5262');
+      for (let x = 20; x < l - 16; x += 40) c.rect(x, 1, 14, 14, '#C8D8D4').rect(x, 1, 14, 2, '#FFFFFF').rect(x + 3, 6, 8, 1, E).rect(x + 3, 9, 5, 1, E);
+      for (const x of [0, l - 8]) c.rect(x, 0, 8, 16, E).rect(x + 1, 1, 6, 14, '#8A9AA4').rect(x + 1, 1, 6, 2, '#F0F8FC').rect(x + 2, 6, 4, 4, '#B85A66');
+      return c;
+    case 'râteau':
+      // Le manche est couché, bien plat. Les dents pendent. On connaît la suite.
+      boite(6, '#A07A8A', '#FCE4F4', '#6E4A5E');
+      c.rect(l - 14, 0, 13, 7, E).rect(l - 13, 1, 11, 5, '#A4A8BC').rect(l - 13, 1, 11, 2, '#F4F0FF');
+      for (let x = l - 13; x < l - 2; x += 4) c.rect(x, 7, 2, 7, '#A4A8BC').rect(x, 7, 1, 7, '#DCE0EC');
+      return c.rect(6, 6, 4, 2, '#C85A6A').rect(2, 2, 7, 3, '#C85A6A');
+    case 'sac d’engrais': {
+      // Pleins à craquer, bien tassés dessus. L'étiquette dit « maison ». Elle ne dit pas quelle maison.
+      boite(16, '#8A7A76', '#FFECE4', '#5A4C4C').rect(1, 3, l - 2, 2, '#B4A29C');
+      const n = Math.max(1, Math.round(l / 32));
+      for (let i = 0; i < n; i++) {
+        const [a, b] = [Math.round((i * l) / n), Math.round(((i + 1) * l) / n)];
+        if (i) c.rect(a - 1, 1, 2, 15, E);
+        c.rect(a + 2, 1, 1, 14, '#D8C8C0').ovale((a + b) / 2, 9.5, 5, 4.4, '#D8CCC4').ovale((a + b) / 2, 8.6, 2, 2.4, '#2E7A56').rect((a + b) / 2, 9, 1, 4, '#1C5A44').rect(b - 5, 13, 3, 3, '#1E1420');
+      }
+      return c;
+    }
     case 'gouttière':
       // Un vieux circuit de billes : l'eau y coule encore.
       c.rect(0, 0, l, 16, E).rect(0, 1, l, 14, '#5E6E8A').rect(0, 1, l, 2, '#D8E4F4').rect(0, 3, l, 1, '#8A9CB8').rect(0, 11, l, 4, '#3A4660');

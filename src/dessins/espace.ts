@@ -168,9 +168,8 @@ export function toilettesDeLaStation(): Calque {
 }
 
 /** Le bout du conduit par-dessus lequel on disparaît : la lèvre de droite. */
-export function levreDuConduit(): Calque {
+export function levreDuConduit(entier: Calque): Calque {
   const [cx, cy, rx, ry] = TOILETTES.conduit;
-  const entier = toilettesDeLaStation();
   const c = new Calque(VUE_LARGEUR - cx, VUE_HAUTEUR);
   for (let y = 0; y < c.h; y++) for (let x = 0; x < c.l; x++) if ((x / rx) ** 2 + ((y - cy) / ry) ** 2 > 1) c.point(x, y, entier.lire(x + cx, y));
   return c;

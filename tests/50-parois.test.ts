@@ -4,16 +4,20 @@ import { detailsVus, vu, type Paroi } from '../src/dessins/paroi';
 import { batirParoi } from '../src/dessins/parois';
 import { EGOUTS } from '../src/niveau/egouts';
 import { quartierEn, QUARTIERS, type NomQuartier } from '../src/niveau/quartiers';
+import { STATION } from '../src/niveau/station';
 import { TUILE, VUE_HAUTEUR, VUE_LARGEUR } from '../src/reglages';
 import type { NomDecor, Zone } from '../src/regles/monde';
-import { MURS_EGOUTS } from '../src/textes-murs';
+import { MURS_EGOUTS, MURS_STATION } from '../src/textes-murs';
 
 /** Le parcours : les quatre premières zones. Ensuite vient le combat. */
-const PARCOURS: Record<string, readonly NomDecor[]> = { 'Les égouts': ['siphon', 'colonne', 'grandEgout', 'vieuxReseau'] };
+const PARCOURS: Record<string, readonly NomDecor[]> = { 'Les égouts': ['siphon', 'colonne', 'grandEgout', 'vieuxReseau'], 'La station': ['cabine', 'conduit', 'labo', 'serre'] };
 /** Dans ces lieux étroits ou presque vides, quatre détails suffisent. */
 const PETITS: ReadonlySet<NomQuartier> = new Set(['siphon', 'colonne', 'cabine', 'conduit']);
 
-const NIVEAUX = [{ nom: 'Les égouts', fiche: EGOUTS, textes: Object.values(MURS_EGOUTS).flat() }];
+const NIVEAUX = [
+  { nom: 'Les égouts', fiche: EGOUTS, textes: Object.values(MURS_EGOUTS).flat() },
+  { nom: 'La station', fiche: STATION, textes: Object.values(MURS_STATION).flat() },
+];
 
 for (const { nom, fiche, textes } of NIVEAUX) describe(`Les murs du niveau « ${nom} »`, () => {
   const { monde } = fiche;
@@ -71,6 +75,16 @@ for (const { nom, fiche, textes } of NIVEAUX) describe(`Les murs du niveau « ${
     expect(avant).toEqual([0, 0, 0]);
     expect(ville).toBeGreaterThan(0);
     expect(file).toBeGreaterThan(2 * ville);
+  });
+
+  if (nom === 'La station') it('ODILE s’annonce dès la cabine, et l’avis de recherche revient de plus en plus souvent', () => {
+    const [elle, avis] = [new Set<string>(MURS_STATION.odile), MURS_STATION.labo[3]];
+    const compte = (p: Paroi, bon: (quoi: string) => boolean): number => p.details.filter((d) => bon(d.quoi)).length;
+    const [cabine, conduit, labo, serre] = parcours.map(([z, p]) => ({ elle: compte(p, (q) => elle.has(q)), avis: compte(p, (q) => q === avis || q === 'avis aux deux portraits'), colonnes: z.colonnes }));
+    for (const z of [cabine!, conduit!, labo!, serre!]) expect(z.elle).toBeGreaterThanOrEqual(2);
+    expect(cabine!.avis).toBe(0);
+    expect(labo!.avis / labo!.colonnes).toBeGreaterThan(conduit!.avis / conduit!.colonnes);
+    expect(serre!.avis / serre!.colonnes).toBeGreaterThan(labo!.avis / labo!.colonnes);
   });
 
   it('chaque texte demandé est quelque part', () => {

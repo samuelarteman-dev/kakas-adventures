@@ -1,5 +1,6 @@
-// Ce qu'on trouve enfoui sous les pieds de Kaka, dans les niveaux 1 et 2. Le festival a les siennes, dans sol-festival.ts.
+// Ce qu'on trouve enfoui sous les pieds de Kaka, dans les niveaux 1 et 2. Celles de la station sont dans trouvailles-station.ts, celles du festival dans sol-festival.ts.
 import { Calque, couleur } from './calque';
+import { TROUVAILLES_STATION } from './trouvailles-station';
 
 const E = '#14101C';
 type Dessin = () => Calque;
@@ -22,6 +23,7 @@ const valise = (corps: string, sangle: string, motif?: string): Calque => {
 };
 
 const DESSINS = {
+  ...TROUVAILLES_STATION,
   // Dans la porcelaine.
   fleur: () => { const k = c(14, 14); for (const [x, y] of [[7, 3], [11, 7], [7, 11], [3, 7]] as const) k.ovale(x, y, 2.4, 2.4, '#D8A0B8'); return k.rect(6, 6, 3, 3, '#F4EFD8'); },
   'fleur bleue': () => { const k = c(14, 14); for (let i = 0; i < 6; i++) k.ovale(6.5 + Math.cos(i * 1.047) * 4, 6.5 + Math.sin(i * 1.047) * 4, 1.8, 1.8, '#7C94BC'); return k.ovale(6.5, 6.5, 1.6, 1.6, '#F0F4FA'); },

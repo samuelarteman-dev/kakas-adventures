@@ -82,6 +82,8 @@ export const TEXTES_STATION = {
   aideAspirobot: 'Vise le dessus.',
   passage: 'Bien arrimé.',
   cargo: 'Le cargo va partir !',
+  occupe: 'Occupé',
+  intrus: '2 intrus détectés',
   odileArrive: 'ODILE, service hygiène',
   odileReplique: '« Déchet non conforme. »',
   odileCombat: 'Attire-la sur une lingette.',

@@ -7,7 +7,10 @@ import { barreaux, BOUCHE, capsule, CHEZ_LUI, FUITE, galerie, GONDOLE, gondoleFl
 import { dessinerRatDebout, RAT_DEBOUT, type Regard } from '../dessins/rats';
 import { blocDeTexte, ecrire, largeurTexte } from '../dessins/police';
 import { dessinerCoeur } from '../dessins/bestiaire';
-import { cielNoir, stationDehors } from '../dessins/espace';
+import { dessinerChaussette, dessinerOeil, dessinerSortie } from '../dessins/betes-station';
+import { cielNoir } from '../dessins/espace';
+import { dessinerPersonne } from '../dessins/gens';
+import { brosseEnOrbite, TOUR as TOUR_DE_L_AFFICHE, tourDeLAffiche } from '../dessins/plans-station';
 import { dessinerCabine } from '../dessins/prairie';
 import { dessinerTerre } from '../dessins/terre';
 import type { Affiche } from '../niveau/fiche';
@@ -15,7 +18,7 @@ import { VUE_LARGEUR } from '../reglages';
 import { TEXTES, TEXTES_FESTIVAL } from '../textes';
 import { MURS_EGOUTS } from '../textes-murs';
 import { halo } from './boucle';
-import { bras, tourne } from './outils';
+import { bras, doux, tourne } from './outils';
 import { dessinerCouple } from './ouverture';
 import { LEVE_DE_L_AFFICHE } from './ouverture-festival';
 import { dessinerPrairie, feteDeScene, feuDArtifice, type Fusee } from './prairie';
@@ -169,10 +172,13 @@ function dessinerEspace(ctx: Ctx, t: number): void {
     rect(ctx, hasard(i, 21) * VUE_LARGEUR, 4 + hasard(i, 22) * 200, 1, 1, i % 4 ? '#DDE4FF' : '#FFF3D0');
   }
   ctx.globalAlpha = 1;
+  // Une chaussette et une brosse à dents tournent autour de la Terre. Elles ne retomberont jamais.
+  enOrbite(ctx, t, false);
   const vue = Math.floor((t / TOUR) * VUES) % VUES;
   const terre = image(`Terre de l'affiche ${vue}`, () => dessinerTerre(58, vue / VUES));
   coller(ctx, terre, COUPLE.x - terre.width / 2, 158 - terre.height / 2);
-  coller(ctx, image('station dehors', stationDehors), 306, 92 + Math.sin(t * 0.4) * 1.5);
+  enOrbite(ctx, t, true);
+  dessinerTour(ctx, t);
   // La sangle du bouton, qui ondule faute de poids.
   for (let y = 0; y < POIGNEE.y - 4; y += 2) {
     const x = POIGNEE.x + Math.sin(t * 0.9 + y * 0.035) * 3 * Math.sin((y / (POIGNEE.y - 4)) * Math.PI);
@@ -180,6 +186,71 @@ function dessinerEspace(ctx: Ctx, t: number): void {
     rect(ctx, x - 2, y, 5, 2, '#F08A2A');
     if (y % 6 === 0) rect(ctx, x, y, 1, 2, '#FFD0A0');
   }
+}
+
+function enOrbite(ctx: Ctx, t: number, devant: boolean): void {
+  for (const [i, tour] of [13, 19].entries()) {
+    const a = (t / tour) * Math.PI * 2 + i * 2.4;
+    if (Math.sin(a) > 0 !== devant) continue;
+    const penche = i ? -0.34 : 0.26;
+    const [u, v] = [Math.cos(a) * (76 + i * 7), Math.sin(a) * 15];
+    const [x, y] = [COUPLE.x + u * Math.cos(penche) - v * Math.sin(penche), 160 + u * Math.sin(penche) + v * Math.cos(penche)];
+    const objet = i ? image('brosse en orbite', brosseEnOrbite) : image('chaussette en orbite', () => dessinerChaussette(0, ['#D0524E', '#FFD0A0']));
+    tourne(ctx, x, y, t * (i ? 0.9 : -0.6), () => coller(ctx, objet, x - objet.width / 2, y - objet.height / 2));
+  }
+}
+
+/** L'équipage passe derrière les hublots. Et parfois, quelqu'un d'autre regarde. */
+const PASSANTS = ['mécano', 'commandante', 'gourmand', 'savante', 'cantinier', 'jardinière'] as const;
+function dessinerTour(ctx: Ctx, t: number): void {
+  const [x, y] = [TOUR_DE_L_AFFICHE.x, TOUR_DE_L_AFFICHE.y + Math.sin(t * 0.4) * 1.2];
+  const { r, hublots } = TOUR_DE_L_AFFICHE;
+  hublots.forEach(([hx, hy], i) => {
+    const [cx, cy] = [x + hx, y + hy];
+    // Toutes les neuf secondes, un hublot s'éteint, et un œil vert s'ouvre.
+    const veille = i === 1 ? (t + 3) % 9 : 9;
+    const odile = veille < 2.4;
+    ctx.save();
+    ctx.beginPath(), ctx.ellipse(cx, cy, r + 1, r + 1, 0, 0, Math.PI * 2), ctx.clip();
+    rect(ctx, cx - r - 1, cy - r - 1, 2 * r + 3, 2 * r + 3, odile ? '#04120E' : '#E8A848');
+    if (odile) {
+      const ouvert = Math.round(doux(Math.min(1, veille / 0.35, (2.4 - veille) / 0.3)) * 5) / 5;
+      const regard = Math.round(Math.sin(veille * 2.6) * 3) / 4;
+      const oeil = image(`œil de l'affiche ${regard} ${ouvert}`, () => dessinerOeil(7, regard, ouvert));
+      halo(ctx, cx, cy, 13, '#2EC88A', 0.2 * ouvert);
+      coller(ctx, oeil, cx - oeil.width / 2, cy - oeil.height / 2);
+    } else {
+      rect(ctx, cx - r, cy - r, 2 * r + 2, 9, '#FFDC90'), rect(ctx, cx - r, cy + 7, 2 * r + 2, 10, '#A86A34');
+      rect(ctx, cx - 11, cy - 6, 8, 11, '#B87A3C'), rect(ctx, cx + 5, cy - 9, 7, 8, '#C88A48');
+      // Un passage toutes les quatre secondes et demie. Le deuxième a la tête en bas : il n'a rien remarqué.
+      const rang = Math.floor(t / 4.5 + i * 0.37);
+      const p = (t / 4.5 + i * 0.37) % 1;
+      const qui = PASSANTS[(rang * 2 + i) % PASSANTS.length]!;
+      const sens = (rang + i) % 2 ? 1 : -1;
+      const personne = image(`${qui} de l'affiche ${Math.floor(t * 2) % 2} ${sens}`, () => dessinerPersonne(qui, Math.floor(t * 2) % 2, sens));
+      const px = cx + sens * (p * 1.5 - 0.75) * 64;
+      if ((rang + i) % 3 === 1) tourne(ctx, px, cy, Math.PI, () => coller(ctx, personne, px - 30, cy - 21 + Math.sin(t * 2) * 1.5));
+      else coller(ctx, personne, px - 30, cy - 21 + Math.sin(t * 2 + i) * 1.5);
+    }
+    ctx.restore();
+  });
+  coller(ctx, image("tour de l'affiche", tourDeLAffiche), x, y);
+  // Le reflet sur chaque vitre.
+  ctx.globalAlpha = 0.3;
+  for (const [hx, hy] of hublots) for (let j = 0; j < 9; j++) rect(ctx, x + hx - 6 - j * 0.6, y + hy - 11 + j, 3, 1, '#FFFFFF');
+  ctx.globalAlpha = 1;
+  // Celui qui est sorti prendre l'air. Il n'y en a pas. Il salue quand même.
+  const [ax, ay] = [168 + Math.sin(t * 0.5) * 4, 156 + Math.sin(t * 0.8) * 3];
+  const [bx, by] = [x + TOUR_DE_L_AFFICHE.module - 2, y + 108];
+  for (let i = 0; i <= 60; i++) {
+    const p = i / 60;
+    const [lx, ly] = [ax + 40 + (bx - ax - 40) * p, ay + 34 + (by - ay - 34) * p + Math.sin(p * Math.PI) * 14 + Math.sin(p * 9 + t * 1.4) * 2.5 * Math.sin(p * Math.PI)];
+    rect(ctx, lx - 1, ly - 1, 3, 3, '#101A3A'), rect(ctx, lx, ly, 2, 1, i % 6 < 3 ? '#F4F0E4' : '#F08A2A');
+  }
+  const etat = t % 7 < 5.6 ? 'salue' : 'comprend';
+  const pas = Math.floor(t * 3) % 2;
+  const sorti = image(`sortie de l'affiche ${etat} ${pas}`, () => dessinerSortie(etat, pas).contour('#101A3A'));
+  tourne(ctx, ax + 28, ay + 30, Math.sin(t * 0.6) * 0.14, () => coller(ctx, sorti, ax, ay));
 }
 
 /** Le milieu du toit de la cabine, là où ils sont assis. */

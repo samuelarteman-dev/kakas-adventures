@@ -31,7 +31,7 @@ export function dessinerPersonne(qui: Personne, vue: number, regard: Regard, hum
   const v = vue % 2;
   const cote = regard || 1;
   const demi = large ? 10 : 8;
-  const haut = sol - 36 + (humeur === 'calme' ? v : 0);
+  const haut = sol - 36 + (humeur === 'calme' || humeur === 'soleil' ? v : 0);
   // Les jambes, le buste, le col.
   for (const p of [-1, 1]) c.rect(x + p * 4 - 3, sol - 16, 6, 14, tissu).rect(x + p * 4 - 3 + (p > 0 ? 1 : -1), sol - 3, 7, 3, '#2E2A38');
   c.rect(x - demi, haut + 3, demi * 2, 19, tissu).rect(x - demi + 1, haut + 2, demi * 2 - 2, 1, tissu).rect(x - demi + 2, haut + 4, demi, 16, clair).rect(x - demi, haut + 19, demi * 2, 2, ENCRE);
@@ -63,6 +63,11 @@ function tete(c: Calque, x: number, y: number, regard: Regard, humeur: Humeur, o
     if (humeur === 'bravo') c.point(x + dx, y, ENCRE).point(x + dx + 1, y - 1, ENCRE).point(x + dx + 2, y, ENCRE);
     else c.rect(x + dx, y - 2, 3, humeur === 'peur' ? 4 : 3, '#F8F6F0').rect(x + dx + (regard > 0 ? 1 : regard < 0 ? 0 : i ? 0 : 1), y - 1, 2, 2, ENCRE).rect(x + dx, y - 4 - (humeur === 'peur' ? 1 : 0), 3, 1, cheveux === '#F0F0F4' ? ombre : cheveux);
   });
+  // Le soleil entre : chacun met ses lunettes, même celui qui dort.
+  if (humeur === 'soleil') {
+    c.rect(x + (regard ? regard * 3 - 5 : -7), y - 2, regard ? 10 : 14, 1, ENCRE);
+    for (const dx of yeux) c.rect(x + dx - 1, y - 2, 5, 4, ENCRE).rect(x + dx, y - 1, 2, 1, '#F0C878');
+  }
   const bx = x + regard * 3;
   if (humeur === 'peur') c.ovale(bx, y + 6, 1.6, 2, '#5A1C2C');
   else if (humeur === 'bravo') c.ovale(bx, y + 5.4, 3, 2, '#5A1C2C').rect(bx - 2, y + 4, 4, 1, '#FFFFFF');
