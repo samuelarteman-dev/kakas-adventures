@@ -7,6 +7,7 @@ import type { Evenement } from '../regles/partie';
 import type { Repere } from '../scenes/deroule';
 import type { BruitsDe } from '../son/bruitages';
 import type { NomMusique } from '../son/moteur';
+import type { NomQuartier } from './quartiers';
 
 /** Une scène jouée sans le joueur : l'ouverture, une fin. */
 export interface Scene {
@@ -91,6 +92,8 @@ export interface Fiche {
     readonly titre?: NomMusique;
     /** Les zones qui ont leur propre scène, par numéro. */
     readonly zones?: Readonly<Partial<Record<number, NomMusique>>>;
+    /** Les quartiers qui ont la leur. */
+    readonly quartiers?: Readonly<Partial<Record<NomQuartier, NomMusique>>>;
   };
   /** Hors du jeu, combien de monde on entend, de 0 à 1. */
   foule?(etape: 'titre' | 'reincarnation' | 'ouverture' | 'jeu' | 'fin' | 'score', t: number): number;

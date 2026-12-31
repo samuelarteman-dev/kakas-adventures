@@ -4,12 +4,12 @@ import { REGLAGES_ORIGINE } from '../reglages';
 import { EPURATION, FINS, OUVERTURE, REPERES_OUVERTURE } from '../scenes/deroule';
 import { dessinerFin } from '../scenes/fins';
 import { dessinerOuverture } from '../scenes/ouverture';
-import type { NomMorceau } from '../son/morceaux';
+import type { NomMusique } from '../son/moteur';
 import { TEXTES } from '../textes';
 import type { Fiche, SceneDeFin } from './fiche';
 import { NIVEAU } from './niveau';
 
-const fin = (type: keyof typeof FINS, musique: NomMorceau): SceneDeFin => ({
+const fin = (type: keyof typeof FINS, musique: NomMusique): SceneDeFin => ({
   ...FINS[type],
   ...TEXTES.fins[type],
   musique: () => musique,
@@ -22,7 +22,7 @@ export const EGOUTS: Fiche = {
   monde: NIVEAU,
   reglages: REGLAGES_ORIGINE,
   habits: { rat: 'rat', goutte: 'javel', lingette: 'dans l’eau', passage: 'bouée', kakette: 'sur un nénuphar' },
-  boss: [{ nom: TEXTES.raoulArrive, replique: TEXTES.raoulReplique, attend: 'au sol', musique: 'raoul' }],
+  boss: [{ nom: TEXTES.raoulArrive, replique: TEXTES.raoulReplique, attend: 'au sol', musique: 'funk' }],
   chrono: 'pluie',
   ouverture: { duree: OUVERTURE.duree, reperes: REPERES_OUVERTURE, dessiner: dessinerOuverture },
   fins: {
@@ -33,6 +33,12 @@ export const EGOUTS: Fiche = {
     gameover: fin('gameover', 'adieu'),
   },
   messages: MESSAGES_EGOUTS,
-  musiques: { ouverture: 'ballade', parcours: 'egouts', victoire: 'ballade' },
+  musiques: {
+    ouverture: 'ballade',
+    parcours: 'dub',
+    victoire: 'ballade',
+    // L'air de la ballade revient dans tous, déguisé.
+    quartiers: { siphon: 'gouttes', colonne: 'gouttes', quais: 'dub', villeDesRats: 'fanfare', marche: 'fanfare', champignons: 'tripHop', jouets: 'tripHop', file: 'tripHop', riviere: 'ballade' },
+  },
   caseRecord: 'kaka-record',
 };

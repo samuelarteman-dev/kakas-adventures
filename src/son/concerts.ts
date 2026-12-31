@@ -1,8 +1,14 @@
 // Les musiques du festival, écrites note par note. Six morceaux originaux à 120 battements par minute, puis trois musiques de fin.
-// Chacun a ses instruments et sa batterie à lui : aucun son des niveaux 1 et 2 n'y sert. Sans navigateur, donc testable.
+// Chacun a ses instruments et sa batterie à lui. Celles des égouts et de la station ont leur fichier à part, mais le même orchestre.
+// Sans navigateur, donc testable.
+import * as egouts from './concerts-egouts';
+import * as station from './concerts-station';
 import { accords, chant, hauteurDe, motif, type Note } from './morceaux';
+import type { KitAilleurs, PeauAilleurs, TimbreAilleurs } from './timbres';
 
-export type NomConcert = 'hymne' | 'house' | 'trance' | 'acide' | 'hardcore' | 'rock' | 'finRock' | 'finGuitare' | 'finHarmonica';
+export type NomConcert = 'hymne' | 'house' | 'trance' | 'acide' | 'hardcore' | 'rock' | 'finRock' | 'finGuitare' | 'finHarmonica' | NomConcertEgouts | NomConcertStation;
+export type NomConcertEgouts = 'dub' | 'gouttes' | 'fanfare' | 'tripHop' | 'funk' | 'ballade' | 'adieu';
+export type NomConcertStation = 'bossa' | 'apesanteur' | 'eprouvettes' | 'serre' | 'procedure' | 'valse';
 export type TimbreConcert =
   | 'refrain' | 'large' | 'sourde' // l'hymne : la foule qui chante, de grands accords, une basse ronde
   | 'piano' | 'rebond' | 'sifflet' // la house
@@ -11,8 +17,9 @@ export type TimbreConcert =
   | 'sirene' | 'aspirateur' | 'fusee' // le hardcore
   | 'saturee' | 'etouffee' | 'solo' | 'corde' // le rock
   | 'folk' | 'bouche' // la pop douce
-  | 'harmonica';
-export type Kit = 'stade' | 'maison' | 'transe' | 'sec' | 'broyeur' | 'groupe' | 'balais';
+  | 'harmonica'
+  | TimbreAilleurs;
+export type Kit = 'stade' | 'maison' | 'transe' | 'sec' | 'broyeur' | 'groupe' | 'balais' | KitAilleurs;
 
 export interface NoteConcert extends Note {
   /** 1 si rien n'est dit. */
@@ -30,7 +37,7 @@ export interface VoixConcert {
   echo?: number;
 }
 /** k grosse caisse, c claquement de mains, s caisse claire, h charleston fermé, o ouvert, r bord de caisse, m ferraille, t tambour, b tambourin, y cymbale. */
-export type Peau = 'k' | 'c' | 's' | 'h' | 'o' | 'r' | 'm' | 't' | 'b' | 'y';
+export type Peau = 'k' | 'c' | 's' | 'h' | 'o' | 'r' | 'm' | 't' | 'b' | 'y' | PeauAilleurs;
 export interface Concert {
   genre: string;
   /** Durée d'un pas, en s : une double croche. */
@@ -43,8 +50,14 @@ export interface Concert {
   batterie?: Readonly<Partial<Record<Peau, readonly string[]>>>;
   /** Pour que tous les morceaux sonnent aussi fort les uns que les autres. */
   niveau: number;
+  /** La force de sa batterie. 1 si rien n'est dit. */
+  coups?: number;
   /** Il se joue pendant la partie : calé sur son horloge, et il suit le drop. */
   fete?: boolean;
+  /** Il suit l'horloge de la partie, sans drop : ce qui bat à l'image bat avec lui. */
+  mesure?: boolean;
+  /** De combien il accélère quand Kaka est tout en bas de sa chute. 0,85 : presque deux fois plus vite. */
+  elan?: number;
 }
 
 const PAS_120 = 60 / 120 / 4;
@@ -272,5 +285,7 @@ const FIN_HARMONICA: Concert = {
 
 export const CONCERTS: Readonly<Record<NomConcert, Concert>> = {
   hymne: HYMNE, house: HOUSE, trance: TRANCE, acide: ACIDE, hardcore: HARDCORE, rock: ROCK, finRock: FIN_ROCK, finGuitare: FIN_GUITARE, finHarmonica: FIN_HARMONICA,
+  dub: egouts.DUB, gouttes: egouts.GOUTTES, fanfare: egouts.FANFARE, tripHop: egouts.TRIP_HOP, funk: egouts.FUNK, ballade: egouts.GRANDE_BALLADE, adieu: egouts.ADIEU,
+  bossa: station.BOSSA, apesanteur: station.APESANTEUR, eprouvettes: station.EPROUVETTES, serre: station.SERRE, procedure: station.PROCEDURE, valse: station.GRANDE_VALSE,
 };
 export const estConcert = (nom: string): nom is NomConcert => nom in CONCERTS;

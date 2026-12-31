@@ -7,7 +7,7 @@ import { dessinerCoeur, dessinerCoeurVide, dessinerGrain, dessinerGraineDeVie, d
 import { NIVEAU } from '../src/niveau/niveau';
 import { creerPartie } from '../src/regles/partie';
 import { FINS } from '../src/scenes/deroule';
-import { MORCEAUX } from '../src/son/morceaux';
+import { CONCERTS } from '../src/son/concerts';
 import { TEXTES } from '../src/textes';
 import { R } from './outils';
 
@@ -71,7 +71,9 @@ describe('Textes et quatrième fin', () => {
   });
   it('« Game over » dure 6 secondes, sur la ballade au ralenti', () => {
     expect(FINS.gameover.duree).toBe(6);
-    expect(MORCEAUX.adieu.pas).toBeGreaterThan(MORCEAUX.ballade.pas * 1.3);
-    expect(MORCEAUX.adieu.voix).toBe(MORCEAUX.ballade.voix);
+    const { adieu, ballade } = CONCERTS;
+    expect(adieu.pas).toBeGreaterThan(ballade.pas * 1.3);
+    // Le même air, une octave plus bas : un violoncelle tout seul.
+    expect(adieu.voix[0]!.notes.map((n) => n.hauteur + 12)).toEqual(ballade.voix[0]!.notes.map((n) => n.hauteur));
   });
 });

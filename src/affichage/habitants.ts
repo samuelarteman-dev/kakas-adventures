@@ -13,6 +13,8 @@ import { image, rect, type Ctx } from './images';
 
 /** Ce que les murs savent de la partie. */
 export interface Vie {
+  /** L'horloge de la partie, en s : la musique du combat bat avec elle. */
+  temps: number;
   /** Où est Kaka, en px du monde. */
   kaka: number;
   humeur: Humeur;
@@ -21,7 +23,7 @@ export interface Vie {
   /** Le combat a commencé : on se cache. */
   combat: boolean;
 }
-export const SEUL: Vie = { kaka: 0, humeur: 'calme', depuis: Infinity, combat: false };
+export const SEUL: Vie = { temps: 0, kaka: 0, humeur: 'calme', depuis: Infinity, combat: false };
 
 /** Vers quelle couleur on éteint les habitants, et de combien : ils restent derrière Kaka. */
 const OMBRE: Record<NomQuartier, readonly [string, number]> = {

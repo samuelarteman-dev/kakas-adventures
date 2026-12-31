@@ -28,6 +28,8 @@ import { nouvelleGraine } from './regles/hasard';
 import { Horloge } from './regles/horloge';
 import { categorieDe, imposerTaille, tailleAffichee } from './regles/kaka';
 import { zoneEn } from './regles/monde';
+import { quartierEn, voisinEn, type NomQuartier } from './niveau/quartiers';
+import { eclatDe } from './son/eclat';
 import { avancerPartie, changerVies, commencerZone, copierPartie, creerPartie, etatDuBoss, inviter, lacherSur, lancerLaChasse, lancerRuee, plusDeBoss, type Evenement, type Fin, type Partie } from './regles/partie';
 import { dessinerAccueil, dessinerTourbillon } from './scenes/accueil';
 import { dessinerBoucle } from './scenes/boucle';
@@ -564,6 +566,9 @@ function avancerJeu(): void {
     const scande = partie.chrono <= reglages.chrono.alerte && !plusDeBoss(partie);
     for (const [bruit, force] of clameurs(precedente.temps, partie.temps, reglages, { scande, drop: effets.dropCommande, de: Math.random() })) son.bruit(bruit, force, true);
   }
+  // Pendant la chute, un étage, un voisin, une seconde de sa musique.
+  const voisin = voisinEn(zoneEn(partie.monde, partie.kaka), partie.kaka);
+  if (voisin !== undefined && voisin > (voisinEn(zoneEn(partie.monde, precedente.kaka), precedente.kaka) ?? -1)) son.voisin(voisin);
   animation.avancer(partie, evenements, PAS);
   // Tant que le joueur n'a rien touché, le premier message reste.
   if (partie.lancee) messages.avancer(PAS, reglages);
@@ -598,7 +603,7 @@ function musiqueVoulue(): NomMusique | 'la même' | undefined {
   if (etape === 'ouverture') return fiche.musiques.ouverture;
   if (etape !== 'jeu') return sceneDeFin().musique(etape === 'score' ? Infinity : age);
   switch (etatDuBoss(partie)) {
-    case 'absent': return fiche.musiques.zones?.[zoneEn(partie.monde, partie.kaka)?.numero ?? 0] ?? fiche.musiques.parcours;
+    case 'absent': return fiche.musiques.quartiers?.[quartierEntendu()!] ?? fiche.musiques.zones?.[zoneEn(partie.monde, partie.kaka)?.numero ?? 0] ?? fiche.musiques.parcours;
     case 'combat': return fiche.boss[partie.rang]!.musique;
     case 'à terre': return undefined;
     case 'vaincu': return fiche.musiques.victoire;
@@ -615,10 +620,17 @@ function portesFermees(): boolean {
   return Boolean(partie.fesses.chasse) || (partie.temps < DROP.premier && zoneEn(partie.monde, partie.kaka) === partie.monde.zones[0]);
 }
 
-/** De 0 à 1 : où en est Kaka dans le mur. Plus il grimpe, plus la musique brille. */
-function hauteurDansLeMur(): number {
-  const zone = zoneEn(partie.monde, partie.kaka);
-  return zone?.role === 'montee' ? Math.min(1, Math.max(0, 1 - (partie.kaka.y / TUILE - zone.lig) / zone.lignes)) : 1;
+/** Le quartier dont on entend la musique. Kaka doit y entrer pour de bon : un pas de côté à la frontière ne relance pas tout. */
+let entendu: NomQuartier | undefined;
+const FRONTIERE = 2 * TUILE;
+function quartierEntendu(): NomQuartier | undefined {
+  const { kaka, monde } = partie;
+  const zone = zoneEn(monde, kaka);
+  const [ici, avant, apres] = [0, -FRONTIERE, FRONTIERE].map((dx) => quartierEn(zone, { x: kaka.x + dx })?.cle);
+  if (ici === avant && ici === apres) entendu = ici;
+  // Une autre zone, ou un retour au point de passage : plus de frontière à respecter.
+  else if (entendu !== avant && entendu !== apres) entendu = ici;
+  return entendu;
 }
 
 /** Force de la pluie, de 0 à 1 : dans les égouts, l'orage est le chrono. */
@@ -704,7 +716,7 @@ function image(instant: number): void {
     if (age >= sceneDeFin().duree) montrerScore();
   }
   const enFete = etape === 'jeu' && partie.fesses !== undefined;
-  son.suivre(enFete && partie.lancee ? { temps: partie.temps, drop: effets.dropCommande, eclat: hauteurDansLeMur() } : undefined);
+  son.suivre(etape === 'jeu' && partie.lancee ? { temps: partie.temps, drop: effets.dropCommande, eclat: eclatDe(zoneEn(partie.monde, partie.kaka), partie.kaka) } : undefined);
   const voulue = musiqueVoulue();
   if (voulue !== 'la même') son.musique(voulue);
   son.pluie(pluieVoulue());

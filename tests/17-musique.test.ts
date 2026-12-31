@@ -1,4 +1,4 @@
-// Étape 3 : les trois musiques sont bien écrites, note par note.
+// Les partitions de l'écran titre, de la ballade et de la valse, note par note.
 import { describe, expect, it } from 'vitest';
 import { hauteurDe, lireVoix, MORCEAUX } from '../src/son/morceaux';
 
@@ -57,11 +57,5 @@ describe('Musiques du niveau 2', () => {
       const ecarts = accord.map((h) => Math.min((premiere.hauteur - h + 120) % 12, (h - premiere.hauteur + 120) % 12));
       expect(ecarts.some((e) => e === 0 || e === 2 || e === 3), `mesure ${mesure / 6 + 1}`).toBe(true);
     }
-  });
-  it('ODILE répète sa politesse trois fois, chaque fois un demi-ton plus haut', () => {
-    const { notes } = MORCEAUX.odile.voix[0]!;
-    const phrase = (cran: number): number[] => notes.filter((n) => n.debut >= cran * 64 && n.debut < (cran + 1) * 64).map((n) => n.hauteur - cran);
-    expect(phrase(1)).toEqual(phrase(0));
-    expect(phrase(2)).toEqual(phrase(0));
   });
 });

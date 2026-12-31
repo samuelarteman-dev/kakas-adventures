@@ -3,6 +3,10 @@
 import { DROP, dropEn } from '../regles/battement';
 import type { Concert, Kit, NoteConcert, Peau, TimbreConcert, VoixConcert } from './concerts';
 import { frequence, souffle, souffleBlanc, ton } from './instruments';
+import { chanter, cordePincee, onduler, pincer, synthe } from './lutherie';
+import { CAISSES_AILLEURS, frapperAilleurs, jouerAilleurs, type KitAilleurs } from './timbres';
+
+export { chanter, type Chanteur } from './lutherie';
 
 /** Écrase les crêtes du signal : c'est ce que fait un ampli poussé trop fort. */
 export function courbe(force: number): Float32Array<ArrayBuffer> {
@@ -12,88 +16,6 @@ export function courbe(force: number): Float32Array<ArrayBuffer> {
     points[i] = Math.tanh(x * force) / Math.tanh(force);
   }
   return points;
-}
-
-const cordes = new WeakMap<BaseAudioContext, Map<string, AudioBuffer>>();
-/** Une corde pincée : un peu de souffle qui tourne en rond et perd ses aigus à chaque tour. `eclat` : 0 sourde, 1 claire. */
-function cordePincee(ctx: BaseAudioContext, hauteur: number, duree: number, eclat: number, amorti: number): AudioBuffer {
-  let deja = cordes.get(ctx);
-  if (!deja) cordes.set(ctx, (deja = new Map()));
-  const nom = `${hauteur} ${duree} ${eclat} ${amorti}`;
-  let tampon = deja.get(nom);
-  if (tampon) return tampon;
-  const n = Math.floor(ctx.sampleRate * duree);
-  tampon = ctx.createBuffer(1, n, ctx.sampleRate);
-  const y = tampon.getChannelData(0);
-  const lisse = 0.35 + eclat * 0.5;
-  // Le filtre retarde un peu le son : on le retire de la longueur de la corde, sinon elle sonne faux.
-  const tour = ctx.sampleRate / frequence(hauteur) - (1 - lisse) / lisse;
-  let [passe, doux, graine] = [0, 0, hauteur * 7919 + 1];
-  for (let i = 0; i < n; i++) {
-    let attaque = 0;
-    if (i < tour) {
-      graine = (graine * 16807) % 2147483647;
-      doux += ((graine / 1073741824 - 1) - doux) * (0.25 + eclat * 0.7);
-      attaque = doux * 0.6;
-    }
-    const la = i - tour;
-    const j = Math.floor(la);
-    const retour = la >= 1 ? y[j]! * (1 - (la - j)) + y[j + 1]! * (la - j) : 0;
-    passe += (retour - passe) * lisse;
-    y[i] = attaque + passe * amorti;
-  }
-  deja.set(nom, tampon);
-  return tampon;
-}
-
-/** Les bosses de la bouche, voyelle par voyelle, en Hz. */
-const VOYELLES = { o: [430, 820, 2600], a: [760, 1250, 2700], i: [300, 2200, 3000], u: [330, 700, 2400] } as const;
-export interface Chanteur { de: number; a?: number; duree: number; volume: number; voyelle?: keyof typeof VOYELLES; vers?: keyof typeof VOYELLES; attaque?: number; choeur?: number; vibre?: number }
-/** Une voix, ou toute une foule qui chante la même note, chacun un peu à côté. */
-export function chanter(ctx: BaseAudioContext, sortie: AudioNode, quand: number, { de, a = de, duree, volume, voyelle = 'o', vers = voyelle, attaque = 0.05, choeur = 1, vibre = 0 }: Chanteur): void {
-  const gain = ctx.createGain();
-  gain.gain.setValueAtTime(0.0001, quand);
-  gain.gain.exponentialRampToValueAtTime(volume, quand + Math.min(attaque, duree / 2));
-  gain.gain.setValueAtTime(volume, quand + Math.max(attaque, duree * 0.7));
-  gain.gain.exponentialRampToValueAtTime(0.0001, quand + duree);
-  gain.connect(sortie);
-  const gorge = ctx.createGain();
-  VOYELLES[voyelle].forEach((f, i) => {
-    const bosse = ctx.createBiquadFilter();
-    bosse.type = 'bandpass';
-    bosse.Q.value = [5, 7, 9][i]!;
-    bosse.frequency.setValueAtTime(f, quand);
-    if (vers !== voyelle) bosse.frequency.linearRampToValueAtTime(VOYELLES[vers][i]!, quand + duree * 0.6);
-    const part = ctx.createGain();
-    part.gain.value = [1.5, 1, 0.35][i]!;
-    gorge.connect(bosse).connect(part).connect(gain);
-  });
-  for (let i = 0; i < choeur; i++) {
-    const cordeVocale = ctx.createOscillator();
-    cordeVocale.type = 'sawtooth';
-    const depart = quand + (choeur > 1 ? (i * 0.017) % 0.05 : 0);
-    cordeVocale.frequency.setValueAtTime(de, depart);
-    if (a !== de) cordeVocale.frequency.exponentialRampToValueAtTime(a, quand + duree);
-    cordeVocale.detune.value = choeur > 1 ? ((i * 37) % 53) - 26 : 0;
-    if (vibre) onduler(ctx, cordeVocale.detune, quand, duree, 5.6, vibre);
-    const part = ctx.createGain();
-    part.gain.value = 1 / Math.sqrt(choeur);
-    cordeVocale.connect(part).connect(gorge);
-    cordeVocale.start(depart);
-    cordeVocale.stop(quand + duree + 0.02);
-  }
-}
-
-function onduler(ctx: BaseAudioContext, cible: AudioParam, quand: number, duree: number, vitesse: number, force: number, retard = 0): void {
-  const onde = ctx.createOscillator();
-  const part = ctx.createGain();
-  onde.frequency.value = vitesse;
-  part.gain.setValueAtTime(0, quand);
-  part.gain.setValueAtTime(0, quand + retard);
-  part.gain.linearRampToValueAtTime(force, quand + retard + 0.15);
-  onde.connect(part).connect(cible);
-  onde.start(quand);
-  onde.stop(quand + duree + 0.02);
 }
 
 type Voie = 'net' | 'pompe' | 'ampli' | 'acide' | 'broyeur';
@@ -182,53 +104,6 @@ export class Table {
     gain.setValueAtTime(0.25, quand);
     gain.linearRampToValueAtTime(1, quand + this.pas * 3);
   }
-}
-
-/** Une note de synthé : des ondes désaccordées, un filtre qui s'ouvre puis se referme. */
-function synthe(ctx: BaseAudioContext, sorties: readonly AudioNode[], f: number, quand: number, duree: number, volume: number, o: {
-  ondes: readonly (readonly [OscillatorType, number])[]; attaque?: number; relache?: number; filtre: readonly [de: number, a: number, temps: number]; q?: number; pince?: boolean; glisse?: number | undefined; vibre?: number;
-}): void {
-  const { attaque = 0.005, relache = 0.05, q = 0.8 } = o;
-  const [gain, filtre] = [ctx.createGain(), ctx.createBiquadFilter()];
-  const fin = quand + duree + relache;
-  gain.gain.setValueAtTime(0.0001, quand);
-  gain.gain.linearRampToValueAtTime(volume, quand + Math.min(attaque, duree * 0.6));
-  if (o.pince) gain.gain.exponentialRampToValueAtTime(0.0001, fin);
-  else {
-    gain.gain.setValueAtTime(volume, quand + Math.max(attaque, duree));
-    gain.gain.linearRampToValueAtTime(0, fin);
-  }
-  filtre.type = 'lowpass';
-  filtre.Q.value = q;
-  filtre.frequency.setValueAtTime(o.filtre[0], quand);
-  filtre.frequency.exponentialRampToValueAtTime(o.filtre[1], quand + o.filtre[2]);
-  filtre.connect(gain);
-  for (const s of sorties) gain.connect(s);
-  for (const [forme, desaccord] of o.ondes) {
-    const onde = ctx.createOscillator();
-    onde.type = forme;
-    onde.detune.value = desaccord;
-    if (o.glisse) {
-      onde.frequency.setValueAtTime(o.glisse, quand);
-      onde.frequency.exponentialRampToValueAtTime(f, quand + Math.min(duree * 0.9, 0.06));
-    } else onde.frequency.value = f;
-    if (o.vibre) onduler(ctx, onde.detune, quand, duree + relache, 5.2, o.vibre, 0.12);
-    onde.connect(filtre);
-    onde.start(quand);
-    onde.stop(fin + 0.02);
-  }
-}
-
-function pincer(ctx: BaseAudioContext, sorties: readonly AudioNode[], tampon: AudioBuffer, quand: number, duree: number, volume: number, relache = 0.04): void {
-  const [source, gain] = [ctx.createBufferSource(), ctx.createGain()];
-  source.buffer = tampon;
-  gain.gain.setValueAtTime(volume, quand);
-  gain.gain.setValueAtTime(volume, quand + duree);
-  gain.gain.linearRampToValueAtTime(0, quand + duree + relache);
-  source.connect(gain);
-  for (const s of sorties) gain.connect(s);
-  source.start(quand);
-  source.stop(quand + duree + relache + 0.01);
 }
 
 /** Joue une note de concert. `duree` en s. `eclat` : de 0 à 1, la trance s'éclaire quand Kaka grimpe. `balai` : où en est le filtre acide. */
@@ -352,6 +227,8 @@ function jouer(table: Table, { timbre, volume: v, pompe, echo }: VoixConcert, no
       for (const s of net) gain.connect(s);
       return souffle(ctx, net[0]!, quand, { de: 2600, duree: Math.min(duree, 0.5), volume: volume * 0.12, attaque: 0.04 });
     }
+    default:
+      return jouerAilleurs(ctx, net, timbre, { f, hauteur: note.hauteur, glisse }, quand, duree, volume, eclat);
   }
 }
 
@@ -361,7 +238,7 @@ const clac = (ctx: BaseAudioContext, s: AudioNode, t: number, volume: number): v
   ton(ctx, s, t, { de: 2400, a: 500, duree: 0.014, volume: volume * 0.8, forme: 'square', attaque: 0.001 });
 };
 
-const GROSSES_CAISSES: Record<Kit, (table: Table, t: number, v: number) => void> = {
+const GROSSES_CAISSES: Record<Exclude<Kit, KitAilleurs>, (table: Table, t: number, v: number) => void> = {
   stade: ({ ctx, entree }, t, v) => {
     ton(ctx, entree, t, { de: 130, a: 42, duree: 0.34, volume: 0.6 * v });
     souffle(ctx, entree, t, { de: 260, duree: 0.12, volume: 0.3 * v });
@@ -395,7 +272,7 @@ const GROSSES_CAISSES: Record<Kit, (table: Table, t: number, v: number) => void>
 function frapper(table: Table, kit: Kit, peau: Peau, t: number, v: number): void {
   const { ctx, entree: e } = table;
   switch (peau) {
-    case 'k': return GROSSES_CAISSES[kit](table, t, v);
+    case 'k': return kit in CAISSES_AILLEURS ? CAISSES_AILLEURS[kit as KitAilleurs](ctx, e, t, v) : GROSSES_CAISSES[kit as Exclude<Kit, KitAilleurs>](table, t, v);
     case 'c':
       // Plusieurs mains, jamais tout à fait ensemble.
       for (const d of kit === 'stade' ? [0, 0.009, 0.017, 0.031, 0.044] : [0, 0.011, 0.022]) souffle(ctx, e, t + d, { de: 1500 + d * 9000, duree: kit === 'stade' ? 0.11 : 0.07, volume: 0.26 * v, q: 1.4, attaque: 0.001 });
@@ -425,7 +302,8 @@ function frapper(table: Table, kit: Kit, peau: Peau, t: number, v: number): void
       for (const d of [0, 0.014]) souffle(ctx, e, t + d, { de: 9000, duree: 0.05, volume: 0.05 * v, type: 'highpass', q: 3 });
       return;
     case 'y':
-      souffle(ctx, e, t, { de: 5200, duree: kit === 'transe' ? 0.12 : 1.3, volume: (kit === 'transe' ? 0.05 : 0.13) * v, type: 'highpass', attaque: 0.002 });
+      return souffle(ctx, e, t, { de: 5200, duree: kit === 'transe' ? 0.12 : 1.3, volume: (kit === 'transe' ? 0.05 : 0.13) * v, type: 'highpass', attaque: 0.002 });
+    default: return frapperAilleurs(ctx, e, peau, t, v);
   }
 }
 
@@ -466,7 +344,7 @@ export interface Fenetre {
 
 /** Programme tout ce qui commence dans la fenêtre. Boucle à l'infini, dans les deux sens. */
 export function programmerConcert(table: Table, concert: Concert, { de, a, instant, partie, demande, eclat = 0 }: Fenetre): void {
-  const { pas, longueur, voix, kit, batterie } = concert;
+  const { pas, longueur, voix, kit, batterie, coups = 1 } = concert;
   const boucle = longueur * pas;
   const fete = (t: number): { montee: number; silence: boolean } => (partie === undefined ? { montee: 0, silence: false } : dropEn(t + partie + 1e-4, demande));
   // Pendant la montée, la grosse caisse et la basse se retirent. Pendant le silence, tout le monde.
@@ -481,7 +359,7 @@ export function programmerConcert(table: Table, concert: Concert, { de, a, insta
       if (silence || (montee > 0 && grave.has(v.timbre))) continue;
       jouer(table, v, n, instant(t), n.duree * pas, eclat, 0.5 - 0.5 * Math.cos((n.debut / longueur) * 2 * Math.PI));
     }
-    if (!batterie || !kit) continue;
+    if (!batterie) continue;
     for (let i = 0; i < longueur; i++) {
       if (!dedans(i)) continue;
       const t = base + i * pas;
@@ -490,7 +368,7 @@ export function programmerConcert(table: Table, concert: Concert, { de, a, insta
       for (const [peau, mesures] of Object.entries(batterie) as [Peau, readonly string[]][]) {
         const signe = mesures[Math.floor(i / 16) % mesures.length]![i % 16];
         if (signe === '-' || (montee > 0 && peau !== 'h' && peau !== 'o')) continue;
-        frapper(table, kit, peau, instant(t), signe === 'x' ? 1 : 0.5);
+        frapper(table, kit ?? 'balais', peau, instant(t), (signe === 'x' ? 1 : 0.5) * coups);
         if (peau === 'k') table.pomper(instant(t));
       }
     }

@@ -209,7 +209,7 @@ function dessinerJavel(ctx: Ctx, { x, y, sol, annonce }: Goutte, camera: Point, 
 function vieDesMurs({ partie, effets }: Scene): Vie {
   const { raoul, odile, kaka, temps, lancee } = partie;
   const combat = (raoul !== undefined && raoul.phase !== 'absent' && raoul.phase !== 'vaincu') || (odile !== undefined && !['absente', 's’éteint', 'eteinte'].includes(odile.phase));
-  return { kaka: kaka.x, humeur: effets.humeur, combat, depuis: lancee ? dropEn(temps, effets.dropCommande).depuis : Infinity };
+  return { temps, kaka: kaka.x, humeur: effets.humeur, combat, depuis: lancee ? dropEn(temps, effets.dropCommande).depuis : Infinity };
 }
 
 /** Au centre du club : le grand comptoir, vu de face. Les marches, ce sont deux tables pliantes. */

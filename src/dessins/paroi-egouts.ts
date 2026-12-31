@@ -1,7 +1,6 @@
 // Les murs des égouts, quartier par quartier : une ville de rats, creusée sous les immeubles.
-import type { Quartier } from '../niveau/quartiers';
+import { VOISINS_DE_LA_COLONNE, type Quartier } from '../niveau/quartiers';
 import { MURS_EGOUTS } from '../textes-murs';
-import { TUILE } from '../reglages';
 import { affichette, ardoise, badigeon, graver, neon, plaqueDeRue } from './enseignes';
 import { bec, bords, couler, monterLeMur, percer, trottoir, tuyauDuPlafond, user, type Tuyau } from './batir';
 import { Calque, eteindre, hasard } from './calque';
@@ -77,7 +76,7 @@ const siphon: Peintre = (c, q) => {
 };
 
 // ——— Zone 2 : la colonne. L'immeuble en coupe, un voisin par étage.
-const ETAGE = 10 * TUILE;
+const { premier: PREMIER_ETAGE, ecart: ETAGE } = VOISINS_DE_LA_COLONNE;
 /** À chaque étage : son voisin, sa lumière, son papier peint. */
 const VOISINS = [
   { qui: 'gens/cuisinière', lumiere: '#D89A5E', papier: '#8A4E4A', raye: '#7A4244', chose: 'casserole' },
@@ -97,7 +96,7 @@ const colonne: Peintre = (c, q) => {
   for (let y = 30; y < c.h; y += 80) k.rect(tx - 3, y, 24, 9, '#0C121E').rect(tx - 2, y + 1, 22, 7, '#7A4A44').rect(tx - 2, y + 1, 22, 2, '#A8706A');
   c.reserver(tx - 3, 0, 24, c.h);
   VOISINS.forEach((v, i) => {
-    const y = 78 + i * ETAGE;
+    const y = PREMIER_ETAGE + i * ETAGE;
     // Le plancher de l'étage, vu en coupe, puis la pièce derrière sa fenêtre.
     k.rect(x0, y + 78, x1 - x0, 6, '#0E1522').rect(x0, y + 78, x1 - x0, 1, '#5A6C88').rect(x0, y + 82, x1 - x0, 1, '#28354A');
     const [fx, fl, fh] = [140 + (i % 2) * 34, 96, 66];
@@ -472,6 +471,8 @@ const file: Peintre = (c, q) => {
 };
 
 // ——— Zone 5 : le club. Tout tient dans un écran.
+/** Deux murs d'enceintes encadrent la porte : ils battent la mesure de Raoul. En px de la zone. */
+export const ENCEINTES_DU_CLUB = [[131, 88], [210, 88]] as const;
 const club: Peintre = (c, q) => {
   const [x0, x1] = bords(c, q);
   const k = c.calque;
@@ -506,8 +507,14 @@ const club: Peintre = (c, q) => {
   for (const [x, y, qui, n] of [[283, 143, 'danseur', 1], [313, 143, 'danseur', 2], [343, 143, 'danseur', 3], [371, 143, 'danseur', 4]] as const) c.habitants.push({ qui, x, y, n });
   c.reserver(262, 94, 122, 50);
   const fond = '#26101A';
+  for (const [i, [x, y]] of ENCEINTES_DU_CLUB.entries()) {
+    const pile = eteindre(OBJETS_EGOUTS['mur d’enceintes'](), fond, 0.12);
+    k.coller(pile, x, y);
+    if (!i) c.details.push({ x, y, quoi: 'mur d’enceintes', dessin: pile });
+    c.reserver(x, y, pile.l, pile.h);
+  }
   c.remplir(q, textes([CLUB[4]!, CLUB[1]!, CLUB[7]!], (t, i) => (i === 1 ? neon(t, '#D8E0F0', '#4A5A9A') : affichette(t, 88, i ? '#2C1830' : '#C8A89A', i ? '#F0D8D0' : '#38101C', '#B84A56'))), { min: 0, aLire: 3, haut: 60, bas: 124, graine: 19 });
-  c.remplir(q, objets(fond, 0.22, [['lustre', 62, 100], 'affiche du club : lunettes', ['mur d’enceintes', 82, 145], 'miroir de loge', 'horloge à trois heures', 'affiche du club : disque', 'sacs à main']), { min: 8, aLire: 0, haut: 60, bas: 143, graine: 20 });
+  c.remplir(q, objets(fond, 0.22, [['lustre', 62, 100], 'affiche du club : lunettes', 'miroir de loge', 'horloge à trois heures', 'affiche du club : disque', 'sacs à main']), { min: 8, aLire: 0, haut: 60, bas: 143, graine: 20 });
 };
 
 // ——— Zone 6 : la rivière. Le jour se couche, pas de mur : juste la berge.

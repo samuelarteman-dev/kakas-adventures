@@ -42,6 +42,16 @@ export const QUARTIERS: Partial<Record<NomDecor, readonly Quartier[]>> = {
 /** Là où le grand moment se voit : tout le parcours, mais ni les combats, ni l'arrivée. */
 export const GRAND_MOMENT: ReadonlySet<NomDecor> = new Set<NomDecor>(['siphon', 'colonne', 'grandEgout', 'vieuxReseau', 'cabine', 'conduit', 'labo', 'serre']);
 
+/** Dans la colonne, un voisin tous les dix blocs : le haut du premier étage croisé, et l'écart entre deux, en px depuis le haut de la zone. */
+export const VOISINS_DE_LA_COLONNE = { premier: 78, ecart: 10 * TUILE, combien: 5 } as const;
+/** Devant quel voisin passe Kaka ? Rien s'il n'est devant personne. */
+export function voisinEn(zone: Zone | undefined, { y }: Pick<Point, 'y'>): number | undefined {
+  if (zone?.decor !== 'colonne') return undefined;
+  const { premier, ecart, combien } = VOISINS_DE_LA_COLONNE;
+  const n = Math.floor((y - zone.lig * TUILE - premier) / ecart);
+  return n >= 0 && n < combien ? n : undefined;
+}
+
 /** Le quartier de ce point du monde, en px. Rien au festival : lui, il a ses zones. */
 export function quartierEn(zone: Zone | undefined, { x }: Pick<Point, 'x'>): Quartier | undefined {
   const liste = zone && QUARTIERS[zone.decor];

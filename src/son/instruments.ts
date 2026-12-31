@@ -1,4 +1,4 @@
-// Les instruments : comment chaque note et chaque coup de batterie sonnent. Tout est calculé, rien n'est enregistré.
+// La matière première de tous les sons (une note, un souffle), et les instruments de l'écran titre. Tout est calculé, rien n'est enregistré.
 import type { Morceau, Timbre } from './morceaux';
 
 const bruitBlanc = new WeakMap<BaseAudioContext, AudioBuffer>();
@@ -77,7 +77,7 @@ function brancher(
 
 export const frequence = (hauteur: number): number => 440 * 2 ** ((hauteur - 69) / 12);
 
-/** Une note tenue : attaque, tenue, relâche. Pour les violons, les cuivres et les nappes. */
+/** Une note tenue : attaque, tenue, relâche. Pour les violons et les nappes. */
 function tenue(ctx: BaseAudioContext, sortie: AudioNode, f: number, quand: number, duree: number, volume: number, o: { formes: readonly (readonly [OscillatorType, number])[]; attaque: number; relache: number; filtre: number; vibrato?: number }): void {
   const gain = ctx.createGain();
   const filtre = ctx.createBiquadFilter();
@@ -131,22 +131,10 @@ export function jouerNote(ctx: BaseAudioContext, sortie: AudioNode, timbre: Timb
       return ton(ctx, sortie, quand, { de: f * 4, duree: 0.07, volume: volume * 0.35 });
     case 'claquement':
       return ton(ctx, sortie, quand, { de: f, duree: 0.1, volume, forme: 'square', filtre: 2200 });
-    case 'cuivre':
-      return tenue(ctx, sortie, f, quand, duree, volume * 0.55, { formes: [['sawtooth', -10], ['sawtooth', 9], ['square', 0]], attaque: 0.05, relache: 0.09, filtre: 1500 });
-    case 'gronde':
-      ton(ctx, sortie, quand, { de: f, duree: duree * 1.1, volume, forme: 'sawtooth', attaque: 0.01, filtre: 620 });
-      return ton(ctx, sortie, quand, { de: f * 2, duree, volume: volume * 0.4, forme: 'square', attaque: 0.01, filtre: 900 });
     case 'scie':
       // Une scie musicale : une lame qui tremble large, et qui arrive toujours un peu par en dessous.
       tenue(ctx, sortie, f, quand, duree, volume * 0.62, { formes: [['sine', -7], ['triangle', 6]], attaque: 0.12, relache: 0.22, filtre: 3200, vibrato: 34 });
       return ton(ctx, sortie, quand, { de: f * 0.94, a: f, duree: 0.16, volume: volume * 0.16 });
-    case 'bip':
-      ton(ctx, sortie, quand, { de: f, duree: Math.max(0.12, duree * 1.1), volume, forme: 'triangle' });
-      return ton(ctx, sortie, quand, { de: f, duree: Math.max(0.07, duree * 0.5), volume: volume * 0.3, forme: 'square', filtre: 2600 });
-    case 'automate':
-      // Une boîte à musique sans âme : une note sèche, et le petit clic du mécanisme.
-      ton(ctx, sortie, quand, { de: f, duree: 0.13, volume, forme: 'square', filtre: 3000 });
-      return ton(ctx, sortie, quand, { de: f * 3, duree: 0.03, volume: volume * 0.4 });
   }
 }
 

@@ -15,7 +15,7 @@ export const STATION: Fiche = {
   monde: STATION_MONDE,
   reglages: REGLAGES_STATION,
   habits: { rat: 'aspirobot', goutte: 'désinfectant', lingette: 'dans l’air', passage: 'débouche-toilettes', kakette: 'en apesanteur' },
-  boss: [{ nom: TEXTES_STATION.odileArrive, replique: TEXTES_STATION.odileReplique, attend: 'au plafond', musique: 'odile' }],
+  boss: [{ nom: TEXTES_STATION.odileArrive, replique: TEXTES_STATION.odileReplique, attend: 'au plafond', musique: 'procedure' }],
   chrono: 'cargo',
   reincarnation: {
     duree: REINCARNATION.duree,
@@ -39,7 +39,12 @@ export const STATION: Fiche = {
     },
   },
   messages: MESSAGES_STATION,
-  musiques: { ouverture: 'valse', parcours: 'station', victoire: 'valse' },
+  musiques: {
+    ouverture: 'valse',
+    parcours: 'bossa',
+    victoire: 'valse',
+    quartiers: { cabine: 'bossa', conduit: 'apesanteur', paillasses: 'eprouvettes', quarantaine: 'eprouvettes', cantine: 'eprouvettes', semis: 'serre', jungle: 'serre', compost: 'serre', cargo: 'valse' },
+  },
   bruits: { rat: 'aspirobot', sortieOuverte: 'sas' },
   caseRecord: 'kaka-record-2',
 };

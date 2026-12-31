@@ -5,6 +5,7 @@ import { CONCERTS, estConcert, type Concert, type NomConcert } from './concerts'
 import { programmer, souffleBlanc } from './instruments';
 import { MORCEAUX, type NomMorceau } from './morceaux';
 import { brouhaha, programmerConcert, Table } from './orchestre';
+import { VOISINS_ENTENDUS } from './voisins';
 
 export type NomMusique = NomMorceau | NomConcert;
 
@@ -15,6 +16,9 @@ const VOLUME_MUSIQUE = 0.62;
 const VOLUME_PLUIE = 0.11;
 const VOLUME_CONCERT = 0.62;
 const VOLUME_FOULE = 0.075;
+const VOLUME_VOISIN = 0.55;
+/** Un voisin de la colonne : on l'entend une seconde, à travers sa fenêtre. En s, puis en Hz. */
+const [CHEZ_LE_VOISIN, A_TRAVERS_LA_FENETRE] = [1, 1900];
 /** Le filtre des toilettes : les aigus restent de l'autre côté de la porte. En Hz. */
 const [GRAND_OUVERT, A_TRAVERS_LA_PORTE] = [20000, 330];
 /** Au-delà de ce décalage avec la partie, on recale d'un coup. En dessous, on rattrape sans que ça s'entende. En s. */
@@ -26,7 +30,7 @@ export interface Suivi {
   temps: number;
   /** L'heure d'un drop commandé, en s de la partie. */
   drop: number | undefined;
-  /** De 0 à 1 : où en est Kaka dans le mur. */
+  /** De 0 à 1 : où en est Kaka (voir eclat.ts). */
   eclat: number;
 }
 
@@ -36,8 +40,8 @@ interface Lecture {
   origine: number;
   /** Tout ce qui précède est déjà programmé, en s depuis l'origine. */
   fait: number;
-  /** Pour un concert : sa partition, sa table de mixage, et s'il suit l'horloge de la partie. */
-  concert?: { partition: Concert; table: Table; cale: boolean };
+  /** Pour un concert : sa partition, sa table de mixage, et s'il suit l'horloge de la partie. `pointe` : l'heure où sonnera la première note pas encore programmée. */
+  concert?: { partition: Concert; table: Table; cale: boolean; pointe: number };
 }
 
 export class Son {
@@ -149,19 +153,19 @@ export class Son {
     this.lecture = undefined;
   }
 
-  /** Un concert de la fête prend la partie en marche, au battement près : son premier temps fort est celui du premier drop. */
+  /** Un concert calé prend la partie en marche, au battement près : son premier temps fort est celui du premier drop. */
   private ouvrirConcert(nom: NomConcert, depart = 0): void {
     const { ctx, suivi } = this;
     const partition = CONCERTS[nom];
     const sortie = ctx!.createGain();
     sortie.gain.value = VOLUME_CONCERT;
     sortie.connect(this.porte!);
-    const cale = Boolean(partition.fete && suivi);
+    const cale = Boolean((partition.fete || partition.mesure) && suivi);
     // Avant que Kaka bouge, l'horloge de la partie est arrêtée : le concert tourne tout seul, huit secondes avant son drop.
     const ici = cale ? suivi!.temps - DROP.premier : partition.fete ? -DROP.premier : depart - 0.12;
     const temps = partition.pas * 4;
     const fait = cale && suivi!.temps > 0.3 ? Math.ceil(ici / temps) * temps : ici;
-    this.lecture = { nom, sortie, origine: ctx!.currentTime - ici, fait, concert: { partition, table: new Table(ctx!, sortie, partition), cale } };
+    this.lecture = { nom, sortie, origine: ctx!.currentTime - ici, fait, concert: { partition, table: new Table(ctx!, sortie, partition), cale, pointe: ctx!.currentTime } };
     this.dernier = ctx!.currentTime;
   }
 
@@ -195,6 +199,7 @@ export class Son {
     const { ctx, lecture } = this;
     if (!ctx || !lecture || ctx.state !== 'running') return;
     if (lecture.concert && this.recaler(lecture as Lecture & { nom: NomConcert })) return this.avancer();
+    if (lecture.concert?.partition.elan) return this.accelerer(ctx, lecture, lecture.concert);
     const ici = ctx.currentTime - lecture.origine;
     const jusque = ici + AVANCE;
     if (jusque <= lecture.fait) return;
@@ -202,9 +207,44 @@ export class Son {
     if (lecture.concert) {
       const { partition, table, cale } = lecture.concert;
       const { origine } = lecture;
-      programmerConcert(table, partition, { de, a: jusque, instant: (t) => origine + t, ...(cale && { partie: DROP.premier, demande: this.suivi?.drop }), eclat: this.suivi?.eclat ?? 0 });
+      programmerConcert(table, partition, { de, a: jusque, instant: (t) => origine + t, ...(cale && partition.fete && { partie: DROP.premier, demande: this.suivi?.drop }), eclat: this.suivi?.eclat ?? 0 });
     } else programmer(ctx, lecture.sortie, MORCEAUX[lecture.nom as NomMorceau], lecture.origine, de, jusque);
     lecture.fait = jusque;
+  }
+
+  /** Un morceau qui s'emballe : chaque tranche se joue à l'allure du moment, à la suite de la précédente. */
+  private accelerer(ctx: AudioContext, lecture: Lecture, concert: NonNullable<Lecture['concert']>): void {
+    const { partition, table } = concert;
+    const eclat = this.suivi?.eclat ?? 0;
+    const allure = 1 + partition.elan! * eclat;
+    const [de, depuis, jusque] = [lecture.fait, Math.max(concert.pointe, ctx.currentTime), ctx.currentTime + AVANCE];
+    if (jusque <= depuis) return;
+    const a = de + (jusque - depuis) * allure;
+    programmerConcert(table, partition, { de, a, instant: (t) => depuis + (t - de) / allure, eclat });
+    [lecture.fait, concert.pointe] = [a, jusque];
+  }
+
+  /** Une seconde de la musique d'un voisin. La nôtre lui laisse la place. */
+  voisin(rang: number): void {
+    const { ctx, lecture } = this;
+    const partition = VOISINS_ENTENDUS[rang];
+    if (!ctx || !this.allume || ctx.state !== 'running' || !partition) return;
+    const ici = ctx.currentTime + 0.01;
+    const [fenetre, sortie] = [ctx.createBiquadFilter(), ctx.createGain()];
+    fenetre.type = 'lowpass';
+    fenetre.frequency.value = A_TRAVERS_LA_FENETRE;
+    sortie.gain.setValueAtTime(0, ici);
+    sortie.gain.linearRampToValueAtTime(VOLUME_VOISIN, ici + 0.06);
+    sortie.gain.setValueAtTime(VOLUME_VOISIN, ici + CHEZ_LE_VOISIN - 0.2);
+    sortie.gain.linearRampToValueAtTime(0, ici + CHEZ_LE_VOISIN + 0.12);
+    fenetre.connect(sortie).connect(this.bruits!);
+    const table = new Table(ctx, fenetre, partition);
+    programmerConcert(table, partition, { de: 0, a: CHEZ_LE_VOISIN, instant: (t) => ici + t });
+    if (lecture) {
+      lecture.sortie.gain.setTargetAtTime(VOLUME_CONCERT * 0.45, ici, 0.04);
+      lecture.sortie.gain.setTargetAtTime(VOLUME_CONCERT, ici + CHEZ_LE_VOISIN, 0.15);
+    }
+    window.setTimeout(() => (table.fermer(), sortie.disconnect()), 2500);
   }
 
   /** Un coup qui porte fige la partie quelques centièmes : la musique la rattrape en douceur. Rend vrai si elle a dû repartir. */
@@ -214,7 +254,7 @@ export class Son {
     const maintenant = this.ctx!.currentTime;
     const ecoule = maintenant - this.dernier;
     this.dernier = maintenant;
-    if (!partition.fete || !suivi) return false;
+    if (!(partition.fete || partition.mesure) || !suivi) return false;
     const ecart = maintenant - (suivi.temps - DROP.premier) - lecture.origine;
     if (!cale || Math.abs(ecart) > DECALAGE) {
       const { nom } = lecture;

@@ -2,7 +2,7 @@
 import { Calque, eteindre, hasard } from '../dessins/calque';
 import { bouleAFacettes } from '../dessins/details';
 import type { Detail, Paroi } from '../dessins/paroi';
-import { QUAIS } from '../dessins/paroi-egouts';
+import { ENCEINTES_DU_CLUB, QUAIS } from '../dessins/paroi-egouts';
 import { quartierEn } from '../niveau/quartiers';
 import { TUILE, VUE_LARGEUR } from '../reglages';
 import type { Point, Zone } from '../regles/monde';
@@ -46,8 +46,14 @@ function gresiller(ctx: Ctx, d: Detail, x: number, y: number, t: number): void {
   if (eteint) coller(ctx, image(`néon éteint ${d.dessin.l}`, () => eteindre(d.dessin, '#2A0E20', 0.72)), x, y);
 }
 
+/** Le cône d'une enceinte, au repos ou poussé par la basse. */
+const cone = (r: number): Calque => new Calque(20, 20).ovale(10, 10, 9.5, 9.5, '#0E0812').ovale(10, 10, r, r, r > 7 ? '#6A4E78' : '#4A3A5A').ovale(10, 10, r - 2, r - 2, '#33263F').ovale(10, 10, r * 0.42, r * 0.42, '#8E74A2');
+
 /** La boule tourne, ses reflets courent sur les murs. Pendant le combat, elle tourne toute seule. */
 function auClub(ctx: Ctx, ox: number, oy: number, t: number, vie: Vie): void {
+  // Deux coups par seconde : le tempo exact du disco-funk, sur la même horloge que lui.
+  const r = 7 + Math.round(Math.max(0, 1 - modulo(vie.temps * 2, 1) * 3) * 2);
+  for (const [ex, ey] of ENCEINTES_DU_CLUB) for (const [dx, dy] of [[12, 16], [33, 16], [12, 47], [33, 47]] as const) coller(ctx, image(`cône ${r}`, () => cone(r)), ox + ex + dx - 10, oy + ey + dy - 10);
   for (let i = 0; i < 30; i++) {
     const a = (i / 30) * Math.PI * 2 + t * 0.5;
     if (Math.cos(a) < -0.2) continue;
