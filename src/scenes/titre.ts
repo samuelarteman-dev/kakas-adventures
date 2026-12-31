@@ -1,42 +1,44 @@
-// L'écran titre : l'affiche d'un grand film d'amour. Sur un rebord de toilettes.
+// L'affiche de chaque niveau : un grand film d'amour, dans un égout, dans l'espace, sur le toit d'une cabine.
 import { clignement, collerCaca } from '../affichage/animation';
 import { coller, image, rect, type Ctx } from '../affichage/images';
-import { grainesAuVent, volDOiseaux } from '../affichage/vie';
 import { Calque, couleur, hasard } from '../dessins/calque';
-import { peindreFonds } from '../dessins/decors';
-import { arbre, maison } from '../dessins/details';
+import { plaqueDeRue } from '../dessins/enseignes';
+import { barreaux, BOUCHE, capsule, CHEZ_LUI, FUITE, galerie, GONDOLE, gondoleFlanc, gondoleFond, LANTERNES, lanterneEn } from '../dessins/galerie';
+import { dessinerRatDebout, RAT_DEBOUT, type Regard } from '../dessins/rats';
 import { blocDeTexte, ecrire, largeurTexte } from '../dessins/police';
 import { dessinerCoeur } from '../dessins/bestiaire';
 import { cielNoir, stationDehors } from '../dessins/espace';
 import { dessinerCabine } from '../dessins/prairie';
 import { dessinerTerre } from '../dessins/terre';
 import type { Affiche } from '../niveau/fiche';
-import { VUE_HAUTEUR, VUE_LARGEUR } from '../reglages';
+import { VUE_LARGEUR } from '../reglages';
 import { TEXTES, TEXTES_FESTIVAL } from '../textes';
+import { MURS_EGOUTS } from '../textes-murs';
+import { halo } from './boucle';
 import { bras, tourne } from './outils';
 import { dessinerCouple } from './ouverture';
 import { LEVE_DE_L_AFFICHE } from './ouverture-festival';
 import { dessinerPrairie, feteDeScene, feuDArtifice, type Fusee } from './prairie';
 
-/** Milieu du couple, et hauteur du rebord où il se tient. */
-const COUPLE = { x: 116, y: 187 };
+/** Dans l'espace, le milieu du couple. */
+const COUPLE = { x: 116 } as const;
+const PLAQUE_DU_QUAI = MURS_EGOUTS.plaques[0]!;
 /** Milieu du bouton de départ, au bout de sa chaîne. */
 export const POIGNEE = { x: 266, y: 152 };
 
-/** L'affiche du niveau choisi : le couchant des égouts, ou l'espace. Le titre du jeu ne bouge pas. */
+/** L'affiche du niveau choisi : la galerie, l'espace ou la prairie. Le titre du jeu ne bouge pas. */
 export function dessinerTitre(ctx: Ctx, t: number, { decor, sousTitre }: Affiche): void {
   if (decor === 'espace') dessinerEspace(ctx, t);
   else if (decor === 'prairie') dessinerFeteAuLoin(ctx, t);
-  else dessinerCouchant(ctx, t);
-  poserLeTitre(ctx, sousTitre, decor === 'espace' ? '#0A0E22' : decor === 'prairie' ? '#1A0A34' : '#5A1F3E');
+  else dessinerGalerie(ctx, t);
+  poserLeTitre(ctx, sousTitre, decor === 'espace' ? '#0A0E22' : decor === 'prairie' ? '#1A0A34' : '#06120F');
 
   if (decor === 'espace') tourne(ctx, COUPLE.x, HAUT_DU_VOL + 8, Math.sin(t * 0.5) * 0.24, () => dessinerCouple(ctx, COUPLE.x, HAUT_DU_VOL + 20 + Math.sin(t * 0.9) * 2, t, 27));
   else if (decor === 'prairie') dessinerSurLeToit(ctx, t);
-  else dessinerCouple(ctx, COUPLE.x, COUPLE.y, t, 27);
   const age = (t % 3.2) / 3.2;
   if (age < 0.6) {
     const coeur = image('cœur false', () => dessinerCoeur());
-    const [x, y] = decor === 'espace' ? [COUPLE.x, HAUT_DU_VOL + 16] : decor === 'prairie' ? [TOIT.x, TOIT.y] : [COUPLE.x, COUPLE.y];
+    const [x, y] = decor === 'espace' ? [COUPLE.x, HAUT_DU_VOL + 16] : decor === 'prairie' ? [TOIT.x, TOIT.y] : [EN_GONDOLE.x + 14, EN_GONDOLE.y];
     coller(ctx, coeur, x - 3 + Math.sin(t * 4) * 2, y - 34 - age * 26);
   }
 }
@@ -50,21 +52,107 @@ export function poserLeTitre(ctx: Ctx, phrase: string, encre: string): void {
   coller(ctx, bloc, (VUE_LARGEUR - bloc.width) / 2, 90);
 }
 
-function dessinerCouchant(ctx: Ctx, t: number): void {
-  coller(ctx, image('affiche', affiche), 0, 0);
-  volDOiseaux(ctx, 0, 112, t + 14, 1);
-  grainesAuVent(ctx, -40, 92, t);
-  // Les rayons du soleil brillent sur l'eau de la cuvette.
-  for (let i = 0; i < 16; i++) {
-    const brille = Math.sin(t * 1.6 + i * 2.1);
-    if (brille > 0.55) rect(ctx, 20 + hasard(i, 5) * 340, 100 + hasard(i, 6) * 76, 1, 1, '#FFF8DC');
+/** Les pieds du couple, dans la gondole. */
+const EN_GONDOLE = { x: 104, y: 186 } as const;
+
+/** Une galerie d'égout, et une promenade en gondole. Au bout, la rivière. */
+function dessinerGalerie(ctx: Ctx, t: number): void {
+  coller(ctx, image('galerie', galerie), 0, 0);
+  // Les lanternes tremblent un peu, et l'eau les répète.
+  for (const [i, lampe] of LANTERNES.entries()) {
+    const { x, y, r } = lanterneEn(lampe);
+    const force = 0.13 + 0.03 * Math.sin(t * 7 + i * 2.3) + 0.02 * Math.sin(t * 17 + i);
+    halo(ctx, x, y, r * 1.7, '#FFC060', force);
+    rect(ctx, x - r / 6, y - r / 5, r / 3, r / 2.6, '#FFF0B0');
+    rect(ctx, x - r / 6 - 1, y - r / 5 - 1, r / 3 + 2, 1, '#0A1614');
   }
-  // La chaîne de la chasse d'eau descend derrière le titre.
+  for (let i = 0; i < 34; i++) {
+    const p = hasard(i, 1321);
+    const y = FUITE.y + 8 + p * p * 74;
+    const large = (y - FUITE.y) * 1.25;
+    const brille = Math.sin(t * (1.2 + hasard(i, 1322)) + i * 1.7);
+    if (brille < 0.1) continue;
+    const pres = i % 3 === 0;
+    const x = FUITE.x + (pres ? (hasard(i, 1323) - 0.5) * 12 * (1 + p) : (hasard(i, 1323) - 0.5) * 2 * large) + Math.sin(t + i) * 1.5;
+    rect(ctx, x, y, 2 + p * 9 * brille, 1, pres ? '#FFD890' : i % 3 === 1 ? '#6AA888' : '#3E7E66');
+  }
+  // La lune et la pluie tombent par la bouche ouverte.
+  ctx.fillStyle = '#A8C8F0';
+  ctx.globalAlpha = 0.11 + 0.015 * Math.sin(t * 0.8);
+  for (const e of [0, 7]) {
+    ctx.beginPath();
+    ctx.moveTo(BOUCHE.x - 20 + e, 13);
+    ctx.lineTo(BOUCHE.x + 20 - e, 13);
+    ctx.lineTo(162 - e * 2, 198);
+    ctx.lineTo(72 + e * 2, 198);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 0.7;
+  for (let i = 0; i < 26; i++) {
+    const p = (hasard(i, 1331) + t * (1.1 + hasard(i, 1332) * 0.4)) % 1;
+    rect(ctx, BOUCHE.x - 17 + hasard(i, 1333) * 34 + p * (hasard(i, 1334) * 56 - 6), 8 + p * 184, 1, 5 + p * 4, '#C8DCF4');
+  }
+  ctx.globalAlpha = 1;
+  // Le tuyau fuit, goutte après goutte.
+  const chute = (t * 0.8) % 1;
+  if (chute < 0.7) rect(ctx, 318, 84 + (chute / 0.7) ** 2 * 112, 2, 3, '#8AB8A8');
+  else for (const d of [-1, 1]) rect(ctx, 318 + d * (chute - 0.7) * 24, 194 - Math.sin(((chute - 0.7) / 0.3) * Math.PI) * 6, 1, 1, '#B8D8C8');
+
+  // Raoul, derrière ses barreaux : deux yeux, deux dents. Il cligne. Il a tout son temps.
+  const { x: rx, y: ry } = CHEZ_LUI;
+  const regard = Math.round(Math.sin(t * 0.5) * 1.6);
+  // À peine plus clair que le noir : une grosse tête, deux oreilles.
+  rect(ctx, rx - 22, ry - 12, 44, 58, '#0C0F12'), rect(ctx, rx - 18, ry - 17, 36, 6, '#0C0F12'), rect(ctx, rx - 22, ry - 24, 11, 12, '#0C0F12'), rect(ctx, rx + 11, ry - 24, 11, 12, '#0C0F12');
+  for (const cote of [-1, 1]) {
+    const [ex, l] = [rx + cote * 11, 11];
+    if (clignement(t, 1.7)) rect(ctx, ex - l / 2, ry + 2, l, 1, '#7A3A10');
+    else {
+      halo(ctx, ex, ry + 1, 11, '#FF7A1E', 0.1);
+      rect(ctx, ex - l / 2, ry - 1, l, 5, '#FF8A1E'), rect(ctx, ex - l / 2 + 1, ry - 3, l - 2, 9, '#FF8A1E'), rect(ctx, ex - l / 2 + 2, ry - 2, l - 5, 3, '#FFC860');
+      rect(ctx, ex - 1 + regard, ry - 2, 3, 7, '#1A0604');
+    }
+  }
+  rect(ctx, rx - 14, ry + 13, 28, 2, '#3A1010');
+  for (const x of [rx - 9, rx + 1]) rect(ctx, x, ry + 14, 9, 16, '#FFF6CF'), rect(ctx, x + 7, ry + 14, 2, 16, '#D8C98E'), rect(ctx, x, ry + 29, 9, 1, '#D8C98E');
+  coller(ctx, image('barreaux', barreaux), 0, 0);
+  const plaque = image('plaque du quai', () => plaqueDeRue(PLAQUE_DU_QUAI));
+  coller(ctx, plaque, VUE_LARGEUR - plaque.width - 6, 86);
+
+  // Sur le quai, l'accordéoniste. Il connaît leur chanson.
+  const rat = (tenue: 'accordéon' | 'marin', vue: number, regarde: Regard, x: number, sol: number): void => coller(ctx, image(`rat ${tenue} ${vue} ${regarde}`, () => dessinerRatDebout(tenue, vue, regarde)), x - RAT_DEBOUT.x, sol - RAT_DEBOUT.sol);
+  rat('accordéon', Math.floor(t * 1.6) % 2, -1, 326, 209);
+  if ((t * 0.5) % 1 < 0.7) {
+    const p = ((t * 0.5) % 1) / 0.7;
+    const [nx, ny] = [304 - p * 20 + Math.sin(p * 9) * 3, 170 - p * 26];
+    ctx.globalAlpha = 1 - p;
+    rect(ctx, nx, ny, 3, 2, '#F8E8C0'), rect(ctx, nx + 2, ny - 6, 1, 7, '#F8E8C0'), rect(ctx, nx + 3, ny - 6, 2, 2, '#F8E8C0');
+    ctx.globalAlpha = 1;
+  }
+
+  // La gondole : un rouleau vide, une bougie dans une capsule, et un rat qui pousse.
+  const [gx, gy] = [EN_GONDOLE.x - GONDOLE.l / 2 - 6, EN_GONDOLE.y - GONDOLE.plancher + Math.sin(t * 1.1) * 1.2];
+  const roulis = Math.sin(t * 0.9) * 0.012;
+  tourne(ctx, EN_GONDOLE.x, 190, roulis, () => {
+    coller(ctx, image('gondole, fond', gondoleFond), gx, gy);
+    rat('marin', Math.floor(t * 0.7) % 2, 1, 40, gy + 32);
+    dessinerCouple(ctx, EN_GONDOLE.x + 14, gy + GONDOLE.plancher - 2, t, 27);
+    const [bx, by] = [gx + 146, gy + 14];
+    halo(ctx, bx + 9, by - 1, 20 + Math.sin(t * 9), '#FFD070', 0.14);
+    coller(ctx, image('capsule', capsule), bx, by);
+    const f = Math.floor(t * 9) % 3;
+    rect(ctx, bx + 8 + (f === 1 ? 1 : 0), by - 5 - (f === 2 ? 1 : 0), 2, 6, '#FFB040'), rect(ctx, bx + 8, by - 2, 3, 3, '#FFE9A0');
+    coller(ctx, image('gondole, flanc', gondoleFlanc), gx, gy);
+  });
+  // L'eau lèche le carton. Il tient. Pour l'instant.
+  for (let x = gx + 14; x < gx + 176; x += 3) rect(ctx, x, 203 + Math.round(Math.sin(x * 0.2 + t * 2.4)), 3, 1, (x | 0) % 4 ? '#5A9C78' : '#A8D8B4');
+  for (let y = 205; y < 216; y += 2) for (let x = gx + 24; x < gx + 166; x += 8) if (hasard(x | 0, y, 1341) > 0.45) rect(ctx, x + Math.sin(t * 1.6 + y) * 2, y, 6, 1, y < 210 ? '#8A8464' : '#3E5A48');
+
+  // La chaîne du bouton pend de la voûte.
   const balance = Math.sin(t * 1.3) * 1.5;
   for (let y = 0; y < POIGNEE.y - 4; y += 4) {
     const x = POIGNEE.x + balance * (y / POIGNEE.y);
-    rect(ctx, x - 1, y, 3, 4, '#5B3A22');
-    rect(ctx, x, y + (y % 8 ? 0 : 1), 1, 2, '#FFE9A8');
+    rect(ctx, x - 1, y, 3, 4, '#0A1614');
+    rect(ctx, x, y + (y % 8 ? 0 : 1), 1, 2, '#D8E4DC');
   }
 }
 
@@ -154,33 +242,4 @@ function grandTitre(mot: string): Calque {
   c.teinter('#FFE2B8', (x, y) => vide(x, y - 1) && !vide(x + 2, y) && !vide(x - 1, y) && x % 9 < 6);
   // Le contour sombre bouche les petits creux, le clair ne fait que le tour du mot.
   return c.contour('#3B1F0E').contour('#3B1F0E').contour('#FFF3DC');
-}
-
-function affiche(): Calque {
-  const c = new Calque(VUE_LARGEUR, VUE_HAUTEUR);
-  const [ciel, collines] = peindreFonds('riviere', false);
-  c.coller(ciel, -40, -14).coller(collines, -30, -8);
-  // Au loin, le village où l'on ne tire jamais la chasse après minuit.
-  for (const [x, y, eglise] of [[196, 141, false], [330, 142, false], [346, 128, true], [363, 139, false]] as const) {
-    maison(c, x, y, eglise);
-    c.rect(x - 3, y + (eglise ? -2 : 3), 3, 4, '#FFD9A0');
-    // La colline cache le pied des murs.
-    c.rect(x - 9, 153, 20, 14, '#96446F');
-  }
-  for (const [x, y, r] of [[14, 152, 10], [34, 156, 8], [178, 152, 8], [210, 154, 6], [316, 154, 7], [378, 150, 9]] as const) arbre(c, x, y, r);
-  for (let y = 158; y < 184; y += 6) for (let x = 0; x < c.l; x++) if (hasard(x >> 2, y, 3) > 0.78) c.point(x, y + Math.round(Math.sin(x * 0.05)), '#A8527C');
-  // Un soleil énorme, juste derrière eux.
-  const [sx, sy, r] = [COUPLE.x, 160, 50];
-  for (let y = sy - r - 5; y < VUE_HAUTEUR; y++) {
-    for (let x = sx - r - 5; x <= sx + r + 5; x++) {
-      const d = Math.hypot(x - sx, y - sy);
-      if (d <= r) c.point(x, y, d > r - 5 ? '#FFE9A0' : '#FFF8DC');
-      else if (d <= r + 4 && (x + y) % 2 === 0) c.point(x, y, '#FFE9A0');
-    }
-  }
-  // Le rebord de porcelaine, d'un bout à l'autre de l'écran.
-  c.rect(0, 185, c.l, 31, '#46677D').rect(0, 186, c.l, 30, '#E4F0F6').rect(0, 187, c.l, 4, '#FFFFFF').rect(0, 199, c.l, 1, '#9BBBCD').rect(0, 200, c.l, 16, '#BCD5E1').rect(0, 200, c.l, 3, '#A5C4D4');
-  for (let x = 0; x < c.l; x++) if (hasard(x >> 3, 9) > 0.7) c.rect(x, 193, 1, 1, '#FFFFFF');
-  for (const x of [COUPLE.x - 14, COUPLE.x + 14]) c.rect(x - 9, 188, 19, 2, '#A5C4D4');
-  return c;
 }

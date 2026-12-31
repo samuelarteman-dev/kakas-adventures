@@ -8,6 +8,7 @@ export type NomBruit =
   | 'passage' | 'eau' | 'goutte' | 'bouchon' | 'alerte' | 'porte' | 'gratte' | 'charge' | 'percute' | 'dent' | 'rugit'
   | 'croque' | 'vie' | 'battement' | 'grille' | 'chasse' | 'plouf' | 'pop' | 'coeur' | 'glisse' | 'vanne'
   | 'poussee1' | 'poussee2' | 'poussee3' | 'bulleDEau' | 'aspirobot' | 'aspiration' | 'etouffe' | 'bouton' | 'sas' | 'bip'
+  | 'course' | 'journal' | 'tuyauterie'
   | BruitDuFestival;
 
 export type BruitsDe = Partial<Record<Evenement, NomBruit | readonly NomBruit[]>>;
@@ -190,6 +191,25 @@ export const BRUITAGES: Record<NomBruit, Fabrique> = {
   bip: (c, s, t) => {
     ton(c, s, t, { de: 1047, duree: 0.09, volume: 0.1 });
     ton(c, s, t, { de: 1047, duree: 0.05, volume: 0.035, forme: 'square', filtre: 3000 });
+  },
+  // L'ouverture des égouts : des charentaises pressées, un journal, et deux voyageurs dans la fonte.
+  course: (c, s, t) => {
+    for (let i = 0; i < 9; i++) {
+      ton(c, s, t + i * 0.13, { de: i % 2 ? 150 : 175, a: 70, duree: 0.06, volume: 0.26 });
+      souffle(c, s, t + i * 0.13, { de: 900, duree: 0.03, volume: 0.15 });
+    }
+  },
+  journal: (c, s, t) => {
+    for (let i = 0; i < 5; i++) souffle(c, s, t + i * 0.045 + (i > 2 ? 0.08 : 0), { de: 3200 + (i % 2) * 1600, a: 2200, duree: 0.07, volume: 0.17, type: 'highpass' });
+  },
+  tuyauterie: (c, s, t) => {
+    // Chaque coude sonne, de plus en plus bas.
+    souffle(c, s, t, { de: 900, a: 320, duree: 1.3, volume: 0.24, attaque: 0.1, q: 1.4 });
+    [0.1, 0.28, 0.47, 0.72, 0.9, 1.15].forEach((d, i) => {
+      ton(c, s, t + d, { de: 620 - i * 62, a: 580 - i * 62, duree: 0.2, volume: 0.09, forme: 'triangle' });
+      ton(c, s, t + d, { de: (620 - i * 62) * 2.76, duree: 0.09, volume: 0.035 });
+    });
+    ton(c, s, t + 1.2, { de: 900, a: 1500, duree: 0.7, volume: 0.045 });
   },
   ...BRUITS_DU_FESTIVAL,
 };

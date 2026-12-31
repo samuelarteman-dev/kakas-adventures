@@ -424,3 +424,7 @@ Deux documents l'ont dessiné. Le second (« version 2 ») remplace le premier l
 - Les cinq voisins de la colonne écoutent chacun leur truc : la cuisinière une java, le quatrième sa gymnastique, Kévin sifflote, le deuxième un opéra, et le chat du premier marche sur le piano. Le sous-sol n'a pas de musique : c'est chez Kaka.
 - La partie perdue garde la ballade au ralenti, au violoncelle.
 - L'écran titre général garde sa musique d'avant : elle n'est ni aux égouts, ni à la station.
+- Sur l'affiche, le bouton « Tirer la chasse » reste où il était. Raoul est donc à droite du bouton, et l'accordéoniste joue devant son arche : il lui tourne le dos, il n'a pas choisi la meilleure place.
+- La phrase et le nom du niveau sont gravés sur la plaque d'égout, bien au milieu, dans un métal uni : les picots de la fonte restent autour, sinon on ne lit rien.
+- Dans la rue, la caméra part de la plaque et remonte l'immeuble. Sur une image fixe, cinq étages et une plaque lisible ne tenaient pas ensemble.
+- L'ouverture se termine dans le vrai décor du siphon, à l'endroit exact où le jeu commence : le rideau se referme et se rouvre sur la même image.

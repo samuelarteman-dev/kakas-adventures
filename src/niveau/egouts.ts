@@ -18,7 +18,7 @@ const fin = (type: keyof typeof FINS, musique: NomMusique): SceneDeFin => ({
 
 export const EGOUTS: Fiche = {
   nom: TEXTES.egouts,
-  affiche: { decor: 'couchant', sousTitre: TEXTES.sousTitre },
+  affiche: { decor: 'galerie', sousTitre: TEXTES.sousTitre },
   monde: NIVEAU,
   reglages: REGLAGES_ORIGINE,
   habits: { rat: 'rat', goutte: 'javel', lingette: 'dans l’eau', passage: 'bouée', kakette: 'sur un nénuphar' },

@@ -12,12 +12,13 @@ import { BRUITAGES } from '../src/son/bruitages';
 const croissant = (moments: readonly number[]): boolean => moments.every((m, i) => i === 0 || m > moments[i - 1]!);
 
 describe("Scène d'ouverture", () => {
-  it('dure 12 secondes au maximum', () => {
-    expect(OUVERTURE.duree).toBeLessThanOrEqual(12);
+  it('dure 18 secondes, en huit plans de la longueur demandée', () => {
+    const { fenetre, porte, cuvette, eau, chaine, immeuble, siphon, duree } = OUVERTURE;
+    const coupes = [0, fenetre, porte, cuvette, eau, chaine, immeuble, siphon, duree];
+    expect(coupes.slice(1).map((c, i) => Math.round((c - coupes[i]!) * 10) / 10)).toEqual([3, 2, 1.5, 3, 2, 3.5, 2, 1]);
   });
   it('déroule ses moments dans l’ordre du document', () => {
-    const { chute, plouf, coeur, chasse, glisse, lachent, aspiree, regard, lache, duree } = OUVERTURE;
-    expect(croissant([chute, plouf, coeur, chasse, glisse, lachent, aspiree, regard, lache, duree])).toBe(true);
+    expect(croissant(Object.values(OUVERTURE))).toBe(true);
   });
 });
 

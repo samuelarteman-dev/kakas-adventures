@@ -46,7 +46,7 @@ export interface SceneDeFin extends Scene {
 
 /** L'affiche du niveau, derrière sa porte. */
 export interface Affiche {
-  decor: 'couchant' | 'espace' | 'prairie';
+  decor: 'galerie' | 'espace' | 'prairie';
   sousTitre: string;
 }
 

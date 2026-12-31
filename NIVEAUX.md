@@ -4,7 +4,7 @@
 
 ## Les cinq ingrédients
 
-1. **Une ouverture animée** : ils naissent, ils s'aiment, on les sépare. 12 secondes au maximum, 18 pour le festival. Avant elle, à partir du niveau 2, la réincarnation : 8 secondes au maximum.
+1. **Une ouverture animée** : ils naissent, ils s'aiment, on les sépare. 18 secondes au maximum. Avant elle, à partir du niveau 2, la réincarnation : 8 secondes au maximum.
 2. **Un parcours avec une seule grande règle nouvelle.** Tout le reste se joue comme avant.
 3. **Au moins un boss**, à toucher trois fois. Le festival en a deux.
 4. **Des retrouvailles**, avec une variante si Kaka arrive minuscule.

@@ -5,29 +5,48 @@ import type { NomBruit } from '../son/bruitages';
 /** Un bruitage à jouer à un moment précis de la scène, en s. */
 export type Repere = readonly [moment: number, bruit: NomBruit];
 
-/** L'ouverture : 12 secondes au maximum. Chaque valeur est le début d'un moment, en s. */
+/** L'ouverture des égouts, en huit plans. Chaque valeur est le début d'un moment, en s. */
 export const OUVERTURE = {
-  chute: 1.1, // ils apparaissent sous l'arrondi rose
-  main: 2.95, // gros plan sur leurs mains
-  plouf: 5, // ils touchent l'eau
-  coeur: 5.5,
-  chasse: 6.7,
-  glisse: 7.3, // le courant les écarte
-  lachent: 8, // leurs mains se quittent
-  aspiree: 8.9, // Kakette a disparu, Kaka tient le bord
-  regard: 9.1, // il regarde le trou
-  lache: 10.3, // il lâche prise
-  duree: 11.5,
+  leve: 1.7, // 1. la rue : la caméra quitte la plaque et remonte l'immeuble
+  fenetre: 3, // 2. la fenêtre
+  court: 3.55, // derrière la vitre, il passe
+  porte: 5, // 3. la porte claque
+  tombe: 5.35, // le pyjama
+  journal: 5.85,
+  cuvette: 6.5, // 4. vu du fond
+  fesses: 7,
+  chute: 8.3, // ils tombent, main dans la main
+  eau: 9.5, // 5. dans l'eau
+  coeur: 10.2,
+  chaine: 11.5, // 6. la chasse
+  chasse: 11.95,
+  courant: 12.3, // l'eau rugit, et tout ralentit
+  lachent: 13.9, // leurs mains se quittent
+  immeuble: 15, // 7. l'immeuble en coupe
+  separe: 16.2, // elle à droite, lui tout droit
+  siphon: 17, // 8. il atterrit
+  pose: 17.22,
+  duree: 18,
 } as const;
 
 export const REPERES_OUVERTURE: readonly Repere[] = [
-  [OUVERTURE.chute - 0.1, 'pop'],
-  [OUVERTURE.plouf, 'plouf'],
+  [0.1, 'goutte'],
+  [0.9, 'goutte'],
+  [1.6, 'goutte'],
+  [OUVERTURE.court, 'course'],
+  [OUVERTURE.porte, 'claque'],
+  [OUVERTURE.tombe + 0.2, 'floc'],
+  [OUVERTURE.journal, 'journal'],
+  [OUVERTURE.fesses, 'installe'],
+  [OUVERTURE.chute, 'pop'],
+  [OUVERTURE.eau, 'plouf'],
   [OUVERTURE.coeur, 'coeur'],
+  [OUVERTURE.chaine + 0.3, 'verrou'],
   [OUVERTURE.chasse, 'chasse'],
   [OUVERTURE.lachent, 'glisse'],
-  [OUVERTURE.lache, 'glisse'],
-  [OUVERTURE.lache + 0.75, 'plouf'],
+  [OUVERTURE.immeuble, 'tuyauterie'],
+  [OUVERTURE.siphon, 'pop'],
+  [OUVERTURE.pose, 'atterrissage'],
 ];
 
 export const ENTIER = { saut: 0.7, pose: 1.4, mains: 1.7, coeur: 2.3, glissade: 3, fonte: 4, bulles: 7, duree: 10 } as const;

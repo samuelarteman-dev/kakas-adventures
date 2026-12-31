@@ -218,7 +218,7 @@ export function volDOiseaux(ctx: Ctx, x: number, y: number, t: number, rang: num
 }
 
 /** Des graines de pissenlit dérivent dans la lumière du soir. */
-export function grainesAuVent(ctx: Ctx, x: number, y: number, t: number): void {
+function grainesAuVent(ctx: Ctx, x: number, y: number, t: number): void {
   for (let i = 0; i < 12; i++) {
     const [gx, gy] = [x + modulo(hasard(i, 392) * FOND_L + t * (7 + hasard(i, 393) * 9), FOND_L), y + hasard(i, 394) * 90 + Math.sin(t * 0.9 + i) * 8];
     rect(ctx, gx, gy, 1, 1, '#FFF4DC');

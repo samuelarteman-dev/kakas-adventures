@@ -257,7 +257,7 @@ export function maison(c: Calque, x: number, y: number, eglise = false): void {
   else c.rect(x - 7, y - 4, 15, 22, mur).rect(x + 4, y - 4, 4, 22, ombre).forme([[x - 9, y - 4], [x, y - 12], [x + 9, y - 4]], toit).rect(x + 4, y - 13, 2, 6, toit);
 }
 
-export function arbre(c: Calque, x: number, y: number, r: number): void {
+function arbre(c: Calque, x: number, y: number, r: number): void {
   c.rect(x - 1, y, 3, 20, VILLAGE_TEINTES[2]).ovale(x, y - 3, r, r * 0.8, '#8A3C68').ovale(x - 2, y - 5, r * 0.6, r * 0.45, '#AE5076');
 }
 
