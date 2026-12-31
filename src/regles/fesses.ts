@@ -277,7 +277,9 @@ export function avancerFesses(f: Fesses, c: Contexte, reglages: Reglages): { eve
     f.lieu = lieu.numero;
     f.paires = f.paires.filter((p) => p.invitee);
     projectiles = projectiles.filter((p) => p.de === 0 || p.depart <= temps || f.paires.some((q) => q.numero === p.de));
-    Object.assign(f, { chasse: undefined, vague: undefined, houle: undefined, suivante: Math.max(f.suivante, temps + (avant < 0 ? 0 : 0.6)) });
+    // Au tout premier pas, rien à effacer : si une chasse gargouille déjà, c'est qu'un bouton d'essai l'a demandée.
+    if (avant >= 0) Object.assign(f, { chasse: undefined, vague: undefined, houle: undefined, suivante: Math.max(f.suivante, temps + 0.6) });
+    else f.suivante = Math.max(f.suivante, temps);
   }
   if (f.vague && vagueFinie(f.vague, temps, f.milieu, [lieu.gauche, lieu.droite], c.monde, reglages)) f.vague = undefined;
   if (f.houle !== undefined && temps - f.houle > dureeDeLaHoule(reglages)) f.houle = undefined;

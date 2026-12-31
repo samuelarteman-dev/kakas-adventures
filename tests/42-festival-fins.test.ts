@@ -181,10 +181,10 @@ describe('La page d’essai', () => {
       expect(p.fesses!.paires.map((q) => [q.nom, q.phase])).toEqual([[nom, 'descend']]);
     }
   });
-  it('un bouton « Chasse » : une vague suit, une seule', () => {
+  it.each([0, 0.1])('un bouton « Chasse », même avant le premier pas de Kaka : une vague suit, une seule (après %s s)', (attente) => {
     const p = commencerZone(FESTIVAL_MONDE, RF, RANGEE, 100);
     p.lancee = true;
-    jouer(p, 0.1);
+    jouer(p, attente);
     expect(lancerLaChasse(p)).toEqual(['chasse']);
     expect(lancerLaChasse(p)).toEqual([]);
     jouer(p, RF.chasse.gargouille + 0.1);
