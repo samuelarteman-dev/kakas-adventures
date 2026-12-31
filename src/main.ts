@@ -28,7 +28,8 @@ import { nouvelleGraine } from './regles/hasard';
 import { Horloge } from './regles/horloge';
 import { categorieDe, imposerTaille, tailleAffichee } from './regles/kaka';
 import { zoneEn } from './regles/monde';
-import { quartierEn, voisinEn, type NomQuartier } from './niveau/quartiers';
+import { QUARTIERS, quartierEn, voisinEn, type NomQuartier } from './niveau/quartiers';
+import { commencerQuartier } from './panneau/aller';
 import { eclatDe } from './son/eclat';
 import { avancerPartie, changerVies, commencerZone, copierPartie, creerPartie, etatDuBoss, inviter, lacherSur, lancerLaChasse, lancerRuee, plusDeBoss, type Evenement, type Fin, type Partie } from './regles/partie';
 import { dessinerAccueil, dessinerTourbillon } from './scenes/accueil';
@@ -512,7 +513,23 @@ if (ESSAI) {
       voir('Passage 3 : la boucle', () => (son.musique('finGuitare'), changerEtape('boucle'))),
     ],
   };
-  const niveaux = NIVEAUX.map((n, i) => ({ nom: n.nom, zones: n.monde.zones, reglages: reglagesDe[i]!, origine: n.reglages, ...propres[i]!, essais: [scenes, ...(propres[i]!.essais ?? [])] }));
+  /** Un bouton par quartier. Le festival n'en a pas : ses zones ont déjà les leurs. */
+  const quartiers = ({ monde }: Fiche) => monde.zones.flatMap((zone) => (QUARTIERS[zone.decor] ?? []).map((q) => ({
+    nom: q.nom,
+    agir: () => {
+      const taille = enJeu() ? partie.kaka.taille : partie.passage.taille;
+      son.demarrer();
+      commencer(commencerQuartier(fiche.monde, reglages, zone, q, taille, graine()));
+    },
+  })));
+  const grandMoment = { titre: 'Déclencher', boutons: [{ nom: 'Grand moment', agir: () => essayer(() => void (effets.dropCommande = partie.temps + 0.05)) }] };
+  const niveaux = NIVEAUX.map((n, i) => {
+    const liste = quartiers(n);
+    return {
+      nom: n.nom, zones: n.monde.zones, reglages: reglagesDe[i]!, origine: n.reglages, ...propres[i]!,
+      essais: [...(liste.length ? [{ titre: 'Aller dans un quartier', boutons: liste }, grandMoment] : []), scenes, ...(propres[i]!.essais ?? [])],
+    };
+  });
   panneau = creerPanneau(scene, niveaux, rang, {
     choisirNiveau(nouveau) {
       mode = 'seul';

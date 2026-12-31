@@ -406,3 +406,21 @@ Deux documents l'ont dessiné. Le second (« version 2 ») remplace le premier l
 - La phrase « Kévin a faim. Tout recommence. » reste 3,2 secondes à l'écran. La main porte le pyjama rayé, et le nœud rouge reste sur la tomate : c'est tout ce que le jeu dira.
 - L'étincelle de l'écran titre fait son tour en 16 secondes : station, scène, cuvette, galerie, tuyau, cœur de bulles, station.
 - Un écran n'obéit qu'à un appui neuf, 0,45 seconde après son arrivée. Une touche tenue qui se répète ne compte jamais.
+
+**Partie 3 : les outils communs**
+
+- Un « quartier » est du décor : le mur, la matière des blocs, le liseré, les objets perdus et la musique le suivent. Les règles, elles, n'en savent rien. Tout est dans `src/niveau/quartiers.ts`.
+- Dans la colonne, le tuyau de la chasse d'en haut est vertical : la bosse descend avec Kaka au lieu de courir sous le plafond.
+- La pluie du décor passe à moitié devant les murs peints, sinon elle raye les textes. Le chrono, lui, ne change pas.
+- Le pilier entre deux quartiers compte pour un détail à voir, jamais pour un détail à lire.
+- Un habitant ne cache jamais un texte : s'il est dans le chemin, il se décale.
+- « Au moins 3 pour 1 » pour le liseré : le test le vérifie en médiane, et sur 85 % du mur visible au moins. Un néon ou une ampoule restent plus clairs que lui par endroits.
+
+**Partie 4 : les égouts**
+
+- La musique change quand Kaka est entré de deux blocs dans un quartier : un pas de côté sur la frontière ne relance rien.
+- Le siphon et la colonne partagent un morceau. Il va au pas dans le siphon, et presque deux fois plus vite en bas de la chute.
+- Dans la file, les basses du club sont à 120 par minute sous un trip-hop à 80 : trois battements pour deux. On entend vraiment une autre musique, derrière un mur.
+- Les cinq voisins de la colonne écoutent chacun leur truc : la cuisinière une java, le quatrième sa gymnastique, Kévin sifflote, le deuxième un opéra, et le chat du premier marche sur le piano. Le sous-sol n'a pas de musique : c'est chez Kaka.
+- La partie perdue garde la ballade au ralenti, au violoncelle.
+- L'écran titre général garde sa musique d'avant : elle n'est ni aux égouts, ni à la station.
