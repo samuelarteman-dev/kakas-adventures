@@ -238,8 +238,9 @@ function commencerOuverture(): void {
   ouvrir();
 }
 
-function ouvrir(): void {
-  son.recommencerMusique(fiche.musiques.ouverture);
+/** `enchaine` : la réincarnation vient de finir, sa musique continue si c'est déjà la bonne. */
+function ouvrir(enchaine = false): void {
+  if (!enchaine || fiche.reincarnation?.depart === undefined) son.recommencerMusique(fiche.musiques.ouverture, fiche.ouverture.depart);
   changerEtape('ouverture');
 }
 
@@ -249,8 +250,10 @@ function vieSuivante(): void {
   choisirNiveau(rang + 1);
   effets.vider();
   son.demarrer();
-  if (fiche.reincarnation) changerEtape('reincarnation');
-  else ouvrir();
+  if (!fiche.reincarnation) return ouvrir();
+  const { depart, musique } = fiche.reincarnation;
+  if (depart !== undefined) son.recommencerMusique(musique(0)!, depart);
+  changerEtape('reincarnation');
 }
 
 function passer(): void {
@@ -490,6 +493,7 @@ function musiqueVoulue(): NomMusique | 'la même' | undefined {
 /** Le filtre des toilettes : les huit premières secondes, puis le temps de chaque chasse. Et quand l'ouverture passe la porte. */
 function portesFermees(): boolean {
   if (etape === 'ouverture') return fiche.ouverture.etouffe?.(age) ?? false;
+  if (etape === 'reincarnation') return fiche.reincarnation?.etouffe?.(age) ?? false;
   if (etape !== 'jeu' || !partie.fesses) return false;
   return Boolean(partie.fesses.chasse) || (partie.temps < DROP.premier && zoneEn(partie.monde, partie.kaka) === partie.monde.zones[0]);
 }
@@ -547,7 +551,7 @@ function image(instant: number): void {
   } else if (etape === 'reincarnation') {
     const { reperes, duree } = fiche.reincarnation!;
     jouerReperes(reperes, avant);
-    if (age >= duree) ouvrir();
+    if (age >= duree) ouvrir(true);
   } else if (etape === 'ouverture') {
     jouerReperes(fiche.ouverture.reperes, avant);
     if (age >= fiche.ouverture.duree) commencer(neuve());

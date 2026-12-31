@@ -93,7 +93,7 @@ export interface OptionsCaca {
   /** Pied levé : aucun, gauche ou droit. */
   pied?: 0 | 1 | 2;
   pose?: 'normal' | 'etire' | 'ecrase';
-  yeux?: 'ouverts' | 'fermes' | 'pieds';
+  yeux?: 'ouverts' | 'fermes' | 'pieds' | 'haut';
 }
 
 /** Ce qui varie d'une taille à l'autre : rangées des pieds, des yeux, et rangée du corps qui s'étire. */
@@ -114,7 +114,9 @@ export function dessinerCaca({ categorie, noeud = false, pied = 0, pose = 'norma
     for (let x = 0; x < largeur; x++) {
       const oeil = rangees.slice(haut, bas + 1).some((r) => 'WP'.includes(r[x]!));
       if (!oeil) continue;
-      for (let y = haut; y <= bas; y++) rangees[y]![x] = 'B';
+      const colonne = rangees.slice(haut, bas + 1).map((r) => r[x]!);
+      for (let y = haut; y <= bas; y++) rangees[y]![x] = yeux === 'haut' ? colonne[bas - y]! : 'B';
+      if (yeux === 'haut') continue;
       if (yeux === 'fermes') rangees[bas]![x] = 'K';
       else {
         // Il regarde ses pieds : paupières baissées, pupilles tout en bas.

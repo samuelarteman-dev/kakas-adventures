@@ -101,7 +101,7 @@ export function bouquet(ctx: Ctx, x: number, y: number, age: number, r: number, 
       for (let j = 0; j < plein.h; j++) for (let i = 0; i < plein.l; i++) {
         const c = plein.lire(i, j);
         const bord = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => plein.lire(i + a!, j + b!) === 0);
-        if (c !== 0 && (bord || c === couleur('#FFFFFF'))) points.rect(i * 4 + 1, j * 4 + 1, 2, 2, c);
+        if (c !== 0 && (bord || c === couleur('#FFFFFF'))) points.rect(i * 4, j * 4, 3, 3, c);
       }
       return points;
     });

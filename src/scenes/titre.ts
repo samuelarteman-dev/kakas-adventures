@@ -1,4 +1,5 @@
 // L'écran titre : l'affiche d'un grand film d'amour. Sur un rebord de toilettes.
+import { clignement, collerCaca } from '../affichage/animation';
 import { coller, image, rect, type Ctx } from '../affichage/images';
 import { grainesAuVent, volDOiseaux } from '../affichage/vie';
 import { Calque, couleur, hasard } from '../dessins/calque';
@@ -7,12 +8,15 @@ import { arbre, maison } from '../dessins/details';
 import { blocDeTexte, ecrire, largeurTexte } from '../dessins/police';
 import { dessinerCoeur } from '../dessins/bestiaire';
 import { cielNoir, stationDehors } from '../dessins/espace';
+import { dessinerCabine } from '../dessins/prairie';
 import { dessinerTerre } from '../dessins/terre';
 import type { Affiche } from '../niveau/fiche';
 import { VUE_HAUTEUR, VUE_LARGEUR } from '../reglages';
-import { TEXTES } from '../textes';
-import { tourne } from './outils';
+import { TEXTES, TEXTES_FESTIVAL } from '../textes';
+import { bras, tourne } from './outils';
 import { dessinerCouple } from './ouverture';
+import { LEVE_DE_L_AFFICHE } from './ouverture-festival';
+import { dessinerPrairie, feteDeScene, feuDArtifice, type Fusee } from './prairie';
 
 /** Milieu du couple, et hauteur du rebord où il se tient. */
 const COUPLE = { x: 116, y: 187 };
@@ -22,19 +26,22 @@ export const POIGNEE = { x: 266, y: 152 };
 /** L'affiche du niveau choisi : le couchant des égouts, ou l'espace. Le titre du jeu ne bouge pas. */
 export function dessinerTitre(ctx: Ctx, t: number, { decor, sousTitre }: Affiche): void {
   if (decor === 'espace') dessinerEspace(ctx, t);
+  else if (decor === 'prairie') dessinerFeteAuLoin(ctx, t);
   else dessinerCouchant(ctx, t);
   const [l1, l2] = [image('titre haut', () => grandTitre(TEXTES.titre.split(' ')[0]!)), image('titre bas', () => grandTitre(TEXTES.titre.split(' ')[1]!))];
   coller(ctx, l1, (VUE_LARGEUR - l1.width) / 2, 3);
   coller(ctx, l2, (VUE_LARGEUR - l2.width) / 2, 43);
-  const phrase = image(`affiche ${sousTitre}`, () => blocDeTexte(sousTitre, 300, '#FFF8DC', decor === 'espace' ? '#0A0E22' : '#5A1F3E'));
+  const phrase = image(`affiche ${sousTitre}`, () => blocDeTexte(sousTitre, 300, '#FFF8DC', decor === 'espace' ? '#0A0E22' : decor === 'prairie' ? '#1A0A34' : '#5A1F3E'));
   coller(ctx, phrase, (VUE_LARGEUR - phrase.width) / 2, 90);
 
   if (decor === 'espace') tourne(ctx, COUPLE.x, HAUT_DU_VOL + 8, Math.sin(t * 0.5) * 0.24, () => dessinerCouple(ctx, COUPLE.x, HAUT_DU_VOL + 20 + Math.sin(t * 0.9) * 2, t, 27));
+  else if (decor === 'prairie') dessinerSurLeToit(ctx, t);
   else dessinerCouple(ctx, COUPLE.x, COUPLE.y, t, 27);
   const age = (t % 3.2) / 3.2;
   if (age < 0.6) {
     const coeur = image('cœur false', () => dessinerCoeur());
-    coller(ctx, coeur, COUPLE.x - 3 + Math.sin(t * 4) * 2, (decor === 'espace' ? HAUT_DU_VOL + 16 : COUPLE.y) - 34 - age * 26);
+    const [x, y] = decor === 'espace' ? [COUPLE.x, HAUT_DU_VOL + 16] : decor === 'prairie' ? [TOIT.x, TOIT.y] : [COUPLE.x, COUPLE.y];
+    coller(ctx, coeur, x - 3 + Math.sin(t * 4) * 2, y - 34 - age * 26);
   }
 }
 
@@ -80,6 +87,39 @@ function dessinerEspace(ctx: Ctx, t: number): void {
     rect(ctx, x - 2, y, 5, 2, '#F08A2A');
     if (y % 6 === 0) rect(ctx, x, y, 1, 2, '#FFD0A0');
   }
+}
+
+/** Le milieu du toit de la cabine, là où ils sont assis. */
+const TOIT = { x: 74, y: 158 } as const;
+
+/** Le premier plan de l'ouverture : la prairie, la scène, le feu d'artifice. La cabine est devant, ils sont assis sur son toit. */
+function dessinerFeteAuLoin(ctx: Ctx, t: number): void {
+  const fete = { ...feteDeScene(t), drop: 0.5 + (t % 4) };
+  dessinerPrairie(ctx, { dx: 0, leve: LEVE_DE_L_AFFICHE, fete, ecran: 'fond', nuit: 0.55 });
+  // Une salve toutes les quatre secondes, de chaque côté du titre. Une fois sur deux, un caca-smiley.
+  const salve = Math.floor(t / 4);
+  const droite: Fusee = salve % 2 ? [0.6, 360, 70, 23, 2, true] : [0.6, 358, 74, 24, salve % 5];
+  feuDArtifice(ctx, t % 4, [droite, [1.2, 20 + hasard(salve, 792) * 8, 66, 24, (salve + 2) % 5], [1.8, 24 + hasard(salve, 793) * 20, 104, 18, (salve + 3) % 5]]);
+  // Le cordon d'un pass trois jours, à la place de la chaîne.
+  const balance = Math.sin(t * 1.2) * 2;
+  for (let y = 0; y < POIGNEE.y - 4; y += 2) {
+    const cx = POIGNEE.x + balance * (y / POIGNEE.y) + Math.sin(t * 1.6 + y * 0.05) * 0.8;
+    rect(ctx, cx - 3, y, 7, 2, '#3A0C3C');
+    rect(ctx, cx - 2, y, 5, 2, Math.floor(y / 10) % 2 ? '#FF5AA8' : '#2FC4C0');
+    if (y % 10 === 4) rect(ctx, cx, y, 1, 2, '#FFF3D8');
+  }
+}
+
+/** Assis au bord, la tête un peu penchée l'un vers l'autre. Ils ont la meilleure place. */
+function dessinerSurLeToit(ctx: Ctx, t: number): void {
+  const { x, y } = TOIT;
+  const yeux = clignement(t) ? 'fermes' : 'ouverts';
+  const cabine = image('cabine true', () => dessinerCabine(true, TEXTES_FESTIVAL.occupe));
+  coller(ctx, cabine, x - cabine.width / 2, y - 14);
+  const bouge = Math.sin(t * Math.PI * 2) * 0.05;
+  bras(ctx, x - 5, y - 6, x + 4, y - 6, 3);
+  tourne(ctx, x - 13, y, 0.07 + bouge, () => collerCaca(ctx, { categorie: 'gros', yeux, lisere: true }, x - 13, y + 1));
+  tourne(ctx, x + 13, y, -0.07 + bouge, () => collerCaca(ctx, { categorie: 'gros', noeud: true, yeux, lisere: true }, x + 13, y + 1));
 }
 
 /** Un mot en lettres de 35 px, brunes et luisantes, qui gouttent un peu. */

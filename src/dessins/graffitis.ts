@@ -152,27 +152,34 @@ export function dessinerPanneau(texte: string, sens: number, bois: readonly [str
   return c;
 }
 
-/** L'affiche des concerts : un nom par ligne, DJ ZONZON tout en haut, en plus gros. 128 × 158. `dechiree` : ce qu'il en reste au troisième jour. */
+/** L'affiche des concerts : un nom par ligne, DJ ZONZON tout en haut, en plus gros. 144 × 158. `dechiree` : ce qu'il en reste au troisième jour. */
+export const AFFICHE = { l: 146, h: 160 } as const;
 export function dessinerAffiche(dechiree = false, graine = 0): Calque {
-  const c = new Calque(130, 160).rect(1, 1, 128, 158, '#1B1440');
-  for (let y = 1; y < 159; y++) for (let x = 1; x < 129; x++) if ((x + y * 2) % 24 < 2) c.point(x, y, '#2C2162');
+  const m = AFFICHE.l / 2;
+  const c = new Calque(AFFICHE.l, AFFICHE.h).rect(1, 1, AFFICHE.l - 2, 158, '#1B1440');
+  for (let y = 1; y < 159; y++) for (let x = 1; x < AFFICHE.l - 1; x++) if ((x + y * 2) % 24 < 2) c.point(x, y, '#2C2162');
   // Le caca-smiley se lève derrière le nom de la tête d'affiche.
-  for (let i = 0; i < 15; i++) c.trait(65, 30, 65 + Math.cos((i / 15) * 6.283) * 60, 30 + Math.sin((i / 15) * 6.283) * 28, '#3A2A7C', 2);
-  c.coller(smileyCaca(26, '#FFD23A', '#5A3208', '#1B1440'), 51, 3);
+  for (let i = 0; i < 15; i++) c.trait(m, 30, m + Math.cos((i / 15) * 6.283) * 66, 30 + Math.sin((i / 15) * 6.283) * 28, '#3A2A7C', 2);
+  c.coller(smileyCaca(26, '#FFD23A', '#5A3208', '#1B1440'), m - 14, 3);
   let grand = new Calque(largeurTexte(ARTISTES[0]) + 2, 10);
   ecrire(grand, ARTISTES[0], 1, 1, '#FF5AA8');
   // En capitales rondes, son « D » passe pour un « O » : on lui met des empattements.
   const pleins = Array.from({ length: grand.h }, (_, y) => y).filter((y) => grand.lire(1, y) !== 0);
   for (const y of [pleins[0]!, pleins.at(-1)!]) grand.point(0, y, '#FF5AA8');
   grand = doubler(grand).contour('#FFF3D8');
-  c.coller(grand, 65 - grand.l / 2, 32);
+  c.coller(grand, m - grand.l / 2, 32);
   const teintes = ['#FFF3D8', '#5AF0DC', '#FFD23A'];
-  ARTISTES.slice(1).forEach((nom, i) => ecrire(c, nom, Math.max(3, Math.round(65 - largeurTexte(nom) / 2)), 56 + i * 11, teintes[i % 3]!));
-  c.rect(1, 1, 128, 1, '#FF5AA8').rect(1, 158, 128, 1, '#FF5AA8').rect(1, 1, 1, 158, '#FF5AA8').rect(128, 1, 1, 158, '#FF5AA8');
+  ARTISTES.slice(1).forEach((nom, i) => {
+    const [x, y, teinte] = [Math.round(m - largeurTexte(nom) / 2), 56 + i * 11, teintes[i % 3]!];
+    // Dans l'alphabet du jeu, le « É » tient sur la hauteur d'une minuscule. Ici, l'accent se pose par-dessus un vrai « E ».
+    ecrire(c, nom.replace('É', 'E'), x, y, teinte);
+    if (nom.includes('É')) c.trait(x + largeurTexte(nom.slice(0, nom.indexOf('É'))) + 3, y - 2, x + largeurTexte(nom.slice(0, nom.indexOf('É'))) + 4, y - 3, teinte);
+  });
+  c.rect(1, 1, AFFICHE.l - 2, 1, '#FF5AA8').rect(1, 158, AFFICHE.l - 2, 1, '#FF5AA8').rect(1, 1, 1, 158, '#FF5AA8').rect(AFFICHE.l - 2, 1, 1, 158, '#FF5AA8');
   if (!dechiree) return c;
   // Un grand morceau est parti, et le reste pend.
   for (let y = 0; y < c.h; y++) {
-    const bord = 116 - Math.max(0, y - 96) * 1.1 + Math.sin(y * 0.5 + graine) * 5 + hasard(y >> 1, graine) * 5;
+    const bord = 130 - Math.max(0, y - 96) * 1.1 + Math.sin(y * 0.5 + graine) * 5 + hasard(y >> 1, graine) * 5;
     for (let x = Math.max(0, Math.floor(bord)); x < c.l; x++) c.point(x, y, 0);
     for (let i = 0; i < 2; i++) if (bord + i < c.l && c.lire(bord - 2 + i, y) !== 0) c.point(bord - 2 + i, y, '#D8CFEA');
   }

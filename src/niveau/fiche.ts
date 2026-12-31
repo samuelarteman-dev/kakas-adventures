@@ -18,6 +18,8 @@ export interface Scene {
 export interface Ouverture extends Scene {
   /** La musique passe-t-elle à travers une porte fermée ? */
   etouffe?(t: number): boolean;
+  /** Où la musique est prise en route, en s. Au début, si rien n'est dit. */
+  depart?: number;
   dessiner(ctx: Ctx, t: number, decor: Decor): void;
 }
 
@@ -43,7 +45,7 @@ export interface SceneDeFin extends Scene {
 
 /** L'écran titre quand ce niveau est choisi. */
 export interface Affiche {
-  decor: 'couchant' | 'espace';
+  decor: 'couchant' | 'espace' | 'prairie';
   sousTitre: string;
 }
 

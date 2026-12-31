@@ -125,13 +125,13 @@ export class Son {
     void this.ctx?.resume().catch(() => undefined);
   }
 
-  /** Change de musique. La même continue sans repartir du début. */
-  musique(nom: NomMusique | undefined): void {
+  /** Change de musique. La même continue sans repartir du début. `depart` : où un concert est pris en route, en s. */
+  musique(nom: NomMusique | undefined, depart = 0): void {
     if (!this.ctx || nom === this.lecture?.nom) return;
     this.eteindre(0.12);
     if (!nom) return;
     const maintenant = this.ctx.currentTime;
-    if (estConcert(nom)) return this.ouvrirConcert(nom);
+    if (estConcert(nom)) return this.ouvrirConcert(nom, depart);
     const sortie = this.ctx.createGain();
     sortie.gain.value = VOLUME_MUSIQUE;
     sortie.connect(this.general!);
@@ -150,7 +150,7 @@ export class Son {
   }
 
   /** Un concert de la fête prend la partie en marche, au battement près : son premier temps fort est celui du premier drop. */
-  private ouvrirConcert(nom: NomConcert): void {
+  private ouvrirConcert(nom: NomConcert, depart = 0): void {
     const { ctx, suivi } = this;
     const partition = CONCERTS[nom];
     const sortie = ctx!.createGain();
@@ -158,7 +158,7 @@ export class Son {
     sortie.connect(this.porte!);
     const cale = Boolean(partition.fete && suivi);
     // Avant que Kaka bouge, l'horloge de la partie est arrêtée : le concert tourne tout seul, huit secondes avant son drop.
-    const ici = cale ? suivi!.temps - DROP.premier : partition.fete ? -DROP.premier : -0.12;
+    const ici = cale ? suivi!.temps - DROP.premier : partition.fete ? -DROP.premier : depart - 0.12;
     const temps = partition.pas * 4;
     const fait = cale && suivi!.temps > 0.3 ? Math.ceil(ici / temps) * temps : ici;
     this.lecture = { nom, sortie, origine: ctx!.currentTime - ici, fait, concert: { partition, table: new Table(ctx!, sortie, partition), cale } };
@@ -185,9 +185,9 @@ export class Son {
   }
 
   /** Repart du début, même si c'est déjà ce morceau. */
-  recommencerMusique(nom: NomMusique): void {
+  recommencerMusique(nom: NomMusique, depart = 0): void {
     this.musique(undefined);
-    this.musique(nom);
+    this.musique(nom, depart);
   }
 
   /** À chaque image : programme les notes à venir. */

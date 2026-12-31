@@ -188,3 +188,152 @@ export const FINS_STATION: Record<'entier' | 'grain' | 'etoile', { duree: number
     ],
   },
 };
+
+// Le niveau 3, « Le festival ».
+
+/** La réincarnation : 4 secondes. Elle finit exactement là où l'ouverture commence. */
+export const REINCARNATION_FESTIVAL = {
+  chute: 0.2, // l'étincelle dorée du cargo tombe
+  etoile: 1.5, // elle devient une étoile filante
+  prairie: 2, // le sol arrive
+  passe: 3.2, // elle disparaît derrière la colline
+  duree: 4,
+} as const;
+
+export const REPERES_REINCARNATION_FESTIVAL: readonly Repere[] = [
+  [REINCARNATION_FESTIVAL.chute, 'eclat'],
+  [REINCARNATION_FESTIVAL.etoile, 'etoile'],
+];
+
+/** L'ouverture en huit plans : 18 secondes au maximum. */
+export const OUVERTURE_FESTIVAL = {
+  prairie: 0, // 1. la prairie, plan très large
+  ecran: 0.7, // « Le festival »
+  phrase: 1.7, // « Trois jours de musique. Une seule cabine. »
+  refrain: 3.5, // 2. le feu d'artifice
+  smiley: 4.2,
+  plonge: 5.5, // 3. la descente au-dessus de la foule
+  affiche: 6.75, // on passe devant l'affiche des concerts
+  file: 8, // 4. la cabine, et la file
+  tambourine: 8.45,
+  occupe: 9.3,
+  zoom: 10.5, // 5. à travers la porte
+  porte: 11.1, // la musique s'étouffe
+  trou: 11.6,
+  fond: 12, // 6. la chute
+  fesses: 12.05,
+  tombent: 13.25,
+  coeur: 13.75,
+  separation: 14.5, // 7. la séparation
+  rebond: 14.95,
+  ploc: 16.5,
+  loin: 17, // 8. là-bas, dans le noir
+  eclat: 17.3,
+  duree: 18,
+} as const;
+
+export const REPERES_OUVERTURE_FESTIVAL: readonly Repere[] = [
+  [0, 'acclame'],
+  [OUVERTURE_FESTIVAL.refrain - 0.5, 'fuseeLancee'],
+  [OUVERTURE_FESTIVAL.refrain, 'boum'],
+  [OUVERTURE_FESTIVAL.refrain + 0.05, 'acclame'],
+  [OUVERTURE_FESTIVAL.smiley, 'boum'],
+  [OUVERTURE_FESTIVAL.smiley + 0.6, 'boumLoin'],
+  [OUVERTURE_FESTIVAL.plonge + 0.3, 'acclame'],
+  [OUVERTURE_FESTIVAL.affiche + 0.2, 'sifflets'],
+  [OUVERTURE_FESTIVAL.tambourine, 'tambourine'],
+  [OUVERTURE_FESTIVAL.occupe, 'verrou'],
+  [OUVERTURE_FESTIVAL.occupe + 0.1, 'ohhh'],
+  [OUVERTURE_FESTIVAL.occupe + 0.55, 'tambourine'],
+  [OUVERTURE_FESTIVAL.porte, 'claque'],
+  [OUVERTURE_FESTIVAL.fesses, 'installe'],
+  [OUVERTURE_FESTIVAL.tombent - 1.1, 'roulement'],
+  [OUVERTURE_FESTIVAL.tombent, 'pop'],
+  [OUVERTURE_FESTIVAL.coeur, 'coeur'],
+  [OUVERTURE_FESTIVAL.rebond, 'rebondPQ'],
+  [OUVERTURE_FESTIVAL.rebond + 0.1, 'voixAuLoin'],
+  [OUVERTURE_FESTIVAL.ploc, 'ploc'],
+  [OUVERTURE_FESTIVAL.eclat, 'eclat'],
+];
+
+/** « Entier » : la porte de la cabine, puis la colline. */
+export const ENTIER_FESTIVAL = {
+  coup: 0.4, // un premier coup de pied
+  porte: 0.95, // le second est le bon
+  air: 1.5,
+  colline: 2.6,
+  tete: 4, // la tête de l'un contre l'autre
+  lampes: 4.8, // les premières lampes s'allument
+  coeur: 6.4,
+  bouquet: 8.4,
+  duree: 10,
+} as const;
+/** « Grain » : le premier rang. */
+export const GRAIN_FESTIVAL = {
+  attaque: 1.1, // le groupe attaque
+  leve: 2.2, // elle lève les bras
+  cherche: 3.6, // un projecteur se promène
+  trouve: 4.7, // et le trouve
+  ecran: 5.4, // il devient énorme
+  coeur: 7,
+  duree: 10,
+} as const;
+/** « Pur engrais » : la benne, le tapis, la ferme. */
+export const ENGRAIS_FESTIVAL = {
+  tuyau: 0.7,
+  aspire: 1.3,
+  mains: 2.3,
+  tapis: 3.2,
+  secoue: 4.2,
+  sac: 5.1,
+  tampon: 5.8,
+  ferme: 6.7,
+  reveil: 7.6, // deux paires d'yeux s'ouvrent
+  coeur: 8.5,
+  duree: 10,
+} as const;
+
+/** Les fins du niveau 3. */
+export const FINS_FESTIVAL: Record<'entier' | 'grain' | 'engrais', { duree: number; reperes: readonly Repere[] }> = {
+  entier: {
+    duree: ENTIER_FESTIVAL.duree,
+    reperes: [
+      [ENTIER_FESTIVAL.coup, 'verrou'],
+      [ENTIER_FESTIVAL.porte, 'claque'],
+      [ENTIER_FESTIVAL.air, 'soupir'],
+      [ENTIER_FESTIVAL.lampes, 'eclat'],
+      [ENTIER_FESTIVAL.lampes + 1.1, 'eclat'],
+      [ENTIER_FESTIVAL.coeur, 'coeur'],
+      [ENTIER_FESTIVAL.bouquet, 'boumLoin'],
+      [ENTIER_FESTIVAL.bouquet + 0.5, 'boumLoin'],
+    ],
+  },
+  grain: {
+    duree: GRAIN_FESTIVAL.duree,
+    reperes: [
+      [0.2, 'scande'],
+      [GRAIN_FESTIVAL.attaque, 'acclame'],
+      [GRAIN_FESTIVAL.leve, 'saut'],
+      [GRAIN_FESTIVAL.trouve, 'grain'],
+      [GRAIN_FESTIVAL.ecran, 'acclame'],
+      [GRAIN_FESTIVAL.ecran + 0.8, 'sifflets'],
+      [GRAIN_FESTIVAL.coeur, 'coeur'],
+      [GRAIN_FESTIVAL.coeur + 0.6, 'boum'],
+    ],
+  },
+  engrais: {
+    duree: ENGRAIS_FESTIVAL.duree,
+    reperes: [
+      [0, 'benne'],
+      [ENGRAIS_FESTIVAL.tuyau, 'ressort'],
+      [ENGRAIS_FESTIVAL.aspire, 'aspiration'],
+      [ENGRAIS_FESTIVAL.mains, 'coeur'],
+      [ENGRAIS_FESTIVAL.tapis + 0.1, 'charge'],
+      [ENGRAIS_FESTIVAL.secoue, 'roulement'],
+      [ENGRAIS_FESTIVAL.sac, 'sac'],
+      [ENGRAIS_FESTIVAL.tampon, 'claque'],
+      [ENGRAIS_FESTIVAL.reveil, 'pop'],
+      [ENGRAIS_FESTIVAL.coeur, 'coeur'],
+    ],
+  },
+};

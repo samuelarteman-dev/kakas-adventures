@@ -1,28 +1,20 @@
-// Niveau 3, « Le festival ». Étape 2 : tout se joue, rien n'est encore habillé.
-// La réincarnation, l'ouverture et les fins sont de simples écrans de texte, les musiques sont empruntées aux autres niveaux.
+// Niveau 3, « Le festival » : ses scènes, ses fins, ses musiques, ses bruits.
 import { MESSAGES_FESTIVAL } from '../affichage/messages';
 import { REGLAGES_FESTIVAL } from '../reglages';
-import { ecranDeFin, ecranDeTitre, ecranDeVoyage } from '../scenes/texte';
-import type { NomMusique } from '../son/moteur';
+import { FINS_FESTIVAL, OUVERTURE_FESTIVAL, REINCARNATION_FESTIVAL, REPERES_OUVERTURE_FESTIVAL, REPERES_REINCARNATION_FESTIVAL } from '../scenes/deroule';
+import { dessinerEngraisFestival, dessinerEntierFestival, dessinerGrainFestival } from '../scenes/fins-festival';
+import { dessinerOuvertureFestival } from '../scenes/ouverture-festival';
+import { dessinerReincarnationFestival } from '../scenes/reincarnation-festival';
 import { TEXTES, TEXTES_FESTIVAL } from '../textes';
 import { FESTIVAL_MONDE } from './festival-monde';
-import type { Fiche, SceneDeFin } from './fiche';
+import type { Fiche } from './fiche';
 
-/** Durée d'un écran de texte, en s. */
-const LECTURE = 4;
-
-const fin = (type: keyof typeof TEXTES_FESTIVAL.fins, musique: NomMusique, etiquette?: string): SceneDeFin => ({
-  ...TEXTES_FESTIVAL.fins[type],
-  duree: LECTURE,
-  reperes: [],
-  musique: () => musique,
-  // Tout s'efface quand l'écran de score écrit le titre et le texte à son tour.
-  dessiner: (ctx, t) => ecranDeFin(ctx, t, t < LECTURE ? TEXTES_FESTIVAL.fins[type] : undefined, etiquette),
-});
+/** L'hymne est pris en route : son grand refrain arrive à 16 s, pile sur le feu d'artifice. */
+const ENTREE = 16 - OUVERTURE_FESTIVAL.refrain;
 
 export const FESTIVAL: Fiche = {
   nom: TEXTES.festival,
-  affiche: { decor: 'couchant', sousTitre: TEXTES_FESTIVAL.phrase },
+  affiche: { decor: 'prairie', sousTitre: TEXTES_FESTIVAL.phrase },
   monde: FESTIVAL_MONDE,
   reglages: REGLAGES_FESTIVAL,
   habits: { rat: 'rat', goutte: 'javel', lingette: 'en PQ', passage: 'rouleau de PQ', kakette: 'à la porte' },
@@ -32,14 +24,27 @@ export const FESTIVAL: Fiche = {
   ],
   chrono: 'benne',
   reincarnation: {
-    duree: LECTURE,
-    pose: 0.5,
-    reperes: [],
-    musique: () => 'valse',
-    dessiner: (ctx, t) => ecranDeVoyage(ctx, t, TEXTES_FESTIVAL.reincarnation),
+    duree: REINCARNATION_FESTIVAL.duree,
+    pose: REINCARNATION_FESTIVAL.duree,
+    reperes: REPERES_REINCARNATION_FESTIVAL,
+    // Le concert a déjà commencé : on l'entend de très loin, et de plus en plus fort.
+    musique: () => 'hymne',
+    depart: ENTREE - REINCARNATION_FESTIVAL.duree,
+    etouffe: () => true,
+    dessiner: dessinerReincarnationFestival,
   },
-  ouverture: { duree: LECTURE, reperes: [], dessiner: (ctx, t) => ecranDeTitre(ctx, t, TEXTES.festival, TEXTES_FESTIVAL.phrase) },
-  fins: { entier: fin('entier', 'finGuitare'), grain: fin('grain', 'finRock'), engrais: fin('engrais', 'finHarmonica', TEXTES_FESTIVAL.sac) },
+  ouverture: {
+    duree: OUVERTURE_FESTIVAL.duree,
+    reperes: REPERES_OUVERTURE_FESTIVAL,
+    depart: ENTREE,
+    etouffe: (t) => t >= OUVERTURE_FESTIVAL.porte,
+    dessiner: dessinerOuvertureFestival,
+  },
+  fins: {
+    entier: { ...FINS_FESTIVAL.entier, ...TEXTES_FESTIVAL.fins.entier, musique: () => 'finGuitare', dessiner: dessinerEntierFestival },
+    grain: { ...FINS_FESTIVAL.grain, ...TEXTES_FESTIVAL.fins.grain, musique: () => 'finRock', dessiner: dessinerGrainFestival },
+    engrais: { ...FINS_FESTIVAL.engrais, ...TEXTES_FESTIVAL.fins.engrais, musique: () => 'finHarmonica', dessiner: dessinerEngraisFestival },
+  },
   messages: MESSAGES_FESTIVAL,
   musiques: { titre: 'hymne', ouverture: 'hymne', parcours: 'house', zones: { 3: 'trance', 4: 'trance', 5: 'hardcore', 6: 'hardcore' }, victoire: 'hymne' },
   bruits: {
@@ -70,5 +75,6 @@ export const FESTIVAL: Fiche = {
     bain: 'bain',
     colombinVaincu: 'bain',
   },
+  foule: (etape, t) => (etape === 'titre' ? 0.25 : etape === 'ouverture' ? 1 : etape === 'reincarnation' ? 0.6 * Math.min(1, t / 3) : 0),
   caseRecord: 'kaka-record-3',
 };

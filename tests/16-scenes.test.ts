@@ -1,7 +1,11 @@
 // Étape 3 : le minutage de l'ouverture et des fins, et les bruitages qui les accompagnent.
 import { describe, expect, it } from 'vitest';
-import { ENTIER, ENTIER_STATION, EPURATION, ETOILE, FINS, FINS_STATION, GRAIN, GRAIN_STATION, OUVERTURE, OUVERTURE_STATION, REINCARNATION, REPERES_OUVERTURE, REPERES_OUVERTURE_STATION, REPERES_REINCARNATION } from '../src/scenes/deroule';
+import {
+  ENGRAIS_FESTIVAL, ENTIER, ENTIER_FESTIVAL, ENTIER_STATION, EPURATION, ETOILE, FINS, FINS_FESTIVAL, FINS_STATION, GRAIN, GRAIN_FESTIVAL, GRAIN_STATION, OUVERTURE, OUVERTURE_FESTIVAL, OUVERTURE_STATION, REINCARNATION, REINCARNATION_FESTIVAL,
+  REPERES_OUVERTURE, REPERES_OUVERTURE_FESTIVAL, REPERES_OUVERTURE_STATION, REPERES_REINCARNATION, REPERES_REINCARNATION_FESTIVAL,
+} from '../src/scenes/deroule';
 import { EGOUTS } from '../src/niveau/egouts';
+import { FESTIVAL } from '../src/niveau/festival';
 import { STATION } from '../src/niveau/station';
 import { BRUITAGES } from '../src/son/bruitages';
 
@@ -33,6 +37,9 @@ it('chaque bruitage de scène existe et tombe pendant la scène', () => {
     { duree: REINCARNATION.duree, reperes: REPERES_REINCARNATION },
     { duree: OUVERTURE_STATION.duree, reperes: REPERES_OUVERTURE_STATION },
     ...Object.values(FINS_STATION),
+    { duree: REINCARNATION_FESTIVAL.duree, reperes: REPERES_REINCARNATION_FESTIVAL },
+    { duree: OUVERTURE_FESTIVAL.duree, reperes: REPERES_OUVERTURE_FESTIVAL },
+    ...Object.values(FINS_FESTIVAL),
   ];
   for (const { duree, reperes } of scenes) {
     expect(reperes.length).toBeGreaterThan(0);
@@ -66,5 +73,41 @@ describe('Scènes du niveau 2', () => {
     expect(silence).toBe(ETOILE.silence);
     for (let t = ETOILE.silence; t < ETOILE.sol; t += 0.05) expect(musique(t), `à ${t} s`).toBeUndefined();
     expect(reperes.filter(([moment]) => moment >= ETOILE.silence && moment < ETOILE.sol)).toEqual([]);
+  });
+});
+
+describe('Scènes du niveau 3', () => {
+  const O = OUVERTURE_FESTIVAL;
+  it('la réincarnation dure 4 secondes', () => {
+    expect(REINCARNATION_FESTIVAL.duree).toBe(4);
+    expect(croissant(Object.values(REINCARNATION_FESTIVAL))).toBe(true);
+  });
+  it('l’ouverture dure 18 secondes au maximum, et tout y vient dans l’ordre', () => {
+    expect(O.duree).toBeLessThanOrEqual(18);
+    expect(croissant(Object.values(O))).toBe(true);
+  });
+  it('les huit plans durent ce que le document demande', () => {
+    const plans = [O.prairie, O.refrain, O.plonge, O.file, O.zoom, O.fond, O.separation, O.loin, O.duree];
+    expect(plans.slice(1).map((fin, i) => Math.round((fin - plans[i]!) * 10) / 10)).toEqual([3.5, 2, 2.5, 2.5, 1.5, 2.5, 2.5, 1]);
+  });
+  it('le feu d’artifice éclate pile sur le grand refrain, qui arrive à 16 s dans l’hymne', () => {
+    expect(FESTIVAL.ouverture.depart! + O.refrain).toBe(16);
+  });
+  it('la réincarnation et l’ouverture jouent le même morceau d’une traite', () => {
+    const { depart, duree, musique } = FESTIVAL.reincarnation!;
+    expect(musique(0)).toBe(FESTIVAL.musiques.ouverture);
+    expect(depart! + duree).toBe(FESTIVAL.ouverture.depart);
+  });
+  it('la musique s’étouffe d’un coup en passant la porte, et ne revient plus', () => {
+    const { etouffe, duree } = FESTIVAL.ouverture;
+    for (let t = 0; t < duree; t += 0.05) expect(etouffe!(t), `à ${t.toFixed(2)} s`).toBe(t >= O.porte);
+  });
+  it('les trois fins durent 10 secondes, dans l’ordre du document', () => {
+    for (const { duree } of Object.values(FINS_FESTIVAL)) expect(duree).toBe(10);
+    for (const scene of [ENTIER_FESTIVAL, GRAIN_FESTIVAL, ENGRAIS_FESTIVAL]) expect(croissant(Object.values(scene))).toBe(true);
+    expect(Object.keys(FESTIVAL.fins).sort()).toEqual(['engrais', 'entier', 'grain']);
+  });
+  it('chaque fin a sa musique : guitare, rock, harmonica', () => {
+    expect([FESTIVAL.fins.entier!, FESTIVAL.fins.grain!, FESTIVAL.fins.engrais!].map((fin) => fin.musique(0))).toEqual(['finGuitare', 'finRock', 'finHarmonica']);
   });
 });

@@ -185,15 +185,15 @@ export const BRUITS_DU_FESTIVAL: Record<BruitDuFestival, Fabrique> = {
       souffle(c, s, t + d, { de: 800, duree: 0.05, volume: 0.13 });
     }
   },
-  // Deux secondes de roulement, puis le coup de cymbale que tout le monde attend.
+  // Une seconde de roulement, puis le coup de cymbale que tout le monde attend.
   roulement: (c, s, t) => {
-    for (let i = 0; i < 44; i++) {
-      const force = 0.05 + (i / 44) * 0.17;
+    for (let i = 0; i < 27; i++) {
+      const force = 0.06 + (i / 27) * 0.16;
       souffle(c, s, t + i * 0.04, { de: 1900, duree: 0.05, volume: force, q: 0.7, attaque: 0.001 });
       ton(c, s, t + i * 0.04, { de: 220, a: 170, duree: 0.04, volume: force * 0.6, forme: 'triangle' });
     }
-    ton(c, s, t + 1.78, { de: 130, a: 40, duree: 0.4, volume: 0.42 });
-    souffle(c, s, t + 1.78, { de: 5000, duree: 1.2, volume: 0.17, type: 'highpass', attaque: 0.002 });
+    ton(c, s, t + 1.1, { de: 130, a: 40, duree: 0.4, volume: 0.42 });
+    souffle(c, s, t + 1.1, { de: 5000, duree: 1.2, volume: 0.17, type: 'highpass', attaque: 0.002 });
   },
   rebondPQ: (c, s, t) => {
     ton(c, s, t, { de: 150, a: 520, duree: 0.22, volume: 0.3, forme: 'triangle' });

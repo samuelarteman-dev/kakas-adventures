@@ -21,7 +21,7 @@ function membre(c: Calque, [x1, y1]: Point, [x2, y2]: Point, [x3, y3]: Point, gr
   }
 }
 
-interface Silhouette {
+export interface Silhouette {
   /** De combien il se penche, en px. */
   penche: number;
   /** Les mains, depuis les épaules : à gauche, puis à droite. */
@@ -38,7 +38,7 @@ const POSES: Record<Pas, Silhouette> = {
 };
 
 /** Un corps, les pieds en (x, sol). Rend la place du cou et des mains. */
-function corps(c: Calque, x: number, sol: number, haut: number, pose: Silhouette, teinte: string, large = 1): { tete: Point; mains: readonly [Point, Point] } {
+export function corps(c: Calque, x: number, sol: number, haut: number, pose: Silhouette, teinte: string, large = 1): { tete: Point; mains: readonly [Point, Point] } {
   const u = haut / 118;
   const [hanche, epaule] = [sol - 52 * u, sol - 92 * u];
   const px = (v: number): number => x + v * u;
