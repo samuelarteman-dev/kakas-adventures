@@ -357,7 +357,7 @@ const champignons: Peintre = (c, q) => {
   const arbres = ['champignon taillé en boule', 'champignon taillé en cône', 'champignon en parasol'] as const;
   for (let i = 0; i * 146 < x1 - x0; i++) {
     const quoi = arbres[i % 3]!;
-    const image = eteindre(OBJETS_EGOUTS[quoi](), fond, 0.45);
+    const image = eteindre(OBJETS_EGOUTS[quoi](), fond, 0.5);
     const x = x0 + 20 + i * 146;
     k.coller(image, x, 152 - image.h);
     c.lampe(x + image.l / 2, 152 - image.h + 18, 48, '#5CD0C8');
@@ -367,14 +367,14 @@ const champignons: Peintre = (c, q) => {
   c.habiter('bete/lucioles', 330, 96, 34, 28).habiter('bete/chouette', 700, 84, 30, 36).habiter('bete/lucioles', 960, 100, 34, 28).habiter('bete/escargot', 500, 152, 30, 22);
   c.pres(PLAQUES[5]!, 190, 64, eteindre(plaqueDeRue(PLAQUES[5]!, 120), fond, 0.05), true);
   c.pres(CLUB[2]!, 470, 70, affichette(CLUB[2]!, 92, '#5A1C44', '#F0D8E4', '#C8648C'), true);
-  c.pres(MURS[1]!, 652, 70, affichette(MURS[1]!, 92, '#5E5486', '#F0E8F8', '#4E9A9A'), true);
-  c.pres(MURS[0]!, 860, 70, affichette(MURS[0]!, 60, '#5E5486', '#F0E8F8', '#4E9A9A'), true);
+  c.pres(MURS[1]!, 652, 70, affichette(MURS[1]!, 92, '#5E5486', '#F0E8F8', '#3E7E84'), true);
+  c.pres(MURS[0]!, 860, 70, affichette(MURS[0]!, 60, '#5E5486', '#F0E8F8', '#3E7E84'), true);
   c.remplir(q, melanger(
     textes([PLAQUES[5]!], (t) => eteindre(plaqueDeRue(t, 120), fond, 0.05)),
-    textes([MURS[1]!, MURS[12]!, MURS[5]!, MURS[4]!], (t, i) => (i % 2 ? pancarteDeBois(t) : affichette(t, 92, '#5E5486', '#F0E8F8', '#4E9A9A'))),
+    textes([MURS[1]!, MURS[12]!, MURS[5]!, MURS[4]!], (t, i) => (i % 2 ? pancarteDeBois(t) : affichette(t, 92, '#5E5486', '#F0E8F8', '#3E7E84'))),
     textes([CLUB[2]!, CLUB[6]!, CLUB[3]!], (t) => affichette(t, 92, '#5A1C44', '#F0D8E4', '#C8648C')),
   ), { min: 0, haut: 56, bas: 146, graine: 13 });
-  encoreDesMots(c, q, (t, _, l) => affichette(t, l - 4, '#5E5486', '#F0E8F8', '#4E9A9A'), 52, 150);
+  encoreDesMots(c, q, (t, _, l) => affichette(t, l - 4, '#5E5486', '#F0E8F8', '#3E7E84'), 52, 150);
   c.remplir(q, objets(fond, 0.42, [
     ['banc public', 126, 152], ['petits champignons', 120, 153], ['réverbère fleur', 78, 153], ['kiosque à journaux', 84, 153], ['landau', 118, 153], 'plan du métro des taupes', ['fontaine moussue', 104, 153], ['lucioles en bocal', 56, 90], ['statue du premier rat', 94, 153], ['manège', 90, 153], 'cage à grillon',
     'affiche du club : disque', 'horloge du quai', ['vélo', 118, 153], 'parapluie',
