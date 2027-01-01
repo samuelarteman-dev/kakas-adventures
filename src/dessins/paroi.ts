@@ -125,6 +125,14 @@ export class Chantier implements Paroi {
     return places.some(([i, j]) => this.poser(quoi, x + i, y + j, dessin, lire));
   }
 
+  /** Écrit ailleurs un mot à qui `remplir` a seulement gardé une place. Les autres détails ne bougent pas : à nous de vérifier qu'il n'en couvre aucun. */
+  recrire(quoi: string, x: number, y: number, dessin: Calque): void {
+    const detail = this.details.find((d) => d.quoi === quoi);
+    if (!detail) return;
+    Object.assign(detail, { x, y: y - dessin.depasse, dessin });
+    this.calque.coller(dessin, x, y - dessin.depasse);
+  }
+
   /** Installe un habitant, et lui garde sa place. */
   habiter(qui: string, x: number, y: number, l = 34, h = 50): this {
     this.habitants.push({ qui, x: Math.round(x), y: Math.round(y), n: this.n++ });
