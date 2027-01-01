@@ -13,7 +13,7 @@ const TOUCHES: Record<string, Action | 'pause'> = {
   p: 'pause',
 };
 
-/** `arreter` : la pause, ou le retour en arrière. Seule la touche Échap fait les deux. */
+/** `arreter` : P ou Échap. Les deux ouvrent et ferment la pause, et seule Échap revient un écran en arrière. */
 export function brancherClavier(manette: Manette, arreter: (echap: boolean) => void): void {
   /** Touches tenues, repérées par leur place : Maj ou Verr. Maj ne les bloque pas. */
   const tenues = new Map<string, Action>();

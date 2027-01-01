@@ -11,13 +11,15 @@ const interdite = (): never => {
   throw new Error('Mémoire interdite');
 };
 
+const NOMS = NIVEAUX.map((n) => n.cle);
+
 describe('Aventure', () => {
   it('commence à la première vie, sans rien à reprendre', () => {
-    const a = new Aventure(3, () => memoire());
+    const a = new Aventure(NOMS, () => memoire());
     expect([a.rang, a.enCours, a.finie, a.score, a.grains]).toEqual([0, false, false, 0, 0]);
   });
   it('trois fins heureuses : tout s’additionne, et l’aventure est finie', () => {
-    const a = new Aventure(3, () => memoire());
+    const a = new Aventure(NOMS, () => memoire());
     a.reussir(0, { score: 9850, grains: 41 });
     expect([a.rang, a.enCours]).toEqual([1, true]);
     a.reussir(1, { score: 8200, grains: 50 });
@@ -26,12 +28,12 @@ describe('Aventure', () => {
   });
   it('se retrouve à la même vie après une page rechargée', () => {
     const m = memoire();
-    new Aventure(3, () => m).reussir(0, { score: 9850, grains: 41 });
-    const apres = new Aventure(3, () => m);
+    new Aventure(NOMS, () => m).reussir(0, { score: 9850, grains: 41 });
+    const apres = new Aventure(NOMS, () => m);
     expect([apres.rang, apres.enCours, apres.score, apres.grains]).toEqual([1, true, 9850, 41]);
   });
   it('une vie ne compte qu’une fois, et jamais avant son tour', () => {
-    const a = new Aventure(3, () => memoire());
+    const a = new Aventure(NOMS, () => memoire());
     a.reussir(1, { score: 5000, grains: 10 });
     expect(a.score).toBe(0);
     a.reussir(0, { score: 100, grains: 1 });
@@ -40,26 +42,55 @@ describe('Aventure', () => {
   });
   it('repartir de zéro efface tout, une aventure finie aussi', () => {
     const m = memoire();
-    const a = new Aventure(3, () => m);
+    const a = new Aventure(NOMS, () => m);
     a.reussir(0, { score: 100, grains: 1 });
     a.repartir();
-    expect(new Aventure(3, () => m).enCours).toBe(false);
+    expect(new Aventure(NOMS, () => m).enCours).toBe(false);
     for (const r of [0, 1, 2]) a.reussir(r, { score: 100, grains: 1 });
     expect(a.score).toBe(300);
-    const suivante = new Aventure(3, () => m);
+    const suivante = new Aventure(NOMS, () => m);
     expect([suivante.enCours, suivante.finie, suivante.score]).toEqual([false, false, 0]);
   });
   it('une mémoire abîmée ne donne ni aventure, ni panne', () => {
     for (const valeur of ['', 'abc', '12', '-5/3', '1/2/3', '1e9/4', '{"vie":2}', '5/5,', '1/1,1/1,1/1', '1/1,1/1,1/1,1/1']) {
-      const a = new Aventure(3, () => memoire({ 'kaka-aventure': valeur }));
+      const a = new Aventure(NOMS, () => memoire({ 'kaka-aventure': valeur }));
       expect([a.rang, a.enCours, a.score], valeur).toEqual([0, false, 0]);
     }
   });
   it('sans mémoire du tout, elle marche le temps de la visite', () => {
-    const a = new Aventure(3, interdite);
+    const a = new Aventure(NOMS, interdite);
     a.reussir(0, { score: 700, grains: 7 });
     a.reussir(1, { score: 300, grains: 3 });
     expect([a.rang, a.enCours, a.score, a.grains]).toEqual([2, true, 1000, 10]);
+  });
+  it('une aventure d’avant la mise à jour se reprend telle quelle', () => {
+    const a = new Aventure(NOMS, () => memoire({ 'kaka-aventure': '9850/41' }));
+    expect([a.rang, a.enCours, a.score, a.avant]).toEqual([1, true, 9850, [{ niveau: 'egouts', score: 9850, grains: 41 }]]);
+  });
+  it('reconnaît les vies à leur nom : un niveau ajouté ou déplacé ne mélange rien', () => {
+    const m = memoire();
+    const a = new Aventure(NOMS, () => m);
+    a.reussir(0, { score: 100, grains: 1 });
+    a.reussir(1, { score: 200, grains: 2 });
+    const dix = new Aventure(['egouts', 'ferme', 'station', 'festival', 'volcan'], () => m);
+    expect([dix.rang, dix.enCours, dix.score]).toEqual([1, true, 300]);
+    dix.reussir(1, { score: 50, grains: 3 });
+    expect(dix.rang).toBe(3);
+    expect(new Aventure(['egouts', 'ferme', 'station', 'festival', 'volcan'], () => m).avant.map((v) => v.niveau)).toEqual(['egouts', 'station', 'ferme']);
+  });
+  it('une page plus ancienne a joué depuis : ses vies à elle comptent', () => {
+    const m = memoire();
+    new Aventure(['ferme', 'egouts'], () => m).reussir(0, { score: 70, grains: 7 });
+    m.setItem('kaka-aventure', '9850/41');
+    expect(new Aventure(NOMS, () => m).avant).toEqual([{ niveau: 'egouts', score: 9850, grains: 41 }]);
+  });
+  it('recommencer une vie juste gagnée la retire du compte, même la dernière', () => {
+    const m = memoire();
+    const a = new Aventure(NOMS, () => m);
+    for (const r of [0, 1, 2]) a.reussir(r, { score: 100 + r, grains: 1 });
+    expect(a.finie).toBe(true);
+    a.reprendreA(2);
+    expect([a.finie, a.rang, a.score, new Aventure(NOMS, () => m).rang]).toEqual([false, 2, 201, 2]);
   });
   it('les trois niveaux ont 156 grains en tout', () => {
     expect(NIVEAUX.reduce((n, { monde }) => n + monde.objets.filter((o) => o.type === 'grain').length, 0)).toBe(156);

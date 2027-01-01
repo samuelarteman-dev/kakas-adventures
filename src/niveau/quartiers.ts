@@ -1,7 +1,7 @@
 // Les quartiers : une zone longue change de visage en route. C'est du décor : ni la carte ni les règles ne les connaissent.
 // Le mur du fond, la matière des blocs, les plateformes, le liseré de Kaka et la musique suivent le quartier.
 import { TUILE } from '../reglages';
-import type { NomDecor, Point, Zone } from '../regles/monde';
+import { zoneEn, type Monde, type NomDecor, type Point, type Zone } from '../regles/monde';
 
 export type NomQuartier =
   | 'siphon' | 'colonne' | 'quais' | 'villeDesRats' | 'marche' | 'champignons' | 'jouets' | 'file' | 'club' | 'riviere'
@@ -12,7 +12,7 @@ export type Lisere = 'ambre' | 'brun';
 
 export interface Quartier {
   cle: NomQuartier;
-  /** Pour s'y retrouver : le joueur ne le voit que dans le panneau de la page d'essai. */
+  /** Le joueur le lit dans la pause, et sur le bouton qui reprend une partie. */
   nom: string;
   /** En colonnes, depuis le début de la zone. `fin` n'en fait pas partie. */
   debut: number;
@@ -72,4 +72,11 @@ export function quartierEn(zone: Zone | undefined, { x }: Pick<Point, 'x'>): Qua
   if (!liste) return undefined;
   const col = Math.floor(x / TUILE) - zone.col;
   return liste.find((q) => col < q.fin) ?? liste.at(-1);
+}
+
+/** Le nom de cet endroit, pour le joueur : son quartier, ou sa zone au festival. `sinon` : un autre point, si celui-ci est hors de la carte. */
+export function lieuEn(monde: Monde, point: Point, sinon?: Point): string | undefined {
+  const zone = zoneEn(monde, point);
+  if (!zone) return sinon && lieuEn(monde, sinon);
+  return quartierEn(zone, point)?.nom ?? zone.nom;
 }

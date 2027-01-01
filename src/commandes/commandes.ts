@@ -29,6 +29,11 @@ export class Manette {
     this.brefs.clear();
   }
 
+  /** Oublie les appuis déjà finis. Ce qui est encore tenu compte toujours. */
+  oublierLesBrefs(): void {
+    this.brefs.clear();
+  }
+
   /** Lue une fois par pas de calcul. Gauche et droite ensemble : le dernier appui gagne. */
   lire(): Commandes {
     const actif = (action: Action): boolean => this.appuis[action].size > 0 || this.brefs.has(action);

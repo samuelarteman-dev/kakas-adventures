@@ -10,6 +10,7 @@ import type { Fiche } from './fiche';
 import { STATION_MONDE } from './station-monde';
 
 export const STATION: Fiche = {
+  cle: 'station',
   nom: TEXTES.station,
   affiche: { decor: 'espace', sousTitre: TEXTES_STATION.phrase },
   monde: STATION_MONDE,

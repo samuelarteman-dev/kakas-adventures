@@ -1,4 +1,5 @@
 // Le son du jeu : une musique à la fois, des bruitages, et la pluie qui faiblit avec le chrono.
+import type { ChoixDuSon } from '../memoire';
 import { DROP } from '../regles/battement';
 import { BRUITAGES, type NomBruit } from './bruitages';
 import { CONCERTS, estConcert, type Concert, type NomConcert } from './concerts';
@@ -47,22 +48,20 @@ interface Lecture {
 export class Son {
   private ctx: AudioContext | undefined;
   private general: GainNode | undefined;
+  /** Deux robinets, un par réglage : la musique d'un côté, les bruitages, la pluie et la foule de l'autre. */
+  private robinets: Record<keyof ChoixDuSon, GainNode> | undefined;
   private pluieGain: GainNode | undefined;
   /** Les bruits passent par là : un seul fil à couper pour un silence total. */
   private bruits: GainNode | undefined;
   private lecture: Lecture | undefined;
-  /** Toutes les musiques et la foule passent par ce filtre. */
-  private porte: BiquadFilterNode | undefined;
+  /** La porte des toilettes, un filtre par robinet : toutes les musiques passent par l'un, la foule et les bruits lointains par l'autre. */
+  private portes: Record<keyof ChoixDuSon, BiquadFilterNode> | undefined;
   private foules: GainNode | undefined;
   private suivi: Suivi | undefined;
   private etouffe = false;
   private dernier = 0;
 
-  constructor(private allume: boolean) {}
-
-  get actif(): boolean {
-    return this.allume;
-  }
+  constructor(private choix: ChoixDuSon) {}
 
   /** À appeler au chargement, puis à chaque appui : les navigateurs refusent tout son avant le premier. */
   demarrer(): void {
@@ -90,10 +89,17 @@ export class Son {
     limiteur.ratio.value = 6;
     limiteur.connect(ctx.destination);
     this.general = ctx.createGain();
-    this.general.gain.value = this.allume ? VOLUME : 0;
+    this.general.gain.value = VOLUME;
     this.general.connect(limiteur);
+    const robinet = (ouvert: boolean): GainNode => {
+      const gain = ctx.createGain();
+      gain.gain.value = ouvert ? 1 : 0;
+      gain.connect(this.general!);
+      return gain;
+    };
+    this.robinets = { musique: robinet(this.choix.musique), bruitages: robinet(this.choix.bruitages) };
     this.bruits = ctx.createGain();
-    this.bruits.connect(this.general);
+    this.bruits.connect(this.robinets.bruitages);
 
     const pluie = ctx.createBufferSource();
     pluie.buffer = souffleBlanc(ctx);
@@ -104,20 +110,26 @@ export class Son {
     filtre.Q.value = 0.4;
     this.pluieGain = ctx.createGain();
     this.pluieGain.gain.value = 0;
-    pluie.connect(filtre).connect(this.pluieGain).connect(this.general);
+    pluie.connect(filtre).connect(this.pluieGain).connect(this.robinets.bruitages);
     pluie.start();
 
-    this.porte = ctx.createBiquadFilter();
-    this.porte.type = 'lowpass';
-    this.porte.Q.value = 0.9;
-    this.porte.frequency.value = this.etouffe ? A_TRAVERS_LA_PORTE : GRAND_OUVERT;
-    this.porte.connect(this.general);
+    const porte = (vers: GainNode): BiquadFilterNode => {
+      const filtre = ctx.createBiquadFilter();
+      filtre.type = 'lowpass';
+      filtre.Q.value = 0.9;
+      filtre.frequency.value = this.etouffe ? A_TRAVERS_LA_PORTE : GRAND_OUVERT;
+      filtre.connect(vers);
+      return filtre;
+    };
+    this.portes = { musique: porte(this.robinets.musique), bruitages: porte(this.robinets.bruitages) };
     this.ctx = ctx;
   }
 
-  basculer(): void {
-    this.allume = !this.allume;
-    if (this.ctx) this.general!.gain.setTargetAtTime(this.allume ? VOLUME : 0, this.ctx.currentTime, 0.03);
+  /** Ouvre ou ferme chaque robinet. Pendant la pause, le changement s'entendra à la reprise. */
+  regler(choix: ChoixDuSon): void {
+    this.choix = { musique: choix.musique, bruitages: choix.bruitages };
+    if (!this.ctx) return;
+    for (const quoi of ['musique', 'bruitages'] as const) this.robinets![quoi].gain.setTargetAtTime(this.choix[quoi] ? 1 : 0, this.ctx.currentTime, 0.03);
   }
 
   /** Pendant la pause, ou quand l'onglet est caché, tout se tait. */
@@ -138,7 +150,7 @@ export class Son {
     if (estConcert(nom)) return this.ouvrirConcert(nom, depart);
     const sortie = this.ctx.createGain();
     sortie.gain.value = VOLUME_MUSIQUE;
-    sortie.connect(this.porte!);
+    sortie.connect(this.portes!.musique);
     this.lecture = { nom, sortie, origine: maintenant + 0.15, fait: 0 };
   }
 
@@ -159,7 +171,7 @@ export class Son {
     const partition = CONCERTS[nom];
     const sortie = ctx!.createGain();
     sortie.gain.value = VOLUME_CONCERT;
-    sortie.connect(this.porte!);
+    sortie.connect(this.portes!.musique);
     const cale = Boolean((partition.fete || partition.mesure) && suivi);
     // Avant que Kaka bouge, l'horloge de la partie est arrêtée : le concert tourne tout seul, huit secondes avant son drop.
     const ici = cale ? suivi!.temps - DROP.premier : partition.fete ? -DROP.premier : depart - 0.12;
@@ -178,13 +190,14 @@ export class Son {
   etouffer(oui: boolean): void {
     if (oui === this.etouffe) return;
     this.etouffe = oui;
-    this.porte?.frequency.setTargetAtTime(oui ? A_TRAVERS_LA_PORTE : GRAND_OUVERT, this.ctx!.currentTime, oui ? 0.06 : 0.012);
+    if (!this.portes) return;
+    for (const { frequency } of Object.values(this.portes)) frequency.setTargetAtTime(oui ? A_TRAVERS_LA_PORTE : GRAND_OUVERT, this.ctx!.currentTime, oui ? 0.06 : 0.012);
   }
 
   /** `force` de 0 à 1 : personne, ou tout le festival. */
   foule(force: number): void {
     if (!this.ctx || (force === 0 && !this.foules)) return;
-    this.foules ??= brouhaha(this.ctx, this.porte!);
+    this.foules ??= brouhaha(this.ctx, this.portes!.bruitages);
     this.foules.gain.setTargetAtTime(VOLUME_FOULE * force, this.ctx.currentTime, 0.25);
   }
 
@@ -228,7 +241,7 @@ export class Son {
   voisin(rang: number): void {
     const { ctx, lecture } = this;
     const partition = VOISINS_ENTENDUS[rang];
-    if (!ctx || !this.allume || ctx.state !== 'running' || !partition) return;
+    if (!ctx || !this.choix.musique || ctx.state !== 'running' || !partition) return;
     const ici = ctx.currentTime + 0.01;
     const [fenetre, sortie] = [ctx.createBiquadFilter(), ctx.createGain()];
     fenetre.type = 'lowpass';
@@ -237,7 +250,7 @@ export class Son {
     sortie.gain.linearRampToValueAtTime(VOLUME_VOISIN, ici + 0.06);
     sortie.gain.setValueAtTime(VOLUME_VOISIN, ici + CHEZ_LE_VOISIN - 0.2);
     sortie.gain.linearRampToValueAtTime(0, ici + CHEZ_LE_VOISIN + 0.12);
-    fenetre.connect(sortie).connect(this.bruits!);
+    fenetre.connect(sortie).connect(this.robinets!.musique);
     const table = new Table(ctx, fenetre, partition);
     programmerConcert(table, partition, { de: 0, a: CHEZ_LE_VOISIN, instant: (t) => ici + t });
     if (lecture) {
@@ -268,8 +281,8 @@ export class Son {
 
   /** `force` : 1 pour le volume normal. `loin` : de l'autre côté de la porte, avec la musique. */
   bruit(nom: NomBruit, force = 1, loin = false): void {
-    if (!this.ctx || !this.allume || this.ctx.state === 'suspended') return;
-    let sortie: AudioNode = loin ? this.porte! : this.bruits!;
+    if (!this.ctx || !this.choix.bruitages || this.ctx.state === 'suspended') return;
+    let sortie: AudioNode = loin ? this.portes!.bruitages : this.bruits!;
     if (force !== 1) {
       const gain = this.ctx.createGain();
       gain.gain.value = force;
@@ -287,7 +300,7 @@ export class Son {
     this.lecture = undefined;
     this.bruits!.disconnect();
     this.bruits = this.ctx.createGain();
-    this.bruits.connect(this.general!);
+    this.bruits.connect(this.robinets!.bruitages);
   }
 
   /** `force` de 0 à 1 : tout l'orage, ou plus une goutte. */

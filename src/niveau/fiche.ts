@@ -71,6 +71,8 @@ export interface Boss {
 }
 
 export interface Fiche {
+  /** Son nom dans les sauvegardes, et celui de sa robe dans « dessins/frises.ts ». On ne le change jamais, même si le titre change. */
+  cle: string;
   /** Sa porte ajoute son rang devant : « 1. Les égouts ». */
   nom: string;
   affiche: Affiche;

@@ -13,6 +13,7 @@ import type { Fiche } from './fiche';
 const ENTREE = 16 - OUVERTURE_FESTIVAL.refrain;
 
 export const FESTIVAL: Fiche = {
+  cle: 'festival',
   nom: TEXTES.festival,
   affiche: { decor: 'prairie', sousTitre: TEXTES_FESTIVAL.phrase },
   monde: FESTIVAL_MONDE,

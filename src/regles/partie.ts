@@ -361,20 +361,47 @@ export function commencerZone(modele: Monde, reglages: Reglages, numero: number,
   // Les boss des antres d'avant sont déjà partis.
   const passes = rayonsDe(modele).antres.filter((z) => modele.zones.indexOf(z) < modele.zones.indexOf(zone)).length;
   for (let i = 0; i < passes; i++) {
-    switch (bossDuMoment(partie)) {
-      case 'raoul': Object.assign(partie.raoul!, { phase: 'vaincu', dents: 0 }); break;
-      case 'odile': Object.assign(partie.odile!, { phase: 'eteinte', voyants: 0, lingettes: [] }); break;
-      case 'zonzon': Object.assign(partie.zonzon!, { phase: 'partie', diodes: 0 }); break;
-      case 'colombin': Object.assign(partie.colombin!, { phase: 'coule', bains: 3 }); break;
-    }
+    congedierLeBoss(partie);
     if (!dernierAntre(partie)) antreSuivant(partie);
   }
   ouvrirLesAntresGagnes(partie);
   return partie;
 }
 
+/** Le boss du moment a perdu, et il est déjà parti. */
+export function congedierLeBoss(partie: Partie): void {
+  switch (bossDuMoment(partie)) {
+    case 'raoul': Object.assign(partie.raoul!, { phase: 'vaincu', dents: 0 }); break;
+    case 'odile': Object.assign(partie.odile!, { phase: 'eteinte', voyants: 0, lingettes: [] }); break;
+    case 'zonzon': Object.assign(partie.zonzon!, { phase: 'partie', diodes: 0 }); break;
+    case 'colombin': Object.assign(partie.colombin!, { phase: 'coule', bains: 3 }); break;
+  }
+}
+
+/** Les coups que ce boss a déjà pris, de 0 à 3. */
+export function coupsPortes(partie: Partie, boss = bossDuMoment(partie)): number {
+  switch (boss) {
+    case 'raoul': return 3 - partie.raoul!.dents;
+    case 'odile': return 3 - partie.odile!.voyants;
+    case 'zonzon': return 3 - partie.zonzon!.diodes;
+    case 'colombin': return partie.colombin!.bains;
+    case undefined: return 0;
+  }
+}
+
+/** Le boss du moment a déjà pris ces coups : le combat est en cours. `panne` : l'enceinte que DJ ZONZON a perdue, s'il y en a une. */
+export function rendreLesCoups(partie: Partie, coups: number, panne: -1 | 0 | 1 = 0): void {
+  const combat = { phase: 'entree' } as const;
+  switch (bossDuMoment(partie)) {
+    case 'raoul': Object.assign(partie.raoul!, combat, { dents: 3 - coups }); break;
+    case 'odile': Object.assign(partie.odile!, combat, { voyants: 3 - coups }); break;
+    case 'zonzon': Object.assign(partie.zonzon!, combat, { diodes: 3 - coups, panne }); break;
+    case 'colombin': Object.assign(partie.colombin!, combat, { bains: coups }); break;
+  }
+}
+
 /** Kaka est sorti d'un antre : le suivant l'attend. */
-function antreSuivant(partie: Partie): void {
+export function antreSuivant(partie: Partie): void {
   partie.rang++;
   const antre = rayonsDe(partie.modele).antres[partie.rang]!;
   partie.salle = salleDe(partie.modele, antre, bossDuMoment(partie)!);
@@ -397,6 +424,11 @@ export function calculerScore(grains: number, secondes: number, taille: number, 
 /** Secondes affichées : la dernière seconde entamée compte encore. */
 export function secondesRestantes(partie: Partie): number {
   return Math.max(0, Math.ceil(partie.chrono - 1e-6));
+}
+
+/** Ce que l'arrivée rapporterait à cet instant, en plus des grains : le temps qui reste, et la taille de Kaka. */
+export function bonusMaintenant(partie: Partie, reglages: Reglages): number {
+  return calculerScore(0, secondesRestantes(partie), tailleAffichee(partie.kaka.taille), reglages);
 }
 
 function finir(partie: Partie, type: TypeFin, reglages: Reglages): Evenement {
@@ -516,8 +548,8 @@ function mourir(partie: Partie, reglages: Reglages): void {
   partie.attenteRetour = reglages.dureeMort;
 }
 
-/** Retour au dernier point de passage. Grains, graines de vie et dents tombées le restent. Les trognons, non. */
-function revenir(partie: Partie, commandes: Commandes, reglages: Reglages): void {
+/** Retour au dernier point de passage. Grains, graines de vie et dents tombées le restent. Les trognons, non. Une sauvegarde reprend par ici elle aussi. */
+export function revenir(partie: Partie, commandes: Pick<Commandes, 'saut'>, reglages: Reglages): void {
   const taille = Math.max(partie.passage.taille, reglages.tailleMinRetour);
   Object.assign(partie, peupler(partie, reglages));
   partie.faits = new Set([...partie.faits].filter((i) => !partie.aRendre.includes(i)));

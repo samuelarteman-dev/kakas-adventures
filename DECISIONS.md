@@ -466,3 +466,41 @@ Deux documents l'ont dessiné. Le second (« version 2 ») remplace le premier l
 - « É » et « À » ont la hauteur des autres majuscules, avec l'accent par-dessus. Les panneaux gardent leur taille : le texte descend d'un pixel, et rien ne bouge autour.
 - Le bouton « Réglages » n'existe que sur la page d'essai : en bas à gauche à la souris, en onglet vertical à droite au doigt. La fabrication de la page à partager s'arrête s'il en reste une trace.
 - Les 40 images de référence du festival sont refaites : seuls les graffitis et les affiches ont changé.
+
+## La pause et la sauvegarde
+
+**La pause**
+
+- P ou Échap ouvre la pause en jeu et dans les cinématiques. Entrée, Espace et « Passer » sautent toujours une cinématique, P ne la saute plus.
+- Tout s'arrête au même endroit : `fige()` dans `src/main.ts`. Le jeu, l'âge des scènes, les animations et l'horloge du son n'avancent plus. L'image peinte reste la même au pixel près.
+- Elle s'ouvre seule quand l'onglet est caché, quand la fenêtre perd la main ou quand le téléphone passe en portrait.
+- En jeu, la reprise compte 3, 2, 1 en 1,5 seconde. Dans une cinématique, elle repart tout de suite : il n'y a rien à rattraper.
+- La touche qui valide un bouton s'arrête au menu. Kaka ne la reçoit jamais.
+- Flèche haut depuis « Reprendre » mène à « Sauvegarder et quitter » : le menu fait le tour.
+- « Recommencer cette vie », « Repartir de zéro » et « Tirer la chasse » sur un niveau déjà commencé demandent confirmation. Le bouton prudent est choisi d'avance, et « Oui » n'obéit qu'après 0,35 seconde : un double appui ne perd rien.
+- Le bonus affiché sort de la même fonction que le score de fin (`bonusMaintenant`, `src/regles/partie.ts`).
+- Dans la boucle qui suit l'aventure, « Recommencer cette vie » disparaît : il n'y a plus de vie en cours.
+- La musique et les bruitages ont chacun leur bouton et leur robinet (`src/son/moteur.ts`). La pluie et la foule comptent comme des bruitages, la musique des voisins comme de la musique. Le bouton « Son » des écrans titres coupe tout, puis rend le même mélange.
+
+**La sauvegarde**
+
+- Une seule règle : reprendre, c'est revenir à la bouée comme après une mort, sans perdre de vie. `reprendre` (`src/regles/sauvegarde.ts`) passe par `revenir`, la fonction de la mort. Un test compare les deux, bouée par bouée.
+- On ne retient pas où est Kaka. On retient la bouée, la taille à la bouée, ce qui est pris pour de bon, les vies, les cœurs, le chrono, l'âge de la partie, la graine du hasard, les boss battus et les coups portés. Les chutes du festival suivent l'âge de la partie : elles restent calées sur la musique.
+- Elle s'écrit à chaque bouée, vie perdue, vie gagnée et coup porté, à l'ouverture de la pause, quand la page se cache ou se ferme, et une fois par seconde de jeu. Cette dernière écriture sert au chrono : sans elle, tuer la page rendrait des secondes.
+- La vie perdue s'écrit à l'instant de la mort, pas au retour à la bouée. La dernière vie perdue efface la sauvegarde tout de suite.
+- Un boss au sol après son troisième coup compte comme battu.
+- Un niveau se reconnaît à sa `cle` (« egouts », « station », « festival »), un objet à sa case sur la carte, un boss à son nom. Jamais un rang dans une liste : on peut ajouter, déplacer ou supprimer sans rien mélanger. Un objet déplacé redevient à prendre.
+- Le numéro de version est `VERSION`. Augmente-le quand le sens d'un champ change : les sauvegardes plus vieilles sont alors ignorées.
+- Une sauvegarde abîmée est ignorée. Une bouée disparue donne un niveau neuf.
+- Une case par emploi : `kaka-sauvegarde-aventure`, puis `kaka-sauvegarde-` et la clé du niveau pour les niveaux seuls. Celle de l'aventure retient aussi les vies d'avant : si elles ne correspondent plus, elle ne vaut rien.
+- L'aventure, les records, les niveaux gagnés et « Son : non » gardent leurs anciennes cases et leur ancien format : la page normale et la page d'essai partagent la même mémoire. Les noms des niveaux sont écrits à côté, dans `kaka-aventure-niveaux`.
+- Le record et la vie gagnée se retiennent à l'instant de la fin, plus à l'écran de score : fermer la page pendant la scène de fin ne perd rien.
+- Une partie lancée depuis « Réglages » ne sauvegarde rien, et sa pause le dit.
+- Si le navigateur refuse d'écrire, la pause prévient, et la partie reste en mémoire le temps de la visite.
+
+**Les mots que j'ai ajoutés**
+
+- « Reprendre à la vie 2 », quand aucune bouée n'est touchée : promettre une bouée serait faux.
+- « Tu perdras toute l'aventure, depuis la première vie. », pour « Repartir de zéro ».
+- « Sauvegardé. » tout court, quand on quitte avant la première bouée.
+- « Partie d'essai : rien n'est sauvegardé. », dans la pause d'une partie lancée depuis « Réglages ».

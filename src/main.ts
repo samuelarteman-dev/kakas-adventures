@@ -5,23 +5,22 @@ import { Allure } from './affichage/allure';
 import { AnimationKaka } from './affichage/animation';
 import { Camera } from './affichage/camera';
 import { Decor } from './affichage/decor';
-import { ecrireEnPixels } from './affichage/ecriture';
 import { Ecran } from './affichage/ecran';
 import { Effets } from './affichage/effets';
 import { entreDeux } from './affichage/fluide';
 import { Messages } from './affichage/messages';
 import { Oreilles, type Oreille } from './affichage/oreilles';
 import { placeDuMessage, type PlaceMessage } from './affichage/place-message';
-import { dessinerCompteurs, dessinerJeu, dessinerMessage } from './affichage/rendu';
+import { chronoLisible, dessinerCompteurs, dessinerDisquette, dessinerJeu, dessinerMessage } from './affichage/rendu';
 import { Appuis } from './commandes/appuis';
 import { brancherClavier } from './commandes/clavier';
 import { Manette } from './commandes/commandes';
 import { brancherTactile } from './commandes/tactile';
 import type { Humeur } from './dessins/rats';
-import { Aventure, lireSon, MeilleurScore, NiveauxGagnes, retenirSon } from './memoire';
+import { Aventure, MeilleurScore, NiveauxGagnes, ReglageDuSon, Sauvegardes, type Sauvegarde } from './memoire';
 import type { Fiche, SceneDeFin } from './niveau/fiche';
 import { NIVEAUX } from './niveau/niveaux';
-import { BLANC, BOUTONS, ecrireLAccueil, ecrireLAffiche, ecrireLaPage, ecrireLeScore, ECRANS, element, habiller, remplir } from './page';
+import { BOUTONS, ecrireLaConfirmation, ecrireLAccueil, ecrireLAffiche, ecrireLaPage, ecrireLaPause, ecrireLAvis, ecrireLeDecompte, ecrireLeScore, ecrireLeSon, ECRANS, element, habiller, remplir, type AReprendre, type Infos } from './page';
 import { creerPanneau, type Panneau } from './panneau/panneau';
 import { CURSEURS, CURSEURS_FESTIVAL, CURSEURS_STATION } from './panneau/valeurs';
 import { copierReglages, PAS, TUILE, type Categorie } from './reglages';
@@ -31,10 +30,11 @@ import { nouvelleGraine } from './regles/hasard';
 import { Horloge } from './regles/horloge';
 import { categorieDe, imposerTaille, tailleAffichee } from './regles/kaka';
 import { zoneEn } from './regles/monde';
-import { QUARTIERS, quartierEn, voisinEn, type NomQuartier } from './niveau/quartiers';
+import { lieuEn, QUARTIERS, quartierEn, voisinEn, type NomQuartier } from './niveau/quartiers';
 import { commencerQuartier } from './panneau/aller';
 import { eclatDe } from './son/eclat';
-import { avancerPartie, changerVies, commencerZone, copierPartie, creerPartie, etatDuBoss, inviter, lacherSur, lancerLaChasse, lancerRuee, plusDeBoss, type Evenement, type Fin, type Partie } from './regles/partie';
+import { avancerPartie, bonusMaintenant, calculerScore, changerVies, commencerZone, copierPartie, creerPartie, etatDuBoss, inviter, lacherSur, lancerLaChasse, lancerRuee, plusDeBoss, secondesRestantes, type Evenement, type Fin, type Partie } from './regles/partie';
+import { aRetenir, derniereBouee, reprendre, retenir, seReprend } from './regles/sauvegarde';
 import { dessinerAccueil, dessinerTourbillon } from './scenes/accueil';
 import { dessinerBoucle } from './scenes/boucle';
 import { BOUCLE, ENTREE, REPERES_BOUCLE, TOURBILLON, type Repere } from './scenes/deroule';
@@ -49,6 +49,8 @@ import { TEXTES } from './textes';
 const scene = element('#scene');
 const message = element('#message');
 const tactile = element('#tactile');
+const chiffres = element('#decompte');
+const avis = element('#avis');
 ecrireLaPage();
 
 // Ce que la page retient : les records, les niveaux gagnés, et l'aventure en cours. Les trois niveaux sont ouverts à tout le monde.
@@ -58,9 +60,12 @@ const gagnes = new NiveauxGagnes();
 const grainsDe = NIVEAUX.map(({ monde }) => monde.objets.filter((o) => o.type === 'grain').length);
 // Un niveau gagné avant que les cœurs existent a droit au sien.
 records.forEach((r, i) => r.prouveUneVictoire(grainsDe[i]!) && gagnes.gagner(i));
-const aventure = new Aventure(NIVEAUX.length);
+const aventure = new Aventure(NIVEAUX.map((n) => n.cle));
+const sauvegardes = new Sauvegardes();
 /** Les trois vies à la suite, ou un seul niveau choisi derrière sa porte. */
-let mode: 'aventure' | 'seul' = 'aventure';
+let mode: Sauvegarde['mode'] = 'aventure';
+/** Une partie lancée depuis le panneau de la page d'essai ne touche à aucune sauvegarde. */
+let partieDEssai = false;
 
 // Le niveau du moment, et tout ce qui va avec lui.
 let rang = aventure.rang;
@@ -86,7 +91,8 @@ const camera = new Camera();
 const effets = new Effets();
 effets.habits = fiche.habits;
 const animation = new AnimationKaka();
-const son = new Son(lireSon());
+const reglageDuSon = new ReglageDuSon();
+const son = new Son(reglageDuSon);
 
 // Où on en est. L'aventure : l'écran titre, la chasse, puis les vies l'une après l'autre, et la boucle.
 // Un seul niveau : les trois portes, l'entrée dans une cabine, l'affiche, l'ouverture, le jeu, une fin, le score.
@@ -98,6 +104,13 @@ let age = 0;
 let anime = 0;
 let enPause = false;
 let enPortrait = false;
+/** Après « Reprendre » : 3, 2, 1. Temps restant, en s. Rien ne bouge encore. */
+let decompte = 0;
+const DECOMPTE = 1.5;
+/** Ce que fera « Oui, je recommence », tant que la question est posée. */
+let confirmation: { agir(): void; depuis: HTMLElement } | undefined;
+/** Tout est arrêté : le jeu, le chrono, les images et le son. */
+const fige = (): boolean => enPause || enPortrait || decompte > 0;
 const auDoigt = window.matchMedia('(pointer: coarse)');
 let doigtVu = auDoigt.matches;
 
@@ -110,27 +123,29 @@ function choisir(bouton: HTMLElement): void {
 let porte = rang;
 const couloir = new Couloir();
 let etiquettes: Etiquette[] = [];
-/** « Reprendre à la vie 2 » ou « Repartir de zéro » : les deux boutons de l'écran titre changent de rôle. */
-let choixOuvert = false;
 /** L'âge de l'écran titre quand la chasse part : l'image continue, puis disparaît dans la cuvette. */
 let instantDeLaChasse = 0;
 
 const SCENES: readonly Etape[] = ['reincarnation', 'ouverture', 'fin', 'boucle'];
 /** En ms : le temps de voir un écran avant qu'il obéisse. */
 const attente = (e: Etape): number => (e === 'score' || SCENES.includes(e) ? 700 : 450);
+/** La pause s'ouvre en jeu et dans les cinématiques. */
+const seMetEnPause = (): boolean => etape === 'jeu' || SCENES.includes(etape);
 
 /** Les boutons entre lesquels les flèches se promènent. Le premier est celui d'Entrée et de la barre d'espace. */
 function boutonsDuMoment(): readonly HTMLElement[] {
-  if (enPause) return [BOUTONS.reprendre, BOUTONS.quitter];
+  const visibles = (...boutons: HTMLElement[]): HTMLElement[] => boutons.filter((b) => !b.hidden);
+  if (confirmation) return [BOUTONS.non, BOUTONS.oui];
+  if (enPause) return visibles(BOUTONS.reprendre, BOUTONS.scene, BOUTONS.recommencer, BOUTONS.musique, BOUTONS.bruitages, BOUTONS.quitter);
   switch (etape) {
-    case 'accueil': return [BOUTONS.aventure, BOUTONS.niveaux];
+    case 'accueil': return visibles(BOUTONS.aventure, BOUTONS.zero, BOUTONS.niveaux);
     case 'portes': return BOUTONS.portes;
-    case 'titre': return [BOUTONS.depart];
-    case 'score': return [BOUTONS.suite, BOUTONS.autre].filter((b) => !b.hidden);
+    case 'titre': return visibles(BOUTONS.bouee, BOUTONS.depart);
+    case 'score': return visibles(BOUTONS.suite, BOUTONS.autre);
     default: return SCENES.includes(etape) ? [BOUTONS.passer] : [];
   }
 }
-const principal = (): HTMLElement | undefined => (etape === 'portes' ? BOUTONS.portes[porte] : boutonsDuMoment()[0]);
+const principal = (): HTMLElement | undefined => (etape === 'portes' && !confirmation ? BOUTONS.portes[porte] : boutonsDuMoment()[0]);
 
 const FLECHES: Readonly<Record<string, number>> = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 };
 window.addEventListener('keydown', (e) => {
@@ -141,20 +156,27 @@ window.addEventListener('keydown', (e) => {
     if (boutons.length < 2) return;
     const ici = boutons.indexOf(document.activeElement as HTMLElement);
     const depart = ici >= 0 ? ici : etape === 'portes' ? porte : pas > 0 ? 0 : 1;
-    const suivant = boutons[Math.min(boutons.length - 1, Math.max(0, depart + pas))]!;
+    // Le menu de la pause fait le tour : flèche haut depuis « Reprendre » mène à « Sauvegarder et quitter ».
+    const tour = enPause && !confirmation;
+    const suivant = boutons[tour ? (depart + pas + boutons.length) % boutons.length : Math.min(boutons.length - 1, Math.max(0, depart + pas))]!;
     return suivant.focus({ preventScroll: true, focusVisible: true } as FocusOptions);
   }
   // Un clic à côté fait perdre le bouton choisi : Entrée et espace marchent quand même.
   if (e.repeat || (e.key !== 'Enter' && e.key !== ' ') || document.activeElement instanceof HTMLButtonElement) return;
-  principal()?.click();
+  const bouton = principal();
+  if (!bouton) return;
+  // Cette touche a servi : elle ne fait pas sauter Kaka en plus.
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  bouton.click();
 });
 
 function changerEtape(nouvelle: Etape): void {
   etape = nouvelle;
   age = 0;
   appuis.changer(attente(nouvelle));
-  enPause = false;
-  ECRANS.pause.hidden = true;
+  fermerLaPause();
+  avis.hidden = true;
   manette.toutRelacher();
   horloge.vider();
   montrerLesBoutons();
@@ -162,7 +184,7 @@ function changerEtape(nouvelle: Etape): void {
   if (document.activeElement instanceof HTMLButtonElement) document.activeElement.blur();
   // Le clavier attend un peu lui aussi : Entrée ou espace agissent sur le bouton principal.
   window.setTimeout(() => {
-    const bouton = etape === nouvelle && !enPause ? principal() : undefined;
+    const bouton = etape === nouvelle && !fige() ? principal() : undefined;
     if (bouton && !(document.activeElement instanceof HTMLButtonElement)) choisir(bouton);
   }, attente(nouvelle));
 }
@@ -192,9 +214,11 @@ function montrerLesBoutons(): void {
   ECRANS.portes.hidden = etape !== 'portes';
   ECRANS.titre.hidden = etape !== 'titre';
   ECRANS.score.hidden = etape !== 'score';
-  BOUTONS.passer.hidden = !SCENES.includes(etape);
-  BOUTONS.retour.hidden = !(etape === 'portes' || etape === 'titre' || (etape === 'accueil' && choixOuvert) || (etape === 'score' && mode === 'aventure'));
-  tactile.hidden = etape !== 'jeu' || !doigtVu;
+  BOUTONS.passer.hidden = !SCENES.includes(etape) || enPause;
+  BOUTONS.retour.hidden = !(etape === 'portes' || etape === 'titre' || (etape === 'score' && mode === 'aventure'));
+  // Dans une cinématique, il ne reste que le bouton pause.
+  tactile.hidden = !seMetEnPause() || !doigtVu;
+  tactile.classList.toggle('en-scene', etape !== 'jeu');
 }
 
 /** Kaka change de place d'un coup : rien à lisser, la caméra le suit d'un coup aussi. */
@@ -224,18 +248,46 @@ function ranger(): void {
 /** L'écran titre de tout le jeu. `instant` : son âge, quand la boucle s'est déjà posée dessus. */
 function allerAccueil(instant = 0): void {
   mode = 'aventure';
+  partieDEssai = false;
   // Les décors de la première vie à jouer se préparent derrière lui.
   choisirNiveau(aventure.enCours ? aventure.rang : 0);
   ranger();
-  ouvrirLeChoix(false);
+  const attendue = partieSauvee('aventure', rang);
+  // Une vie réussie, et la suivante pas encore commencée : rien à remettre en place, mais bien une aventure à reprendre.
+  ecrireLAccueil(attendue ? aReprendre('aventure', attendue) : aventure.enCours ? { bouton: remplir(TEXTES.reprendreALaVie, { vie: rang + 1 }), detail: fiche.nom } : undefined);
   changerEtape('accueil');
   age = instant;
 }
 
-function ouvrirLeChoix(oui: boolean): void {
-  choixOuvert = oui;
-  ecrireLAccueil(oui ? aventure.rang + 1 : undefined);
-  BOUTONS.retour.hidden = !oui;
+/** Met la partie à l'abri. Vrai si elle l'est. Reprendre saute les cinématiques : pendant qu'elles jouent, on retient le début du niveau. */
+function sauver(): boolean {
+  if (partieDEssai || !(etape === 'jeu' || etape === 'reincarnation' || etape === 'ouverture') || !seReprend(partie)) return false;
+  return sauvegardes.garder(mode, fiche.cle, retenir(partie), mode === 'aventure' ? aventure.avant : []);
+}
+
+/** La partie sauvegardée, Kaka déjà à sa bouée. Illisible ou absente : rien, et le jeu continue sans elle. */
+function partieSauvee(de: Sauvegarde['mode'], niveau: number): Partie | undefined {
+  const { cle, monde } = NIVEAUX[niveau]!;
+  const retenu = sauvegardes.lire(de, cle, de === 'aventure' ? aventure.avant : []);
+  try {
+    return retenu && reprendre(monde, reglagesDe[niveau]!, retenu);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Le bouton qui la reprend : « Reprendre à la bouée », et dessous « Vie 2, La quarantaine, 1:58 ». Sans bouée, il ne la promet pas. */
+function aReprendre(de: Sauvegarde['mode'], sauvee: Partie): AReprendre {
+  const vie = rang + 1;
+  const ou = `${lieuEn(sauvee.modele, sauvee.passage.position)}, ${chronoLisible(secondesRestantes(sauvee))}`;
+  if (derniereBouee(sauvee)) return { bouton: TEXTES.reprendreALaBouee, detail: de === 'aventure' ? `${remplir(TEXTES.vie, { vie })}, ${ou}` : ou };
+  return { bouton: de === 'aventure' ? remplir(TEXTES.reprendreALaVie, { vie }) : TEXTES.reprendre, detail: ou };
+}
+
+/** Kaka est à sa bouée, sans cinématique. Rien ne bouge avant la première touche. */
+function reprendreLaPartie(sauvee: Partie): void {
+  partieDEssai = false;
+  commencer(sauvee);
 }
 
 /** La chasse part, et l'aventure avec. */
@@ -248,6 +300,7 @@ function tirerLaChasse(): void {
 /** La vie suivante de l'aventure. La première commence dans les égouts, les autres par un passage : on renaît ailleurs. */
 function lancerLaVie(): void {
   mode = 'aventure';
+  partieDEssai = false;
   choisirNiveau(aventure.rang);
   ranger();
   if (rang === 0) ouvrir();
@@ -284,9 +337,11 @@ function entrer(i: number): void {
 /** L'affiche du niveau choisi, avec sa musique. */
 function allerALAffiche(): void {
   mode = 'seul';
+  partieDEssai = false;
   choisirNiveau(porte);
   ranger();
-  ecrireLAffiche(fiche.affiche.sousTitre, record.valeur);
+  const attendue = partieSauvee('seul', rang);
+  ecrireLAffiche(fiche.affiche.sousTitre, record.valeur, attendue && aReprendre('seul', attendue));
   changerEtape('titre');
 }
 
@@ -309,11 +364,7 @@ function passer(): void {
 /** Un écran en arrière. */
 function revenir(): void {
   if (!appuis.pret) return;
-  if (etape === 'accueil' && choixOuvert) {
-    ouvrirLeChoix(false);
-    appuis.changer(attente('accueil'));
-    choisir(BOUTONS.aventure);
-  } else if (etape === 'portes' || (etape === 'score' && mode === 'aventure')) allerAccueil();
+  if (etape === 'portes' || (etape === 'score' && mode === 'aventure')) allerAccueil();
   else if (etape === 'titre' || etape === 'score') allerAuxPortes();
 }
 
@@ -326,14 +377,21 @@ const sceneDeFin = (): SceneDeFin => fiche.fins[fin.type]!;
 
 const estHeureuse = (): boolean => fin.type === 'entier' || fin.type === 'grain';
 
+let nouveauRecord = false;
+/** La vie est finie : tout se compte à l'instant même. Fermer la page pendant la dernière scène ne fait rien perdre. */
+function compter(): void {
+  nouveauRecord = record.proposer(fin.score, reglages.score.grain);
+  if (!partieDEssai) sauvegardes.effacer(mode, fiche.cle);
+  if (!estHeureuse()) return;
+  gagnes.gagner(rang);
+  if (mode === 'aventure') aventure.reussir(rang, { score: fin.score, grains: fin.grains });
+}
+
 function montrerScore(): void {
   const { titre, texte } = sceneDeFin();
-  const nouveau = record.proposer(fin.score, reglages.score.grain);
   const heureuse = estHeureuse();
-  if (heureuse) gagnes.gagner(rang);
   const vie = rang + 1;
-  if (mode === 'aventure' && heureuse) aventure.reussir(rang, { score: fin.score, grains: fin.grains });
-  const lignes = { titre, recit: texte, score: remplir(TEXTES.score, { score: fin.score }), record: nouveau ? TEXTES.nouveauRecord : remplir(TEXTES.record, { score: record.valeur }) };
+  const lignes = { titre, recit: texte, score: remplir(TEXTES.score, { score: fin.score }), record: nouveauRecord ? TEXTES.nouveauRecord : remplir(TEXTES.record, { score: record.valeur }) };
   const total = remplir(TEXTES.scoreTotal, { score: aventure.score });
   if (mode === 'seul') ecrireLeScore({ ...lignes, suite: TEXTES.rejouer, autre: true });
   else if (!heureuse) ecrireLeScore({ ...lignes, vie: remplir(TEXTES.vieRatee, { vie }), suite: TEXTES.retenter, autre: false });
@@ -356,16 +414,123 @@ function continuer(): void {
   else lancerLaVie();
 }
 
-function mettreEnPause(oui: boolean): void {
-  if (etape !== 'jeu' || oui === enPause) return;
-  enPause = oui;
-  ECRANS.pause.hidden = !oui;
+/** Ce que dit la pause. Dans une cinématique, ni score ni bouée. */
+function infosDeLaPause(): Infos {
+  const refus = !partieDEssai && sauvegardes.refusees;
+  // La boucle joue quand l'aventure est finie : il n'y a plus ni niveau, ni vie à recommencer.
+  const base = { refus, essai: partieDEssai, scene: etape !== 'jeu', vie: etape !== 'boucle' };
+  const niveau = `${rang + 1}. ${fiche.nom}`;
+  if (etape !== 'jeu') return { ...base, ...(etape !== 'boucle' && { lieu: niveau }) };
+  const { kaka, modele, passage, grains } = partie;
+  const bouee = derniereBouee(partie);
+  return {
+    ...base,
+    lieu: `${niveau}, ${lieuEn(modele, kaka, passage.position)}`,
+    score: calculerScore(grains, 0, 0, reglages),
+    grains,
+    total: grainsDe[rang]!,
+    bonus: bonusMaintenant(partie, reglages),
+    ...(mode === 'aventure' && { avant: aventure.score }),
+    record: record.valeur,
+    bouee: bouee ? remplir(TEXTES.derniereBouee, { lieu: lieuEn(modele, bouee)! }) : TEXTES.pasDeBouee,
+  };
+}
+
+/** Tout se fige, et la partie se met à l'abri. Pendant le décompte aussi. */
+function ouvrirLaPause(): void {
+  if (enPause || !seMetEnPause()) return;
+  enPause = true;
+  decompte = 0;
+  chiffres.hidden = true;
+  sauver();
+  ecrireLaPause(infosDeLaPause());
+  ECRANS.pause.hidden = false;
   manette.toutRelacher();
   horloge.vider();
+  montrerLesBoutons();
   regarderLeSon();
-  if (oui) choisir(BOUTONS.reprendre);
-  else if (document.activeElement instanceof HTMLButtonElement) document.activeElement.blur();
+  lacherLeBouton();
+  choisir(BOUTONS.reprendre);
 }
+
+/** La pause, la question et le décompte s'en vont d'un coup, sans rien relancer. */
+function fermerLaPause(): void {
+  [enPause, decompte, confirmation] = [false, 0, undefined];
+  for (const ecran of [ECRANS.pause, ECRANS.confirmer, chiffres]) ecran.hidden = true;
+}
+
+/** « Reprendre ». En jeu, 3, 2, 1 : le temps de replacer ses doigts. */
+function quitterLaPause(): void {
+  if (!enPause) return;
+  fermerLaPause();
+  if (etape === 'jeu') decompte = DECOMPTE;
+  compterALEnvers(0);
+  manette.toutRelacher();
+  horloge.vider();
+  montrerLesBoutons();
+  regarderLeSon();
+  lacherLeBouton();
+  if (etape !== 'jeu') choisir(BOUTONS.passer);
+}
+
+function compterALEnvers(ecoule: number): void {
+  if (decompte <= 0) return;
+  decompte = Math.max(0, decompte - ecoule);
+  chiffres.hidden = decompte === 0;
+  if (decompte > 0) return ecrireLeDecompte(Math.ceil((decompte / DECOMPTE) * 3));
+  // Un saut appuyé puis relâché pendant le décompte ne part pas tout seul. Une touche encore tenue, oui.
+  manette.oublierLesBrefs();
+  horloge.vider();
+  regarderLeSon();
+}
+
+const lacherLeBouton = (): void => {
+  if (document.activeElement instanceof HTMLButtonElement) document.activeElement.blur();
+};
+
+/** « Tu perdras tout… » Le bouton prudent est choisi d'avance, et un double appui ne répond pas à la question. */
+function demander(texte: string, depuis: HTMLElement, agir: () => void): void {
+  confirmation = { agir, depuis };
+  ecrireLaConfirmation(texte);
+  ECRANS.pause.hidden = true;
+  ECRANS.confirmer.hidden = false;
+  appuis.changer(350);
+  lacherLeBouton();
+  choisir(BOUTONS.non);
+}
+function repondre(oui: boolean): void {
+  if (!confirmation || (oui && !appuis.pret)) return;
+  const { agir, depuis } = confirmation;
+  confirmation = undefined;
+  ECRANS.confirmer.hidden = true;
+  ECRANS.pause.hidden = !enPause;
+  lacherLeBouton();
+  if (oui) agir();
+  else choisir(depuis);
+}
+
+/** Cette vie repart de son début. Juste après une fin heureuse, elle ne compte plus. */
+function recommencerLaVie(): void {
+  if (etape === 'fin' && mode === 'aventure' && estHeureuse()) aventure.reprendreA(rang);
+  if (!partieDEssai) sauvegardes.effacer(mode, fiche.cle);
+  commencer(neuve());
+}
+
+/** Retour à l'écran titre. Un mot dit si la partie est à l'abri. */
+function sauverEtQuitter(): void {
+  const [enJeu, aLAbri] = [etape === 'jeu', sauver()];
+  let mot: string | undefined;
+  if (!partieDEssai && sauvegardes.refusees) mot = TEXTES.refus;
+  // Une dernière vie déjà perdue n'a plus rien à sauver. Après une fin, le score est déjà retenu.
+  else if (aLAbri || (!partieDEssai && !enJeu)) mot = enJeu && derniereBouee(partie) ? TEXTES.sauvegarde : TEXTES.sauvegardeSansBouee;
+  allerAccueil();
+  if (!mot) return;
+  ecrireLAvis(mot);
+  avis.hidden = false;
+  window.clearTimeout(finDeLAvis);
+  finDeLAvis = window.setTimeout(() => (avis.hidden = true), 2000);
+}
+let finDeLAvis = 0;
 
 function regarderLeSens(): void {
   const portrait = auDoigt.matches && window.innerHeight > window.innerWidth;
@@ -373,13 +538,13 @@ function regarderLeSens(): void {
   enPortrait = portrait;
   ECRANS.portrait.hidden = !portrait;
   // Au retour, « Reprendre » laisse le temps de replacer ses pouces.
-  if (portrait && partie.lancee) mettreEnPause(true);
+  if (portrait) ouvrirLaPause();
   regarderLeSon();
 }
 
-/** Tout se tait pendant la pause, en portrait, ou quand la page est cachée. */
+/** Tout se tait pendant la pause et son décompte, en portrait, ou quand la page est cachée. */
 function regarderLeSon(): void {
-  if (enPause || enPortrait || document.hidden) son.suspendre();
+  if (fige() || document.hidden) son.suspendre();
   else son.reprendre();
 }
 
@@ -397,27 +562,33 @@ window.addEventListener('pointerdown', (e) => {
 });
 brancherTactile(tactile, manette);
 brancherClavier(manette, (echap) => {
-  if (etape === 'jeu') mettreEnPause(!enPause);
-  else if (SCENES.includes(etape)) passer();
+  if (confirmation) repondre(false);
+  else if (enPause) quitterLaPause();
+  else if (seMetEnPause()) ouvrirLaPause();
   else if (echap) revenir();
 });
-element('#bouton-pause').addEventListener('pointerdown', () => mettreEnPause(true));
+element('#bouton-pause').addEventListener('pointerdown', ouvrirLaPause);
 BOUTONS.aventure.addEventListener('click', () => {
   if (!appuis.pret || etape !== 'accueil') return;
   son.demarrer();
-  if (aventure.enCours && !choixOuvert) {
-    ouvrirLeChoix(true);
-    return appuis.changer(attente('accueil'));
-  }
+  const attendue = partieSauvee('aventure', rang);
+  if (attendue) return reprendreLaPartie(attendue);
   if (!aventure.enCours) aventure.repartir();
   tirerLaChasse();
+});
+BOUTONS.zero.addEventListener('click', () => {
+  if (!appuis.pret || etape !== 'accueil') return;
+  son.demarrer();
+  demander(TEXTES.perdreLAventure, BOUTONS.zero, () => {
+    sauvegardes.effacer('aventure', fiche.cle);
+    aventure.repartir();
+    tirerLaChasse();
+  });
 });
 BOUTONS.niveaux.addEventListener('click', () => {
   if (!appuis.pret || etape !== 'accueil') return;
   son.demarrer();
-  if (!choixOuvert) return allerAuxPortes();
-  aventure.repartir();
-  tirerLaChasse();
+  allerAuxPortes();
 });
 BOUTONS.portes.forEach((bouton, i) => {
   // La souris qui passe, la flèche ou le doigt qui se pose : la porte s'ouvre un peu plus, et on entend son monde.
@@ -425,32 +596,59 @@ BOUTONS.portes.forEach((bouton, i) => {
   bouton.addEventListener('pointermove', (e) => e.pointerType === 'mouse' && (porte = i));
   bouton.addEventListener('click', () => entrer(i));
 });
-BOUTONS.depart.addEventListener('click', () => {
-  if (!appuis.pret) return;
+BOUTONS.bouee.addEventListener('click', () => {
+  if (!appuis.pret || etape !== 'titre') return;
   son.demarrer();
-  ouvrir();
+  const attendue = partieSauvee('seul', rang);
+  if (attendue) reprendreLaPartie(attendue);
+});
+BOUTONS.depart.addEventListener('click', () => {
+  if (!appuis.pret || etape !== 'titre') return;
+  son.demarrer();
+  if (BOUTONS.bouee.hidden) return ouvrir();
+  // Une partie attend à sa bouée : on ne la jette pas sur un clic.
+  demander(TEXTES.perdreLaVie, BOUTONS.depart, () => {
+    sauvegardes.effacer('seul', fiche.cle);
+    ouvrir();
+  });
 });
 BOUTONS.passer.addEventListener('click', passer);
 BOUTONS.retour.addEventListener('click', revenir);
-BOUTONS.reprendre.addEventListener('click', () => mettreEnPause(false));
-BOUTONS.quitter.addEventListener('click', () => allerAccueil());
+BOUTONS.reprendre.addEventListener('click', quitterLaPause);
+BOUTONS.scene.addEventListener('click', () => {
+  quitterLaPause();
+  passer();
+});
+BOUTONS.recommencer.addEventListener('click', () => demander(TEXTES.perdreLaVie, BOUTONS.recommencer, recommencerLaVie));
+BOUTONS.quitter.addEventListener('click', sauverEtQuitter);
+BOUTONS.non.addEventListener('click', () => repondre(false));
+BOUTONS.oui.addEventListener('click', () => repondre(true));
 BOUTONS.suite.addEventListener('click', continuer);
 BOUTONS.autre.addEventListener('click', () => appuis.pret && allerAuxPortes());
-window.addEventListener('blur', () => manette.toutRelacher());
+// Une fenêtre en arrière-plan, un onglet caché : tout se fige.
+window.addEventListener('blur', () => {
+  manette.toutRelacher();
+  ouvrirLaPause();
+});
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && partie.lancee) mettreEnPause(true);
+  if (document.hidden) {
+    ouvrirLaPause();
+    sauver();
+  }
   regarderLeSon();
 });
+// La page se ferme. C'est un filet de plus, jamais le seul : une batterie vide ne prévient pas.
+window.addEventListener('pagehide', sauver);
 
-const ecrireLeSon = (): void => BOUTONS.son.forEach((b) => ecrireEnPixels(b, son.actif ? TEXTES.sonOui : TEXTES.sonNon, { couleur: BLANC }));
-for (const bouton of BOUTONS.son) {
-  bouton.addEventListener('click', () => {
-    son.basculer();
-    retenirSon(son.actif);
-    ecrireLeSon();
-  });
-}
-ecrireLeSon();
+const changerLeSon = (changer: () => void): void => {
+  changer();
+  son.regler(reglageDuSon);
+  ecrireLeSon(reglageDuSon);
+};
+for (const bouton of BOUTONS.son) bouton.addEventListener('click', () => changerLeSon(() => reglageDuSon.basculerTout()));
+BOUTONS.musique.addEventListener('click', () => changerLeSon(() => reglageDuSon.basculer('musique')));
+BOUTONS.bruitages.addEventListener('click', () => changerLeSon(() => reglageDuSon.basculer('bruitages')));
+ecrireLeSon(reglageDuSon);
 ajuster();
 allerAccueil();
 // À l'arrivée sur la page, aucun double appui à craindre : le bouton obéit tout de suite.
@@ -461,7 +659,7 @@ choisir(BOUTONS.aventure);
 son.demarrer();
 for (const geste of ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click']) {
   window.addEventListener(geste, () => {
-    if (son.musele && !enPause && !enPortrait && !document.hidden) son.demarrer();
+    if (son.musele && !fige() && !document.hidden) son.demarrer();
   }, true);
 }
 
@@ -473,6 +671,13 @@ const ESSAI = import.meta.env.DEV ? new URLSearchParams(location.search).get('re
 if (ESSAI) {
   const enJeu = (): boolean => etape === 'jeu' && partie.etat === 'jeu';
   /** Un bouton d'essai agit tout de suite, même si Kaka n'a pas encore bougé et que le monde l'attend. */
+  /** Avant toute partie lancée d'ici : la vraie se met à l'abri, et celle qui vient n'écrira nulle part. */
+  const passerALEssai = (): void => {
+    sauver();
+    mode = 'seul';
+    partieDEssai = true;
+    son.demarrer();
+  };
   const essayer = (agir: () => void): void => {
     if (!enJeu()) return;
     partie.lancee = true;
@@ -507,8 +712,7 @@ if (ESSAI) {
   const voir = (nom: string, agir: () => void): { nom: string; agir(): void } => ({
     nom,
     agir: () => {
-      son.demarrer();
-      mode = 'seul';
+      passerALEssai();
       ranger();
       agir();
     },
@@ -528,7 +732,7 @@ if (ESSAI) {
     nom: q.nom,
     agir: () => {
       const taille = enJeu() ? partie.kaka.taille : partie.passage.taille;
-      son.demarrer();
+      passerALEssai();
       commencer(commencerQuartier(fiche.monde, reglages, zone, q, taille, graine()));
     },
   })));
@@ -542,9 +746,8 @@ if (ESSAI) {
   });
   panneau = creerPanneau(scene, niveaux, rang, {
     choisirNiveau(nouveau) {
-      mode = 'seul';
+      passerALEssai();
       choisirNiveau(nouveau);
-      son.demarrer();
       commencer(neuve());
     },
     imposerTaille(categorie) {
@@ -558,11 +761,11 @@ if (ESSAI) {
     allerEnZone(numero) {
       // Kaka garde sa taille du moment, et le chrono repart de 4 minutes.
       const taille = enJeu() ? partie.kaka.taille : partie.passage.taille;
-      son.demarrer();
+      passerALEssai();
       commencer(commencerZone(fiche.monde, reglages, numero, taille, graine()));
     },
     recommencer() {
-      son.demarrer();
+      passerALEssai();
       commencer(neuve());
     },
   });
@@ -602,14 +805,27 @@ function avancerJeu(): void {
   // Tant que le joueur n'a rien touché, le premier message reste.
   if (partie.lancee) messages.avancer(PAS, reglages);
   if (evenements.includes('retour')) couper();
+  if (!partieDEssai) {
+    // La dernière vie est perdue : il n'y a plus rien à reprendre, même si on ferme la page avant la fin.
+    if (!seReprend(partie)) {
+      if (seReprend(precedente)) sauvegardes.effacer(mode, fiche.cle);
+    } else if (aRetenir(precedente, partie) || Math.floor(precedente.temps) !== Math.floor(partie.temps)) {
+      // À chaque événement qui compte, et à chaque seconde : le chrono ne remonte jamais, même batterie vide.
+      if (sauver() && evenements.includes('passage')) disquette = DISQUETTE;
+    }
+  }
   if (partie.fin && etape === 'jeu') {
     fin = partie.fin;
     categorieFinale = categorieDe(partie.kaka.taille, reglages);
     enRestes = partie.vies <= 0;
     messages.vider();
+    compter();
     changerEtape('fin');
   }
 }
+/** La disquette reste une seconde à l'écran. Temps restant, en s. */
+let disquette = 0;
+const DISQUETTE = 1;
 
 /** Aux niveaux 1 et 2, les murs ont des habitants, et les habitants font du bruit. */
 function ecouterLesMurs(avant: Partie, humeurAvant: Humeur): void {
@@ -708,6 +924,7 @@ function dessiner(ecoule: number): void {
   const place = camera.avancer(vue, ecoule);
   dessinerJeu(ctx, { partie: vue, camera: place, reglages, decor, effets, animation, fiche, horloge: anime });
   dessinerCompteurs(ctx, vue, reglages, anime, effets, fiche.chrono);
+  if (disquette > 0) dessinerDisquette(ctx, vue);
   const texte = messages.actuel;
   // Un message garde sa place tant qu'on le lit.
   placeDuTexte = texte === undefined ? undefined : placeDuMessage(vue, texte === texteAffiche ? placeDuTexte : undefined);
@@ -725,19 +942,21 @@ function image(instant: number): void {
   // À l'ouverture de la page, la première image peut dater d'avant ce compteur : le temps ne recule jamais.
   const reel = Math.max(0, instant - dernierInstant) / 1000;
   dernierInstant = instant;
+  if (!enPause && !enPortrait) compterALEnvers(Math.min(reel, 0.1));
   // Rien ne bouge en pause ou en portrait. Un long arrêt ne fait pas sauter une scène.
-  const ecoule = enPause || enPortrait ? 0 : Math.min(reel, 0.1);
+  const ecoule = fige() ? 0 : Math.min(reel, 0.1);
   const avant = age;
   age += ecoule * vitesse;
   anime += ecoule;
+  disquette = Math.max(0, disquette - ecoule);
 
-  if (etape === 'jeu' && !enPause && !enPortrait) {
+  if (etape === 'jeu' && !fige()) {
     const crans = allure.noter(reel * 1000);
     if (crans && !ecran.changerFinesse(crans)) allure.arreter();
     // Un coup qui porte fige tout quelques centièmes de seconde.
-    const fige = Math.min(effets.arret, reel);
-    effets.arret -= fige;
-    for (let pas = horloge.ajouter(reel - fige); pas > 0 && etape === 'jeu'; pas--) avancerJeu();
+    const arret = Math.min(effets.arret, reel);
+    effets.arret -= arret;
+    for (let pas = horloge.ajouter(reel - arret); pas > 0 && etape === 'jeu'; pas--) avancerJeu();
     effets.avancer(partie, ecoule);
   } else if (etape === 'reincarnation') {
     const { reperes, duree } = fiche.reincarnation!;
@@ -787,7 +1006,10 @@ if (import.meta.env.DEV) {
     age: () => age,
     mode: () => mode,
     porte: () => porte,
-    aventure, commencer, manette, commencerZone, son, effets, camera, choisirNiveau,
+    aventure, sauvegardes, commencer, manette, commencerZone, son, effets, camera, choisirNiveau, ouvrirLaPause,
+    enPause: () => enPause,
+    decompte: () => decompte,
+    seul: () => ([mode, partieDEssai] = ['seul', false]),
     get reglages() { return reglages; },
     get NIVEAU() { return fiche.monde; },
     /** Montre un instant précis d'une scène, et s'y arrête. */
@@ -795,7 +1017,10 @@ if (import.meta.env.DEV) {
       fin = { type, score, grains: 0, secondes: 0, taille: 100 };
       categorieFinale = categorie;
       enRestes = restes;
-      if (nom === 'score') montrerScore();
+      if (nom === 'score') {
+        compter();
+        montrerScore();
+      }
       else if (nom === 'portes') allerAuxPortes();
       else changerEtape(nom);
       age = moment;

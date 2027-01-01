@@ -168,15 +168,15 @@ export function couperEnLignes(texte: string, largeur: number): string[] {
   return couper(max);
 }
 
-/** Un bloc de texte centré, avec un contour d'un pixel si on le demande. */
-export function blocDeTexte(texte: string, largeur: number, c: string, contour?: string): Calque {
+/** Un bloc de texte centré, ou rangé à gauche, avec un contour d'un pixel si on le demande. */
+export function blocDeTexte(texte: string, largeur: number, c: string, contour?: string, aGauche = false): Calque {
   const lignes = couperEnLignes(texte, largeur - 2);
   const l = Math.max(...lignes.map(largeurTexte)) + 2;
   const calque = new Calque(l, lignes.length * LIGNE + 1 + lignes.reduce((h, ligne) => h + placeDesAccents(ligne), 0));
   let y = 1;
   for (const ligne of lignes) {
     y += placeDesAccents(ligne);
-    ecrire(calque, ligne, 1 + Math.round((l - 2 - largeurTexte(ligne)) / 2), y, c);
+    ecrire(calque, ligne, aGauche ? 1 : 1 + Math.round((l - 2 - largeurTexte(ligne)) / 2), y, c);
     y += LIGNE;
   }
   return contour ? calque.contour(contour) : calque;

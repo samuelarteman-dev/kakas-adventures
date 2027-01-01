@@ -122,37 +122,34 @@ button {
 .affiche > .bouton {
   width: max-content;
 }
-/* Le premier pend au bout de la chaîne : sa place suit celle du dessin, dans « scenes/accueil.ts ». */
-#bouton-aventure,
-#bouton-niveaux {
-  left: calc(var(--px) * 290);
-  top: calc(var(--px) * 120);
-  transform: translate(-50%, -50%);
+/* Les boutons de l'écran titre, côte à côte tout en bas. */
+#ecran-accueil .boutons {
+  left: 50%;
+  bottom: calc(var(--px) * 5);
+  display: flex;
+  align-items: stretch;
+  gap: calc(var(--px) * 6);
+  width: max-content;
+  transform: translateX(-50%);
 }
-#bouton-niveaux {
-  top: calc(var(--px) * 161);
-}
-#bouton-aventure:active {
-  transform: translate(-50%, calc(-50% + var(--px) * 5));
-}
-#bouton-niveaux:active {
-  transform: translate(-50%, calc(-50% + var(--px)));
+/* « Sauvegardé. », deux secondes. */
+#avis {
+  left: 50%;
+  top: calc(var(--px) * 110);
+  padding: calc(var(--px) * 4) calc(var(--px) * 7) calc(var(--px) * 3);
+  background: #17121ce6;
+  transform: translateX(-50%);
 }
 /* La chasse est tirée : les boutons partent dans la cuvette avec le reste. */
 .aspire {
   pointer-events: none;
 }
-.aspire > .bouton {
+.aspire .bouton {
   animation: aspire 1s 0.4s cubic-bezier(0.5, 0, 0.9, 0.6) both;
-}
-.aspire > #bouton-aventure {
-  top: calc(var(--px) * 126);
 }
 @keyframes aspire {
   to {
-    left: calc(var(--px) * 98);
-    top: calc(var(--px) * 133);
-    transform: translate(-50%, -50%) rotate(620deg) scale(0);
+    transform: translate(0, calc(var(--px) * -60)) rotate(620deg) scale(0);
   }
 }
 /* Une porte est déjà dessinée : le bouton est invisible, et large comme sa cabine. */
@@ -181,6 +178,23 @@ button {
 }
 #bouton-depart:active {
   transform: translate(-50%, calc(-50% + var(--px) * 5));
+}
+/* Une partie attend : son bouton prend le bout de la chaîne, l'autre descend d'un cran. */
+#bouton-bouee {
+  left: calc(var(--px) * 266);
+  top: calc(var(--px) * 119);
+  transform: translate(-50%, -50%);
+}
+#bouton-bouee:active {
+  transform: translate(-50%, calc(-50% + var(--px)));
+}
+#bouton-bouee:not([hidden]) ~ #bouton-depart {
+  top: calc(var(--px) * 141);
+  transform: translateX(-50%);
+}
+#bouton-bouee:not([hidden]) ~ #record {
+  top: auto;
+  bottom: calc(var(--px) * 24);
 }
 #record {
   left: calc(var(--px) * 266);
@@ -250,6 +264,9 @@ button {
   width: 96px;
   height: 96px;
 }
+#tactile.en-scene [data-action] {
+  display: none;
+}
 #tactile #bouton-pause {
   right: calc(12px + var(--marge-d));
   top: calc(12px + var(--marge-h));
@@ -302,11 +319,14 @@ button {
   --discret-clair: #a05a94;
 }
 #ecran-pause,
+#ecran-confirmer,
 #ecran-fin {
   background: color-mix(in srgb, var(--voile) 78%, transparent);
 }
 #ecran-pause::before,
 #ecran-pause::after,
+#ecran-confirmer::before,
+#ecran-confirmer::after,
 #ecran-fin::before,
 #ecran-fin::after {
   content: '';
@@ -319,11 +339,13 @@ button {
   pointer-events: none;
 }
 #ecran-pause::before,
+#ecran-confirmer::before,
 #ecran-fin::before {
   top: 0;
   background-image: var(--frise-haut);
 }
 #ecran-pause::after,
+#ecran-confirmer::after,
 #ecran-fin::after {
   bottom: 0;
   background-image: var(--frise-bas);
@@ -346,6 +368,80 @@ button {
 }
 .voile .bouton.discret:hover {
   background: var(--discret-clair);
+}
+/* Le bouton choisi au clavier : un double cadre, et il s'avance d'un cran. */
+.voile .bouton:focus-visible {
+  outline: calc(var(--px) * 2) solid #ffd84a;
+  outline-offset: calc(var(--px) * 1);
+  border-color: #fff;
+}
+/* La pause : les informations à gauche, les boutons à droite. */
+#ecran-pause {
+  background: color-mix(in srgb, var(--voile) 86%, transparent);
+  grid-template-columns: auto auto;
+  align-items: center;
+  justify-items: start;
+  gap: calc(var(--px) * 5) calc(var(--px) * 14);
+  padding: calc(var(--px) * 24) 8px;
+  text-align: left;
+}
+#ecran-pause .infos {
+  display: grid;
+  gap: calc(var(--px) * 3);
+  width: calc(var(--px) * 188);
+}
+#ecran-pause .infos .lieu {
+  margin-bottom: calc(var(--px) * 3);
+}
+#ecran-pause .boutons {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: calc(var(--px) * 4);
+  width: calc(var(--px) * 164);
+}
+#ecran-pause .sons {
+  display: flex;
+  gap: calc(var(--px) * 4);
+}
+#ecran-pause .sons .bouton {
+  flex: 1 1 auto;
+  padding-inline: calc(var(--px) * 3);
+}
+/* Cinq ou six boutons : 44 px chacun au doigt, pas plus, pour tenir sur un téléphone. */
+#ecran-pause .bouton,
+#ecran-pause .bouton.discret {
+  min-width: 44px;
+  min-height: 44px;
+  padding-block: calc(var(--px) * 4);
+}
+#ecran-pause .commandes {
+  grid-column: 1 / -1;
+  justify-self: center;
+  opacity: 0.85;
+}
+/* Au doigt, pas de clavier à rappeler. */
+@media (pointer: coarse) {
+  #ecran-pause .commandes {
+    display: none;
+  }
+}
+#ecran-confirmer {
+  background: color-mix(in srgb, var(--voile) 90%, transparent);
+}
+#ecran-confirmer .boutons {
+  display: flex;
+  gap: calc(var(--px) * 6);
+  margin-top: calc(var(--px) * 6);
+}
+#decompte {
+  position: absolute;
+  left: 50%;
+  top: 36%;
+  z-index: 2;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
 #ecran-fin {
   gap: calc(var(--px) * 6);

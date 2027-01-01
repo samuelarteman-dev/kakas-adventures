@@ -35,6 +35,7 @@ Un niveau tient dans une fiche, au format décrit par `src/niveau/fiche.ts`. Le 
 | La fiche contient | Où ça s'écrit |
 |---|---|
 | Nom, boss, messages | `src/textes.ts`, puis la fiche |
+| Clé | `cle` dans la fiche : un mot sans accent, unique, qui ne change plus jamais. Les sauvegardes reconnaissent le niveau à ce mot |
 | Zones, avec leur rôle et leur décor | un fichier texte par zone dans `src/niveau/`, assemblés par `assembler` |
 | Physique et valeurs réglables | `src/reglages.ts` |
 | Habits des ennemis | `habits` dans la fiche, dessins dans `src/dessins/` |

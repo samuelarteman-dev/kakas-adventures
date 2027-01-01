@@ -17,6 +17,7 @@ const fin = (type: keyof typeof FINS, musique: NomMusique): SceneDeFin => ({
 });
 
 export const EGOUTS: Fiche = {
+  cle: 'egouts',
   nom: TEXTES.egouts,
   affiche: { decor: 'galerie', sousTitre: TEXTES.sousTitre },
   monde: NIVEAU,

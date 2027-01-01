@@ -255,6 +255,9 @@ const ENCRE = '#17121C';
 /** Durée du battement d'un cœur gagné, en s. */
 const BATTEMENT = 0.9;
 
+/** « 1:58 ». */
+export const chronoLisible = (secondes: number): string => `${Math.floor(secondes / 60)}:${String(secondes % 60).padStart(2, '0')}`;
+
 /** En haut de l'écran : taille de Kaka, grains, temps restant, vies. */
 export function dessinerCompteurs(ctx: Ctx, partie: Partie, reglages: Reglages, horloge: number, effets: Effets, chrono: Fiche['chrono']): void {
   const taille = effets.tailleMontree(partie.kaka.taille);
@@ -286,7 +289,7 @@ export function dessinerCompteurs(ctx: Ctx, partie: Partie, reglages: Reglages, 
   if (urgent) rect(ctx, 167, 5, 50, 13, Math.floor(horloge * 3) % 2 ? '#DE202E' : '#96101E');
   if (chrono === 'pluie') dessinerNuage(ctx, 170, 6, horloge, secondes / reglages.chrono.duree);
   else (chrono === 'cargo' ? dessinerCargo : dessinerBenne)(ctx, 170, 6, horloge, secondes / reglages.chrono.duree);
-  const lisible = `${Math.floor(secondes / 60)}:${String(secondes % 60).padStart(2, '0')}`;
+  const lisible = chronoLisible(secondes);
   texte(lisible, 213 - largeurTexte(lisible), 8);
 
   // Une vie, un cœur. Une vie perdue n'en laisse que le contour.
@@ -299,6 +302,20 @@ export function dessinerCompteurs(ctx: Ctx, partie: Partie, reglages: Reglages, 
     const e = age < BATTEMENT ? 1 + 0.7 * Math.abs(Math.sin((age / BATTEMENT) * Math.PI * 2)) * (1 - age / BATTEMENT / 2) : 1;
     ctx.drawImage(toile, caler(x + 3.5 - 3.5 * e), caler(11.5 - 3.5 * e), 7 * e, 7 * e);
   }
+}
+
+/** La partie vient d'être sauvegardée : une disquette, au bout de la rangée des compteurs. Aucun message ne monte jusque-là. */
+export function dessinerDisquette(ctx: Ctx, { coeurs }: Pick<Partie, 'coeurs'>): void {
+  const x = 222 + 5 + 9 * coeurs + 4;
+  rect(ctx, x + 1, 4, 17, 15, ENCRE);
+  rect(ctx, x, 5, 19, 13, ENCRE);
+  coller(ctx, image('disquette', dessinerLaDisquette), x + 4, 6);
+}
+function dessinerLaDisquette(): Calque {
+  return new Calque(11, 11)
+    .rect(0, 0, 11, 11, '#2E5AA8').rect(0, 0, 11, 1, '#7CA8F0').rect(0, 1, 1, 9, '#5C88D8').rect(10, 1, 1, 10, '#1C3A74').rect(0, 10, 11, 1, '#1C3A74').point(10, 0, 0)
+    // Le volet de métal, puis l'étiquette, avec un trait de feutre.
+    .rect(3, 0, 6, 4, '#D8DCE8').rect(6, 1, 2, 2, '#2A3244').rect(2, 6, 7, 5, '#FFF8DC').rect(3, 7, 5, 1, '#8A4B20').rect(3, 9, 3, 1, '#8A4B20');
 }
 
 /** Un petit nuage : il pleut de moins en moins. */

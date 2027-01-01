@@ -1,6 +1,6 @@
-// Étape 3 : le record et le choix du son, même quand la mémoire du navigateur refuse tout.
+// Étape 3 : le record, même quand la mémoire du navigateur refuse tout. Le son et la sauvegarde : « 56-sauvegarde.test.ts ».
 import { describe, expect, it } from 'vitest';
-import { lireSon, MeilleurScore, retenirSon } from '../src/memoire';
+import { MeilleurScore } from '../src/memoire';
 
 function memoire(contenu: Record<string, string> = {}) {
   return { contenu, getItem: (c: string) => contenu[c] ?? null, setItem: (c: string, v: string) => void (contenu[c] = v) };
@@ -52,13 +52,4 @@ describe('Record', () => {
   it('un score nul n’est pas un record', () => {
     expect(new MeilleurScore(() => memoire()).proposer(0, 200)).toBe(false);
   });
-});
-
-it('le choix du son est retenu, allumé par défaut', () => {
-  const m = memoire();
-  expect(lireSon(() => m)).toBe(true);
-  retenirSon(false, () => m);
-  expect(lireSon(() => m)).toBe(false);
-  expect(lireSon(interdite)).toBe(true);
-  expect(() => retenirSon(false, interdite)).not.toThrow();
 });

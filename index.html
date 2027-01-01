@@ -31,8 +31,12 @@
       <div id="ecran-accueil" class="affiche" hidden>
         <h1 class="lecture"></h1>
         <p class="lecture phrase"></p>
-        <button type="button" id="bouton-aventure" class="bouton"></button>
-        <button type="button" id="bouton-niveaux" class="bouton discret"></button>
+        <p id="avis" role="status" hidden></p>
+        <div class="boutons">
+          <button type="button" id="bouton-aventure" class="bouton"></button>
+          <button type="button" id="bouton-zero" class="bouton discret" hidden></button>
+          <button type="button" id="bouton-niveaux" class="bouton discret"></button>
+        </div>
         <button type="button" class="bouton discret bouton-son"></button>
       </div>
       <div id="ecran-portes" class="affiche" hidden>
@@ -44,17 +48,44 @@
       <div id="ecran-titre" class="affiche" hidden>
         <h1 class="lecture"></h1>
         <p class="lecture phrase"></p>
+        <button type="button" id="bouton-bouee" class="bouton" hidden></button>
         <button type="button" id="bouton-depart" class="bouton"></button>
         <p id="record"></p>
         <button type="button" class="bouton discret bouton-son"></button>
       </div>
       <button type="button" id="bouton-passer" class="bouton discret" hidden></button>
-      <div id="ecran-pause" class="voile" hidden>
-        <h2></h2>
-        <button type="button" class="bouton" id="bouton-reprendre"></button>
-        <button type="button" class="bouton discret" id="bouton-quitter"></button>
-        <button type="button" class="bouton discret bouton-son"></button>
+      <div id="ecran-pause" class="voile" role="dialog" aria-modal="true" hidden>
+        <div class="infos">
+          <h2></h2>
+          <p class="lieu"></p>
+          <p class="score"></p>
+          <p class="grains"></p>
+          <p class="bonus"></p>
+          <p class="avant"></p>
+          <p class="record"></p>
+          <p class="bouee"></p>
+          <p class="refus"></p>
+        </div>
+        <div class="boutons">
+          <button type="button" class="bouton" id="bouton-reprendre"></button>
+          <button type="button" class="bouton discret" id="bouton-scene"></button>
+          <button type="button" class="bouton discret" id="bouton-recommencer"></button>
+          <div class="sons">
+            <button type="button" class="bouton discret" id="bouton-musique"></button>
+            <button type="button" class="bouton discret" id="bouton-bruitages"></button>
+          </div>
+          <button type="button" class="bouton discret" id="bouton-quitter"></button>
+        </div>
+        <p class="commandes"></p>
       </div>
+      <div id="ecran-confirmer" class="voile" role="alertdialog" aria-modal="true" hidden>
+        <h2></h2>
+        <div class="boutons">
+          <button type="button" class="bouton" id="bouton-non"></button>
+          <button type="button" class="bouton discret" id="bouton-oui"></button>
+        </div>
+      </div>
+      <p id="decompte" role="status" hidden></p>
       <div id="ecran-fin" class="voile" hidden>
         <p class="vie"></p>
         <h2></h2>

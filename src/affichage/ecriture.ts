@@ -9,10 +9,12 @@ interface Options {
   largeur?: number;
   /** Chaque pixel de lettre vaut `grossi` pixels du jeu. */
   grossi?: number;
+  /** Un texte sur plusieurs lignes se range à gauche. Sinon, il se centre. */
+  aGauche?: boolean;
 }
 
-export function ecrireEnPixels(el: HTMLElement, texte: string, { couleur, contour, largeur = 360, grossi = 1 }: Options): void {
-  const modele = image(`page ${texte} ${couleur} ${contour} ${largeur}`, () => blocDeTexte(texte, largeur, couleur, contour));
+export function ecrireEnPixels(el: HTMLElement, texte: string, { couleur, contour, largeur = 360, grossi = 1, aGauche = false }: Options): void {
+  const modele = image(`page ${texte} ${couleur} ${contour} ${largeur} ${aGauche}`, () => blocDeTexte(texte, largeur, couleur, contour, aGauche));
   const dessin = document.createElement('canvas');
   dessin.width = modele.width;
   dessin.height = modele.height;
