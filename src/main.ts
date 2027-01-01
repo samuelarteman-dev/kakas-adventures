@@ -825,7 +825,7 @@ if (ESSAI) {
 
 /** Un événement des règles se lit à l'écran, et s'entend. */
 function annoncer(evenement: Evenement): void {
-  messages.annoncer(evenement);
+  messages.annoncer(evenement, doigtVu);
   const bruit = fiche.bruits?.[evenement] ?? BRUIT_DE[evenement];
   // On ne tire au sort que s'il y a plusieurs bruits.
   if (typeof bruit === 'string') son.bruit(bruit);

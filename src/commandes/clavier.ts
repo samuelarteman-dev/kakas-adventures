@@ -9,6 +9,8 @@ const TOUCHES: Record<string, Action | 'pause'> = {
   ' ': 'saut',
   arrowup: 'saut',
   z: 'saut',
+  arrowdown: 'lest',
+  s: 'lest',
   escape: 'pause',
   p: 'pause',
 };

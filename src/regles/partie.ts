@@ -32,6 +32,7 @@ import {
   imposerTaille,
   rebondir,
   tailleAffichee,
+  tientEn,
   type Commandes,
   type EvenementKaka,
   type Kaka,
@@ -45,18 +46,20 @@ import {
   lireArene,
   type Arene,
   type EvenementRaoul,
+  corpsDangereux,
   type Raoul,
 } from './raoul';
-import { avancerOdile, bullesOdile, commencerOdile, creerOdile, lireSalle, type EvenementOdile, type Odile, type Salle } from './odile';
+import { avancerOdile, bullesOdile, commencerOdile, corpsDOdile, creerOdile, lireSalle, type EvenementOdile, type Odile, type Salle } from './odile';
+import { avancerLests, boiteLest, bouchonsDuLest, devantLeJet, ecrase, lacher, manger, marchesDuLest, mouiller, sentie, sousLaGoutte, sousSesPieds, type Alentour, type FinDuLest, type Lest } from './lest';
 import { centreBulle, dansUneBulle, milieuDuCorps, souffleEn } from './station';
-import { avancerColombin, commencerColombin, creerColombin, lireFosseVIP, type Colombin, type EvenementColombin, type Fosse } from './colombin';
+import { avancerColombin, commencerColombin, corpsDeColombin, creerColombin, lireFosseVIP, type Colombin, type EvenementColombin, type Fosse } from './colombin';
 import { semer } from './hasard';
-import { boiteMouche, boiteNuage, creerMouches, creerNuages, placeDeLaMouche, type Mouche, type Nuage } from './mouches';
+import { boiteMouche, boiteNuage, creerMouches, creerNuages, occupee, placeDeLaMouche, TRAJET, type Mouche, type Nuage } from './mouches';
 import { avancerFesses, creerFesses, faireVenir, siffler, tirerLaChasse, type Contexte, type EvenementFesses, type Fesses, type Lieu, type Temperament } from './fesses';
 import { boiteQuiTombe, etatDe, flaqueDe, marcheDe, dureeDeChute, solSous, vientDeTomber, type NomProjectile, type Projectile } from './projectiles';
-import { avancerZonzon, commencerZonzon, creerZonzon, nuageDeZonzon, type EvenementZonzon, type Zonzon } from './zonzon';
+import { avancerZonzon, commencerZonzon, corpsDeZonzon, creerZonzon, nuageDeZonzon, type EvenementZonzon, type Zonzon } from './zonzon';
 
-export type Aide = 'aideAvance' | 'aideSaut' | 'aideEau' | 'aideFeuille' | 'aidePoussee' | 'aideRat' | 'aideLingette' | 'aideGlisse' | 'aideNuage' | 'aideFesses' | 'aideOmbre' | 'aideChasse';
+export type Aide = 'aideAvance' | 'aideSaut' | 'aideEau' | 'aideFeuille' | 'aidePoussee' | 'aideRat' | 'aideLingette' | 'aideGlisse' | 'aideNuage' | 'aideFesses' | 'aideOmbre' | 'aideChasse' | 'aideLest' | 'aideLestPose' | 'aideLestRepris' | 'aideLestRat';
 export type Evenement =
   | EvenementKaka
   | EvenementRaoul
@@ -65,6 +68,12 @@ export type Evenement =
   | EvenementColombin
   | EvenementFesses
   | Aide
+  | 'lest'
+  | 'lestRepris'
+  | 'lestRefuse'
+  | 'lestPlouf'
+  | 'lestAttire'
+  | FinDuLest
   | 'passageMoyen'
   | 'passagePetit'
   | 'mortEau'
@@ -104,7 +113,7 @@ export interface Fin {
   taille: number;
 }
 
-const AIDES: readonly TypeObjet[] = ['aideAvance', 'aideSaut', 'aideEau', 'aideFeuille', 'aidePoussee', 'aideRat', 'ruee'];
+const AIDES: readonly TypeObjet[] = ['aideAvance', 'aideSaut', 'aideEau', 'aideFeuille', 'aidePoussee', 'aideRat', 'aideLest', 'ruee'];
 const TRESORS: readonly TypeObjet[] = ['grain', 'trognon', 'graineVie', 'passage'];
 
 /** Les objets d'un niveau, triés une fois pour toutes, avec leur place dans `objets`. */
@@ -212,10 +221,15 @@ export interface Partie {
   vus: readonly Aide[];
   zonzon: Zonzon | undefined;
   colombin: Colombin | undefined;
+  /** Le lest posé, du plus ancien au plus récent. Rien n'en reste au retour à la bouée. */
+  lests: Lest[];
+  /** Temps avant que le prochain appui compte, et l'état du bouton au pas précédent. */
+  attenteLest: number;
+  lestTenu: boolean;
   fin?: Fin | undefined;
 }
 
-function peupler({ modele, graine, temps }: Pick<Partie, 'modele' | 'graine' | 'temps'>, reglages: Reglages): Pick<Partie, 'monde' | 'rats' | 'lingettes' | 'sources' | 'jets' | 'fesses' | 'projectiles' | 'mouches' | 'nuages' | 'ruee' | 'planer' | 'glisse'> {
+function peupler({ modele, graine, temps }: Pick<Partie, 'modele' | 'graine' | 'temps'>, reglages: Reglages): Pick<Partie, 'monde' | 'rats' | 'lingettes' | 'sources' | 'jets' | 'fesses' | 'projectiles' | 'mouches' | 'nuages' | 'ruee' | 'planer' | 'glisse' | 'lests' | 'attenteLest' | 'lestTenu'> {
   return {
     monde: { ...modele },
     rats: creerRats(modele, reglages),
@@ -230,6 +244,10 @@ function peupler({ modele, graine, temps }: Pick<Partie, 'modele' | 'graine' | '
     ruee: undefined,
     planer: 0,
     glisse: 0,
+    lests: [],
+    attenteLest: 0,
+    // Un bouton gardé appuyé pendant la mort ne lâche rien au retour.
+    lestTenu: true,
   };
 }
 
@@ -343,6 +361,7 @@ export function copierPartie(p: Partie): Partie {
     nuages: [...p.nuages],
     zonzon: p.zonzon && { ...p.zonzon },
     colombin: p.colombin && { ...p.colombin },
+    lests: p.lests.map((l) => ({ ...l })),
   };
 }
 
@@ -454,7 +473,10 @@ export function avancerPartie(partie: Partie, commandes: Commandes, reglages: Re
 
   if (!partie.lancee) {
     evenements.push(...declencherAides(partie));
-    if (!commandes.gauche && !commandes.droite && !commandes.saut) return evenements;
+    if (!commandes.gauche && !commandes.droite && !commandes.saut && !commandes.lest) {
+      partie.lestTenu = false;
+      return evenements;
+    }
     partie.lancee = true;
   }
   partie.temps += PAS;
@@ -493,6 +515,9 @@ export function avancerPartie(partie: Partie, commandes: Commandes, reglages: Re
   partie.planer = Math.max(0, partie.planer - PAS);
   partie.glisse = Math.max(0, partie.glisse - PAS);
 
+  // 0. Son lest : ce qui est posé vit sa vie, puis il en lâche, ou il en reprend.
+  evenements.push(...vivreLeLest(partie, commandes, reglages));
+
   // 1. Kaka bouge, selon l'endroit où il est.
   secouerLingette(partie, commandes, evenements);
   evenements.push(...avancerKaka(kaka, monde, commandes, reglages, milieuDe(partie, commandes, reglages)));
@@ -502,7 +527,7 @@ export function avancerPartie(partie: Partie, commandes: Commandes, reglages: Re
   if (trempe && !trempait) evenements.push('bulle');
   const surface = surfaceEn(partie, reglages);
   const liquide = surface === undefined ? 0 : pertePar(contactLiquide(kaka, surface, reglages), reglages);
-  kaka.taille -= (trempe || dansLaVague(partie, reglages) ? reglages.perteCorps : Math.max(liquide, pertePar(contactEau(kaka, monde, reglages), reglages), pertePipi(partie, reglages))) * PAS;
+  kaka.taille -= (trempe || dansLaVague(partie, reglages) ? reglages.perteCorps : Math.max(liquide, pertePar(contactEau(kaka, monde, reglages, bouchonsDuLest(partie.lests)), reglages), pertePipi(partie, reglages))) * PAS;
   if (kaka.taille <= 1e-6) {
     mourir(partie, reglages);
     evenements.push('mortEau');
@@ -625,14 +650,14 @@ function milieuDe(partie: Partie, commandes: Commandes, reglages: Reglages): Mil
       : bulle ? reglages.bulle.chute
       : role === 'conduit' ? reglages.conduit.chuteMax
       : reglages.chuteMax,
-    courant: contactEau(kaka, monde, reglages).sens * courant + souffle.cote + (dansLaVague(partie, reglages) ? partie.fesses!.vague!.sens * reglages.chasse.pousse : 0),
+    courant: contactEau(kaka, monde, reglages, bouchonsDuLest(partie.lests)).sens * courant + souffle.cote + (dansLaVague(partie, reglages) ? partie.fesses!.vague!.sens * reglages.chasse.pousse : 0),
     allure: lingetteAccrochee(partie) ? lingette.ralenti : 1,
     conduit: role === 'conduit',
     bulle,
     porte: souffle.porte,
     ...(partie.planer > 0 && { gravite: reglages.nuage.gravite }),
     ...(partie.glisse > 0 && { glisse: reglages.emballage.freinage }),
-    ...(partie.projectiles.length > 0 && { marches: marchesEn(partie, reglages) }),
+    ...((partie.projectiles.length > 0 || partie.lests.length > 0) && { marches: [...marchesEn(partie, reglages), ...marchesDuLest(partie.lests)] }),
   };
 }
 
@@ -647,16 +672,123 @@ export function dansLaVague({ fesses, kaka, temps }: Partie, reglages: Reglages)
 }
 
 /** Ce que le pipi lui coûte : le jet comme le corps sous l'eau, la flaque comme les pieds dedans. */
-function pertePipi({ kaka, projectiles, temps }: Partie, reglages: Reglages): number {
+function pertePipi({ kaka, projectiles, temps, lests }: Partie, reglages: Reglages): number {
   let perte = 0;
   for (const p of projectiles) {
     if (p.sorte !== 'pipi' || p.inoffensif || Math.abs(p.x - kaka.x) > 90) continue;
     const boite = boiteKaka(kaka, reglages);
     const [jet, flaque] = [boiteQuiTombe(p, temps, reglages), flaqueDe(p, temps, reglages)];
-    if (jet && seTouchent(boite, jet)) return reglages.perteCorps;
-    if (flaque && seTouchent(boite, flaque)) perte = reglages.pertePieds;
+    // Une crotte sous le jet l'arrête : rien ne passe dessous.
+    if (jet && seTouchent(boite, { ...jet, bas: sousLaGoutte(lests, etatDe(p, temps, reglages).x, jet.haut, jet.bas).sol })) return reglages.perteCorps;
+    if (flaque && seTouchent(boite, flaque) && !bouchonsDuLest(lests).some((b) => b.gauche <= Math.max(boite.gauche, flaque.gauche) && b.droite >= Math.min(boite.droite, flaque.droite) && Math.abs(b.bas - flaque.bas) < 1)) perte = reglages.pertePieds;
   }
   return perte;
+}
+
+/** Ce qui entoure le lest à cet instant. */
+function alentourDe(partie: Partie, reglages: Reglages): Alentour {
+  return { marches: marchesEn(partie, reglages), surface: surfaceEn(partie, reglages), conduit: zoneEn(partie.monde, partie.kaka)?.role === 'conduit' };
+}
+
+/** Le bouton d'abord : reprendre celle qu'il a sous les pieds, ou en lâcher une. Puis toutes tombent, flottent, fondent. */
+function vivreLeLest(partie: Partie, commandes: Commandes, reglages: Reglages): Evenement[] {
+  const appui = Boolean(commandes.lest) && !partie.lestTenu;
+  partie.lestTenu = Boolean(commandes.lest);
+  partie.attenteLest = Math.max(0, partie.attenteLest - PAS);
+  const evenements = appui && partie.attenteLest <= 1e-6 ? appuyerSurLeLest(partie, reglages) : [];
+  if (partie.lests.length === 0) return evenements;
+  const flottaient = partie.lests.filter((l) => l.flotte).length;
+  const { lests, finies } = avancerLests(partie.lests, partie.kaka, partie.monde, alentourDe(partie, reglages), reglages);
+  partie.lests = lests;
+  evenements.push(...finies.map(({ fin }) => fin));
+  if (lests.filter((l) => l.flotte).length > flottaient) evenements.push('lestPlouf');
+  return evenements;
+}
+
+function appuyerSurLeLest(partie: Partie, reglages: Reglages): Evenement[] {
+  const { kaka, monde } = partie;
+  const r = reglages.lest;
+  partie.attenteLest = r.attente;
+  const dessous = sousSesPieds(kaka, partie.lests, reglages);
+  if (dessous) {
+    partie.lests = partie.lests.filter((l) => l !== dessous);
+    regrossir(kaka, monde, Math.min(reglages.categories.gros.tailleMax, kaka.taille + r.rendu), reglages);
+    return ['lestRepris', ...premiereFois(partie, 'aideLestRepris')];
+  }
+  if (tailleAffichee(kaka.taille) < r.tailleMin) return ['lestRefuse'];
+  kaka.taille -= r.prix;
+  // La quatrième fait disparaître la plus ancienne. Si Kaka était dessus, il tombe avec le reste de la pile.
+  const gardees = partie.lests.slice(Math.max(0, partie.lests.length - r.max + 1));
+  const evenements: Evenement[] = gardees.length < partie.lests.length ? ['lestFond'] : [];
+  partie.lests = [...gardees, lacher(kaka, monde, gardees, alentourDe(partie, reglages), reglages)];
+  return [...evenements, 'lest', ...premiereFois(partie, 'aideLestPose')];
+}
+
+/** Il reprend de la matière, mais seulement ce que l'endroit permet : il ne change de gabarit que s'il y tient déjà. */
+function regrossir(kaka: Kaka, monde: Monde, taille: number, reglages: Reglages): void {
+  const [avant, apres] = [categorieDe(kaka.taille, reglages), categorieDe(taille, reglages)];
+  const tient = avant === apres || tientEn(monde, apres, reglages.categories[apres], kaka.x, kaka.y);
+  kaka.taille = tient ? taille : Math.max(kaka.taille, reglages.categories[avant].tailleMax);
+}
+
+/** Gouttes et jets s'arrêtent sur la première crotte, et la font fondre. Sans lest, ils retrouvent leur chemin d'origine. */
+function detournerLesLiquides({ sources, jets, lests, temps }: Partie, reglages: Reglages): void {
+  for (const s of sources) {
+    if (lests.length === 0 && s.sol === s.fond) continue;
+    const { sol, lest } = sousLaGoutte(lests, s.x, s.haut, s.fond);
+    const touche = goutteDe(s, temps - PAS, reglages).goutte?.y !== undefined;
+    s.sol = sol;
+    if (lest && touche && goutteDe(s, temps, reglages).goutte?.y === undefined) mouiller(lest, reglages);
+  }
+  for (const j of jets) {
+    if (lests.length === 0 && j.mur === j.fond) continue;
+    const { mur, lest } = devantLeJet(lests, j, j.fond);
+    const touche = jetDe(j, temps - PAS, reglages).x !== undefined;
+    j.mur = mur;
+    if (lest && touche && jetDe(j, temps, reglages).x === undefined) mouiller(lest, reglages);
+  }
+}
+
+/** Chaque mouche qui sent une crotte y va. Quand la crotte n'est plus là, elle retourne danser. */
+function appaterLesMouches(partie: Partie, reglages: Reglages, evenements: Evenement[]): void {
+  const { lests, mouches, temps } = partie;
+  if (lests.length === 0 && !mouches.some((m) => occupee(m, temps))) return;
+  partie.mouches = mouches.map((m) => {
+    if (occupee(m, temps)) {
+      const lest = lests.find((l) => l.numero === m.appat!.lest);
+      if (!lest) return { ...m, appat: { ...m.appat!, fin: temps } };
+      if (temps >= m.appat!.debut + TRAJET) manger(lest, reglages);
+      return m;
+    }
+    if (m.appat && temps < m.appat.fin + TRAJET) return m;
+    const place = placeDeLaMouche(m, temps, reglages);
+    const lest = sentie({ x: place.x, y: place.y - reglages.mouche.hauteur / 2 }, lests, reglages, () => true);
+    if (!lest) return m;
+    evenements.push('lestAttire');
+    return { ...m, appat: { lest: lest.numero, x: lest.x, y: boiteLest(lest).haut + 2, debut: temps, fin: Infinity } };
+  });
+}
+
+/** Tout ce qui lui passe dessus l'écrase. */
+function ecraserLeLest(partie: Partie, boites: readonly Boite[], evenements: Evenement[]): void {
+  const restantes = partie.lests.filter((l) => !boites.some((b) => ecrase(b, l)));
+  if (restantes.length === partie.lests.length) return;
+  partie.lests = restantes;
+  evenements.push('lestEcrase');
+}
+
+/** Le corps du boss du moment, là où il écraserait quelque chose. */
+function corpsDuBoss(partie: Partie, salle: Salle, reglages: Reglages): Boite[] {
+  const corps = ((): Boite | undefined => {
+    switch (bossDuMoment(partie)) {
+      case 'raoul': return corpsDangereux(partie.raoul!, partie.arene!, reglages);
+      case 'odile': return corpsDOdile(partie.odile!, salle, reglages);
+      case 'zonzon': return corpsDeZonzon(partie.zonzon!, salle, reglages);
+      case 'colombin': return corpsDeColombin(partie.colombin!, salle as Fosse, reglages);
+      case undefined: return undefined;
+    }
+  })();
+  return corps ? [corps] : [];
 }
 
 /** La foule gronde, puis tout le monde arrive en même temps. */
@@ -772,6 +904,8 @@ function vivreLeFestival(partie: Partie, piedsAvant: number, commandes: Commande
       partie.projectiles = partie.projectiles.filter((p) => p.inoffensif || !(passee(p.x, 20) && etatDe(p, temps, reglages).phase === 'au sol'));
       const emportes = rayonsDe(modele).emballages.filter(([i, o]) => !fesses.laves.has(i) && passee(o.x, 4)).map(([i]) => i);
       if (emportes.length > 0) fesses.laves = new Set([...fesses.laves, ...emportes]);
+      const parties = partie.lests.filter((l) => !l.flotte && Math.abs(l.y - fesses.vague!.sol) < 40 && passee(l.x, 8));
+      if (parties.length > 0) partie.lests = partie.lests.filter((l) => !parties.includes(l)), evenements.push('lestFond');
     }
   }
 
@@ -779,6 +913,8 @@ function vivreLeFestival(partie: Partie, piedsAvant: number, commandes: Commande
     // Un caca qui s'écrase sur un autre prend sa place.
     const nouvelles = partie.projectiles.filter((p) => p.sorte === 'caca' && !p.inoffensif && vientDeTomber(p, temps, reglages));
     if (nouvelles.length > 0) evenements.push('marcheEnCaca');
+    // Il en tombe un gros sur le lest : il n'en reste rien.
+    ecraserLeLest(partie, nouvelles.flatMap((p) => { const m = marcheDe(p, temps, reglages); return m ? [{ ...m, gauche: m.gauche + 4, droite: m.droite - 4 }] : []; }), evenements);
     const restants = partie.projectiles.filter((p) => {
       if ((p.sorte !== 'paillettes' && etatDe(p, temps, reglages).phase === 'fini') || Math.abs(p.x - kaka.x) > 2 * reglages.fesses.portee) return false;
       if (nouvelles.some((n) => n !== p && n.x === p.x && p.sorte === 'caca' && p.depart < n.depart)) return false;
@@ -813,6 +949,7 @@ function vivreLeFestival(partie: Partie, piedsAvant: number, commandes: Commande
 
   let ecrase = false;
   let touche = false;
+  appaterLesMouches(partie, reglages, evenements);
   partie.mouches = partie.mouches.filter((m) => {
     if (Math.abs(m.x - kaka.x) > 90 || Math.abs(m.y - kaka.y) > 90) return true;
     const place = placeDeLaMouche(m, temps, reglages);
@@ -823,7 +960,7 @@ function vivreLeFestival(partie: Partie, piedsAvant: number, commandes: Commande
       return false;
     }
     const { indulgence } = reglages.rat;
-    if (seTouchent(boite, { gauche: corps.gauche + indulgence, droite: corps.droite - indulgence, haut: corps.haut + indulgence, bas: corps.bas - indulgence })) touche = true;
+    if (seTouchent(boite, { gauche: corps.gauche + indulgence, droite: corps.droite - indulgence, haut: corps.haut + indulgence, bas: corps.bas - indulgence }) && !occupee(m, temps)) touche = true;
     return true;
   });
   if (ecrase) {
@@ -955,7 +1092,12 @@ function affronter(
 
   let ecrase = false;
   const contacts: Rat[] = [];
-  avancerRats(partie.rats, reglages);
+  const gourmands = partie.lests.length > 0 || partie.rats.some((r) => r.occupe);
+  // Elle doit être au même étage, et à portée de museau de sa promenade.
+  const sentir = (rat: Rat): Lest | undefined => sentie({ x: rat.x, y: rat.y - reglages.rat.hauteur / 2 }, partie.lests, reglages, (l) => Math.abs(l.y - rat.y) < 4 && l.x > rat.min - 24 && l.x < rat.max + 24);
+  const dejaOccupes = gourmands && partie.rats.some((r) => r.vivant && r.occupe);
+  for (const atteinte of avancerRats(partie.rats, reglages, gourmands ? sentir : undefined)) manger(atteinte, reglages);
+  if (gourmands && !dejaOccupes && partie.rats.some((r) => r.vivant && r.occupe)) evenements.push('lestAttire', ...premiereFois(partie, 'aideLestRat'));
   for (const rat of partie.rats) {
     if (!rat.vivant) continue;
     if (Math.abs(rat.x - kaka.x) > 60) continue;
@@ -964,7 +1106,7 @@ function affronter(
       rat.vivant = false;
       ecrase = true;
       evenements.push('rat');
-    } else if (seTouchent(boite, corpsRat(rat, reglages))) {
+    } else if (!rat.occupe && seTouchent(boite, corpsRat(rat, reglages))) {
       contacts.push(rat);
     }
   }
@@ -984,6 +1126,7 @@ function affronter(
     }
   }
 
+  detournerLesLiquides(partie, reglages);
   for (const source of partie.sources) {
     if (Math.abs(source.x - kaka.x) > 40) continue;
     const { numero, goutte } = goutteDe(source, partie.temps, reglages);
@@ -1006,6 +1149,8 @@ function affronter(
 
   if (!salle || partie.etat !== 'jeu') return;
   const nom = bossDuMoment(partie)!;
+  // Il passe dessus sans ralentir.
+  if (partie.lests.length > 0) ecraserLeLest(partie, corpsDuBoss(partie, salle, reglages), evenements);
   switch (etatDuBoss(partie)) {
     case 'absent': {
       // Il attend que Kaka ait franchi le point de passage : la porte se ferme alors derrière lui.

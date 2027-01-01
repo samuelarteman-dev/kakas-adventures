@@ -1,7 +1,7 @@
-// Réunit clavier et écran tactile en trois commandes simples : gauche, droite, saut.
+// Réunit clavier et écran tactile en quatre commandes simples : gauche, droite, saut, lest.
 import type { Commandes } from '../regles/kaka';
 
-export type Action = 'gauche' | 'droite' | 'saut';
+export type Action = 'gauche' | 'droite' | 'saut' | 'lest';
 
 export class Manette {
   /** Pour chaque action, la liste de ce qui l'appuie en ce moment (touche ou doigt). */
@@ -9,6 +9,7 @@ export class Manette {
     gauche: new Set(),
     droite: new Set(),
     saut: new Set(),
+    lest: new Set(),
   };
   /** Appuis très courts : retenus jusqu'à la prochaine lecture pour ne jamais les perdre. */
   private readonly brefs = new Set<Action>();
@@ -17,7 +18,7 @@ export class Manette {
   appuyer(action: Action, source: string): void {
     this.appuis[action].add(source);
     this.brefs.add(action);
-    if (action !== 'saut') this.dernierSens = action;
+    if (action === 'gauche' || action === 'droite') this.dernierSens = action;
   }
 
   relacher(action: Action, source: string): void {
@@ -43,6 +44,7 @@ export class Manette {
       gauche: gauche && (!deux || this.dernierSens === 'gauche'),
       droite: droite && (!deux || this.dernierSens === 'droite'),
       saut: actif('saut'),
+      lest: actif('lest'),
     };
     this.brefs.clear();
     return commandes;

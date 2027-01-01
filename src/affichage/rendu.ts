@@ -30,6 +30,7 @@ import { cadreDuMessage, ligneMax, type PlaceMessage } from './place-message';
 import {
   auFestival, dessinerBenne, dessinerCielFestival, dessinerEtatDeKaka, dessinerFondFestival, dessinerPQColle, dessinerSolFestival, placeDeKakette,
 } from './rendu-festival';
+import { couvrirLesFlaques, dessinerLesCoeurs, dessinerLesLests } from './rendu-lest';
 import { dessinerRaoul } from './rendu-raoul';
 import { dessinerAlerte, dessinerAspirobotRetourne, dessinerBulles, dessinerCargo, dessinerJets, dessinerOdile, dessinerSouffles } from './rendu-station';
 
@@ -130,9 +131,13 @@ export function dessinerJeu(ctx: Ctx, scene: Scene): void {
   const bulles = bullesEn(partie, reglages, VUE_LARGEUR + 60);
   dessinerBulles(ctx, bulles, camera, reglages, false);
 
+  if (partie.lests.length > 0) dessinerLesLests(ctx, partie, camera, horloge);
+
   for (const rat of partie.rats) {
     if (!rat.vivant || !visible(rat)) continue;
-    const [x, y] = place(rat);
+    const [x, sol] = place(rat);
+    // Le nez dans son repas, il hoche la tête.
+    const y = sol + (rat.occupe ? Math.floor(horloge * 7 + rat.bande) % 2 : 0);
     // Ses pattes suivent le chemin fait : elles ne patinent pas.
     const pas = Math.floor(rat.x / 6) % 2;
     if (habits.rat === 'rat') coller(ctx, image(`rat cerné ${pas}`, () => dessinerRatEnnemi(pas)), rat.sens > 0 ? x - 14 : x - 10, y - 14, rat.sens < 0);
@@ -179,11 +184,15 @@ export function dessinerJeu(ctx: Ctx, scene: Scene): void {
     const gonfle = effets.gonflement(reglages, kaka.taille);
     ctx.save();
     if (gonfle !== 1) ctx.translate(x, y), ctx.scale(gonfle, gonfle), ctx.translate(-x, -y);
-    collerCaca(ctx, options, x, y, animation.versGauche);
+    collerCaca(ctx, options, x, y, animation.tourneAGauche);
     ctx.restore();
   }
   lingettes('accrochee');
   dessinerEau(ctx, monde, camera, horloge, reglages, true);
+  if (partie.lests.length > 0) {
+    couvrirLesFlaques(ctx, partie, camera);
+    dessinerLesCoeurs(ctx, partie, camera, horloge, reglages);
+  }
   dessinerBulles(ctx, bulles, camera, reglages, true);
   if (festival) dessinerCielFestival(ctx, partie, camera, horloge, reglages);
 

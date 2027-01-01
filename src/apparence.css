@@ -263,8 +263,12 @@ button {
 #tactile [data-action='droite']::before {
   inset: -56px -48px -24px -6px;
 }
+/* Le saut et le lest se partagent le coin : la frontière passe au milieu de l'espace qui les sépare. */
 #tactile [data-action='saut']::before {
-  inset: -72px -20px -24px -96px;
+  inset: -72px -20px -24px -6px;
+}
+#tactile [data-action='lest']::before {
+  inset: -40px -6px -12px -32px;
 }
 #tactile button.appuye {
   background: #f3f3f0cc;
@@ -288,6 +292,13 @@ button {
   bottom: calc(20px + var(--marge-b));
   width: 96px;
   height: 96px;
+}
+/* Un peu plus bas que le saut : c'est « le bouton du bas ». */
+#tactile [data-action='lest'] {
+  right: calc(124px + var(--marge-d));
+  bottom: calc(8px + var(--marge-b));
+  width: 64px;
+  height: 64px;
 }
 #tactile.en-scene [data-action] {
   display: none;

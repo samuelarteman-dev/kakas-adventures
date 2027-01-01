@@ -16,6 +16,7 @@ export function entreDeux(avant: Partie, apres: Partie, f: number): Partie {
       // Renvoyée à son point de départ : elle y est d'un coup.
       return { ...l, x: mi(x !== undefined && Math.abs(x - l.x) < 8 ? x : undefined, l.x) };
     }),
+    lests: apres.lests.map((l) => ({ ...l, y: mi(avant.lests.find((a) => a.numero === l.numero)?.y, l.y) })),
     zonzon: zonzon && { ...zonzon, x: mi(avant.zonzon?.x, zonzon.x), dos: mi(avant.zonzon?.dos, zonzon.dos) },
     colombin: colombin && { ...colombin, x: mi(avant.colombin?.x, colombin.x) },
     raoul: raoul && {

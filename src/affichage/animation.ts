@@ -1,14 +1,17 @@
 // Les animations de Kaka et de Kakette : marche, saut, atterrissage, clignement, regard vers les pieds.
 import { dessinerCaca, type OptionsCaca } from '../dessins/caca';
 import { Calque } from '../dessins/calque';
-import type { Categorie, Reglages } from '../reglages';
+import { REGLAGES_ORIGINE, type Categorie, type Reglages } from '../reglages';
 import { categorieDe } from '../regles/kaka';
 import type { Evenement, Partie } from '../regles/partie';
 import { coller, image, type Ctx } from './images';
 
 const DUREE_ECRASE = 0.1;
+const REFUS = REGLAGES_ORIGINE.lest.refus;
 /** Le document demande une demi-seconde, sans que le joueur perde le contrôle. */
 export const DUREE_REGARD = 0.5;
+/** Il n'a plus assez de matière : il fait non de la tête. Temps d'un demi-tour, en s. */
+const NON = 0.08;
 /** Longueur d'un quart de foulée, en px : pied gauche levé, posé, pied droit levé, posé. */
 const PAS_DE_MARCHE = 5;
 const FOULEE = [1, 0, 2, 0] as const;
@@ -21,6 +24,7 @@ export class AnimationKaka {
   versGauche = false;
   private ecrase = 0;
   private regard = 0;
+  private non = 0;
   private chemin = 0;
   private temps = 0;
   private dernierX = 0;
@@ -30,6 +34,8 @@ export class AnimationKaka {
     this.temps += ecoule;
     this.ecrase = Math.max(0, this.ecrase - ecoule);
     this.regard = Math.max(0, this.regard - ecoule);
+    this.non = Math.max(0, this.non - ecoule);
+    if (evenements.includes('lestRefuse')) this.non = REFUS;
     if (evenements.includes('atterrissage')) this.ecrase = DUREE_ECRASE;
     if (evenements.includes('passageMoyen') || evenements.includes('passagePetit')) this.regard = DUREE_REGARD;
     if (kaka.vx > 5) this.versGauche = false;
@@ -38,6 +44,11 @@ export class AnimationKaka {
     this.dernierX = kaka.x;
     if (kaka.auSol && Math.abs(kaka.vx) > 5 && pas < 12) this.chemin += pas;
     else this.chemin = 0;
+  }
+
+  /** De quel côté il est tourné. Quand il fait non, il regarde d'un côté, puis de l'autre. */
+  get tourneAGauche(): boolean {
+    return this.versGauche !== (Math.ceil(this.non / NON) % 2 === 1);
   }
 
   options(partie: Partie, reglages: Reglages): OptionsCaca {
@@ -49,7 +60,7 @@ export class AnimationKaka {
       categorie: categorieDe(kaka.taille, reglages),
       pied,
       pose: this.ecrase > 0 && kaka.auSol ? 'ecrase' : tendu ? 'etire' : 'normal',
-      yeux: this.regard > 0 ? 'pieds' : clignement(this.temps) ? 'fermes' : 'ouverts',
+      yeux: this.regard > 0 ? 'pieds' : this.non > 0 || clignement(this.temps) ? 'fermes' : 'ouverts',
     };
   }
 }

@@ -6,6 +6,8 @@ export interface Commandes {
   gauche: boolean;
   droite: boolean;
   saut: boolean;
+  /** Lâcher du lest, ou le reprendre. Les robots des preuves s'en passent : aucune route ne le demande. */
+  lest?: boolean;
 }
 
 export interface Kaka {
@@ -304,7 +306,7 @@ function surPlateforme(monde: Monde, [col1, col2]: readonly [number, number], li
 }
 
 /** Le corps tient-il ici sans toucher de mur ? */
-function tientEn(monde: Monde, categorie: Categorie, c: ReglagesCategorie, x: number, y: number): boolean {
+export function tientEn(monde: Monde, categorie: Categorie, c: ReglagesCategorie, x: number, y: number): boolean {
   const demi = c.largeur / 2;
   for (let lig = debut(y - c.hauteur); lig <= fin(y); lig++) {
     for (let col = debut(x - demi); col <= fin(x + demi); col++) {

@@ -1,5 +1,6 @@
 // L'eau ronge Kaka. Deux niveaux : les pieds dedans, ou le corps dessous. Un courant pousse.
 import { TUILE, type Reglages } from '../reglages';
+import type { Boite } from './ennemis';
 import { categorieDe, type Kaka } from './kaka';
 import { tuileEn, TUILES, type Monde, type Tuile } from './monde';
 
@@ -32,7 +33,8 @@ export function profondeur(tuile: Tuile, reglages: Reglages): number {
   }
 }
 
-export function contactEau(kaka: Kaka, monde: Monde, reglages: Reglages): Contact {
+/** `bouchons` : le lest posé. Là où il couvre une flaque, elle ne mouille plus. */
+export function contactEau(kaka: Kaka, monde: Monde, reglages: Reglages, bouchons: readonly Boite[] = []): Contact {
   const c = reglages.categories[categorieDe(kaka.taille, reglages)];
 
   // Corps sous l'eau : le milieu du corps est sous la surface.
@@ -48,10 +50,17 @@ export function contactEau(kaka: Kaka, monde: Monde, reglages: Reglages): Contac
     for (let col = Math.floor(col1 / TUILE); col <= Math.floor(col2 / TUILE); col++) {
       const t = tuileEn(monde, col, l);
       const p = profondeur(t, reglages);
-      if (p > 0 && kaka.y > (l + 1) * TUILE - p) return { niveau: 'pieds', sens: sensDuCourant(t) };
+      if (p > 0 && kaka.y > (l + 1) * TUILE - p && !couverte(Math.max(col1, col * TUILE), Math.min(col2, (col + 1) * TUILE), (l + 1) * TUILE, bouchons)) return { niveau: 'pieds', sens: sensDuCourant(t) };
     }
   }
   return SEC;
+}
+
+/** Ce bout de flaque est-il entièrement sous du lest ? En px. */
+function couverte(gauche: number, droite: number, bas: number, bouchons: readonly Boite[]): boolean {
+  let reste = droite - gauche;
+  for (const b of bouchons) if (Math.abs(b.bas - bas) < 1) reste -= Math.max(0, Math.min(droite, b.droite) - Math.max(gauche, b.gauche));
+  return bouchons.length > 0 && reste < 0.5;
 }
 
 /** Points de taille perdus par seconde. Les deux pertes ne s'additionnent pas. */

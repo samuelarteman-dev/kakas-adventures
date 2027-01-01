@@ -95,6 +95,13 @@ export function descente(odile: Odile, reglages: Reglages): number {
   }
 }
 
+/** La tête quand elle descend, pour ce qu'elle écrase : du plafond jusqu'à son bord d'aspiration. */
+export function corpsDOdile(odile: Odile, { sol }: Salle, reglages: Reglages): Boite | undefined {
+  const bas = descente(odile, reglages);
+  const { largeur } = reglages.odile;
+  return bas < 0.5 || odile.phase === 'eteinte' ? undefined : { gauche: odile.x - largeur / 2, droite: odile.x + largeur / 2, haut: sol - 56, bas: sol - (1 - bas) * 72 };
+}
+
 /** Le bouton d'arrêt d'urgence. On ne peut appuyer dessus que quand elle est sonnée. */
 export function boutonRouge(odile: Odile, salle: Salle, reglages: Reglages): Boite | undefined {
   if (odile.phase !== 'sonnee') return undefined;

@@ -15,6 +15,8 @@ export interface Rat {
   vivant: boolean;
   /** Les rats d'un même sol forment une bande : ils marchent en file et tournent ensemble. */
   bande: number;
+  /** Une crotte l'a attiré : il ne pense plus qu'à elle, et ne blesse personne. */
+  occupe?: boolean;
 }
 
 export interface Lingette {
@@ -29,8 +31,9 @@ export interface Lingette {
 export interface Source {
   x: number;
   haut: number;
-  /** Là où la goutte s'écrase, en px. */
+  /** Là où la goutte s'écrase, en px. Une crotte posée dessous la prend avant le sol du décor. */
   sol: number;
+  readonly fond: number;
   decalage: number;
   /** Numéro de la goutte déjà écrasée sur Kaka, pour qu'elle ne le touche qu'une fois. */
   touchee: number;
@@ -113,13 +116,33 @@ function parBande(rats: readonly Rat[]): Rat[][] {
   return [...bandes.values()];
 }
 
-/** Tous les rats avancent. Le premier de la file qui touche un bord fait tourner toute sa bande. */
-export function avancerRats(rats: readonly Rat[], reglages: Reglages): void {
+/** Le museau sur la crotte : ce qui reste entre leurs milieux, en px. */
+const MUSEAU = 13;
+
+/**
+ * Tous les rats avancent. Le premier de la file qui touche un bord fait tourner toute sa bande.
+ * `sentir` : la crotte que ce rat a sentie, s'il y en a une. Toute sa file va la voir. Rend celles où quelqu'un est arrivé.
+ */
+export function avancerRats<T extends { x: number }>(rats: readonly Rat[], reglages: Reglages, sentir?: (rat: Rat) => T | undefined): T[] {
   const pas = reglages.rat.vitesse * PAS;
+  const atteintes: T[] = [];
   for (const bande of parBande(rats)) {
     const { min, max, sens } = bande[0]!;
     let [gauche, droite] = [Infinity, -Infinity];
     for (const { x } of bande) [gauche, droite] = [Math.min(gauche, x), Math.max(droite, x)];
+    const attires = sentir ? bande.flatMap((rat) => { const appat = sentir(rat); return appat ? [{ rat, appat }] : []; }) : [];
+    for (const rat of bande) if (rat.occupe || attires.length > 0) rat.occupe = attires.length > 0;
+    if (attires.length > 0) {
+      const { rat: guide, appat } = attires.sort((a, b) => Math.abs(a.appat.x - a.rat.x) - Math.abs(b.appat.x - b.rat.x))[0]!;
+      const cote = appat.x < guide.x ? -1 : 1;
+      const chemin = Math.max(0, Math.min(pas, Math.abs(appat.x - guide.x) - MUSEAU, cote < 0 ? gauche - min : max - droite));
+      for (const rat of bande) {
+        rat.x += cote * chemin;
+        rat.sens = appat.x < rat.x ? -1 : 1;
+      }
+      if (chemin < 1e-6) atteintes.push(appat);
+      continue;
+    }
     // Pas la place de faire un pas : il attend, sans trembler sur place.
     if (droite - gauche + pas > max - min) continue;
     const reste = sens < 0 ? gauche - min : max - droite;
@@ -130,6 +153,7 @@ export function avancerRats(rats: readonly Rat[], reglages: Reglages): void {
       rat.sens = suivant;
     }
   }
+  return atteintes;
 }
 
 export function boiteRat(rat: Rat, reglages: Reglages): Boite {
@@ -180,6 +204,7 @@ export function creerSources(monde: Monde, reglages: Reglages): Source[] {
     x: o.x,
     haut: o.lig * TUILE,
     sol: solSous(monde, o.col, o.lig),
+    fond: solSous(monde, o.col, o.lig),
     // Trois rythmes décalés, selon la colonne : les voisines ne tombent pas ensemble.
     decalage: ((o.col % 3) * reglages.goutte.periode) / 3,
     touchee: -1,
@@ -206,9 +231,10 @@ export function goutteDe(source: Source, temps: number, reglages: Reglages): { n
 
 /** Un jet qui part d'un mur et traverse jusqu'au mur d'en face. Même cadence et même annonce qu'une goutte. */
 export interface Jet {
-  /** Sortie du jet et mur d'en face, en px. */
+  /** Sortie du jet et mur d'en face, en px. Une crotte sur son chemin l'arrête avant le mur du décor. */
   x: number;
   mur: number;
+  readonly fond: number;
   y: number;
   decalage: number;
   touchee: number;
@@ -220,9 +246,11 @@ export function creerJets(monde: Monde, reglages: Reglages): Jet[] {
     const sens = o.type === 'jetDroite' ? 1 : -1;
     let col = o.col;
     while (!arrete(tuileEn(monde, col + sens, o.lig), 'gros')) col += sens;
+    const mur = (col + (sens > 0 ? 1 : 0)) * TUILE;
     return [{
       x: (o.col + (sens > 0 ? 0 : 1)) * TUILE,
-      mur: (col + (sens > 0 ? 1 : 0)) * TUILE,
+      mur,
+      fond: mur,
       y: o.y - TUILE / 2,
       // Les jets d'une même cheminée se suivent de bas en haut, à un rythme régulier.
       decalage: ((o.lig % 3) * reglages.goutte.periode) / 3,

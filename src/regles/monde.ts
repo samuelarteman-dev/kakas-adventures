@@ -44,6 +44,7 @@ export const OBJETS = {
   p: 'aideFeuille',
   r: 'aideRat',
   q: 'aidePoussee',
+  l: 'aideLest',
   b: 'bulle',
   i: 'jetDroite',
   j: 'jetGauche',
@@ -225,10 +226,10 @@ export function lireNiveau(texte: string): Monde {
   return assembler([{ numero: 0, nom: 'Essai', role: 'course', decor: 'siphon', texte, col: 0, lig: 0 }], { boss: ['raoul'], rate: { chrono: 'epuration', vies: 'gameover' } });
 }
 
-/** Hors du décor : murs à gauche, à droite et en bas, ciel ouvert en haut. */
+/** Hors du décor : murs à gauche, à droite et en bas. En haut, le ciel est ouvert, mais un mur qui touche le haut continue : on ne passe pas par-dessus. */
 export function tuileEn(monde: Monde, col: number, lig: number): Tuile {
   if (col < 0 || col >= monde.colonnes || lig >= monde.lignes) return TUILES.MUR;
-  if (lig < 0) return TUILES.VIDE;
+  if (lig < 0) return monde.tuiles[0]![col] === TUILES.MUR ? TUILES.MUR : TUILES.VIDE;
   return monde.tuiles[lig]![col]!;
 }
 

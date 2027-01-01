@@ -28,9 +28,9 @@ describe('Manette', () => {
     const manette = new Manette();
     manette.appuyer('droite', 'doigt 1');
     manette.appuyer('saut', 'doigt 2');
-    expect(manette.lire()).toEqual({ gauche: false, droite: true, saut: true });
+    expect(manette.lire()).toEqual({ gauche: false, droite: true, saut: true, lest: false });
     manette.relacher('saut', 'doigt 2');
-    expect(manette.lire()).toEqual({ gauche: false, droite: true, saut: false });
+    expect(manette.lire()).toEqual({ gauche: false, droite: true, saut: false, lest: false });
   });
   it('un appui plus court qu’un pas de calcul n’est pas perdu', () => {
     const manette = new Manette();

@@ -15,7 +15,13 @@ export const MESSAGES_COMMUNS: Table = {
   trognon: TEXTES.trognon,
   graineVie: TEXTES.graineVie,
   derniereChance: TEXTES.derniereChance,
+  aideLest: TEXTES.aideLest,
+  aideLestPose: TEXTES.aideLestPose,
+  aideLestRepris: TEXTES.aideLestRepris,
+  aideLestRat: TEXTES.aideLestRat,
 };
+/** Les mêmes, quand on joue avec les boutons de l'écran. */
+const AU_DOIGT: Table = { aideLest: TEXTES.aideLestAuDoigt };
 export const MESSAGES_EGOUTS: Table = {
   ...MESSAGES_COMMUNS,
   aideAvance: TEXTES.aideAvance,
@@ -70,6 +76,7 @@ export const MESSAGES_FESTIVAL: Table = {
 /** Ceux-là n'attendent pas : ils effacent tout le reste. */
 const URGENTS: readonly Evenement[] = [
   'mortEau', 'mortChoc', 'derniereChance', 'aideLingette', 'raoulVaincu', 'odileTombe', 'odileVaincue',
+  'aideLestPose', 'aideLestRepris', 'aideLestRat',
   'aideOmbre', 'aideChasse', 'aideGlisse', 'aideNuage', 'ruee', 'montee', 'zonzonVaincue', 'colombinVaincu',
 ];
 /** Kaka a regrossi : ces deux-là ne sont plus vrais. */
@@ -81,8 +88,8 @@ export class Messages {
 
   constructor(private readonly table: Table = MESSAGES_EGOUTS) {}
 
-  annoncer(evenement: Evenement): void {
-    const texte = this.table[evenement];
+  annoncer(evenement: Evenement, auDoigt = false): void {
+    const texte = (auDoigt && AU_DOIGT[evenement]) || this.table[evenement];
     if (!texte) return;
     if (URGENTS.includes(evenement)) this.vider();
     if (evenement === 'trognon') {

@@ -11,6 +11,7 @@ export type NomBruit =
   | 'croque' | 'vie' | 'battement' | 'grille' | 'chasse' | 'plouf' | 'pop' | 'coeur' | 'glisse' | 'vanne'
   | 'poussee1' | 'poussee2' | 'poussee3' | 'bulleDEau' | 'aspirobot' | 'aspiration' | 'etouffe' | 'bouton' | 'sas' | 'bip'
   | 'course' | 'journal' | 'tuyauterie'
+  | 'lest' | 'lestRepris' | 'lestRefuse' | 'lestFond' | 'lestMange' | 'lestEcrase' | 'renifle'
   | BruitDesMurs | BruitDuFestival | BruitDuCouple;
 
 export type BruitsDe = Partial<Record<Evenement, NomBruit | readonly NomBruit[]>>;
@@ -35,6 +36,26 @@ const prout = (c: BaseAudioContext, s: AudioNode, t: number, notes: readonly (re
 
 export const BRUITAGES: Record<NomBruit, Fabrique> = {
   saut: (c, s, t) => ton(c, s, t, { de: 210, a: 520, duree: 0.14, volume: 0.2, forme: 'triangle' }),
+  lest: (c, s, t) => {
+    prout(c, s, t, [[0, 165, 96, 0.1]]);
+    ton(c, s, t + 0.08, { de: 240, a: 84, duree: 0.1, volume: 0.24 });
+    souffle(c, s, t + 0.09, { de: 620, a: 300, duree: 0.06, volume: 0.16 });
+  },
+  lestRepris: (c, s, t) => {
+    souffle(c, s, t, { de: 400, a: 1500, duree: 0.13, volume: 0.24, q: 2 });
+    ton(c, s, t, { de: 130, a: 430, duree: 0.14, volume: 0.2, forme: 'triangle' });
+  },
+  lestRefuse: (c, s, t) => [170, 140].forEach((f, i) => ton(c, s, t + i * 0.16, { de: f, a: f * 0.9, duree: 0.11, volume: 0.17, forme: 'square', filtre: 700 })),
+  lestFond: (c, s, t) => bulles(4, 0.13, 0.07)(c, s, t),
+  lestMange: (c, s, t) => {
+    for (let i = 0; i < 2; i++) souffle(c, s, t + i * 0.09, { de: 2600 - i * 500, a: 800, duree: 0.05, volume: 0.3, q: 1.6 });
+    ton(c, s, t + 0.2, { de: 210, a: 120, duree: 0.16, volume: 0.15, forme: 'sawtooth', filtre: 600 });
+  },
+  lestEcrase: (c, s, t) => {
+    souffle(c, s, t, { de: 1100, a: 260, duree: 0.13, volume: 0.34 });
+    ton(c, s, t, { de: 150, a: 52, duree: 0.13, volume: 0.24 });
+  },
+  renifle: (c, s, t) => [0, 0.11, 0.2].forEach((d) => souffle(c, s, t + d, { de: 1900, a: 3000, duree: 0.06, volume: 0.2, q: 3 })),
   atterrissage: (c, s, t) => {
     ton(c, s, t, { de: 150, a: 70, duree: 0.07, volume: 0.2 });
     souffle(c, s, t, { de: 500, duree: 0.05, volume: 0.12 });
@@ -250,4 +271,12 @@ export const BRUIT_DE: BruitsDe = {
   odileTombe: 'percute',
   odileRecrache: 'lingettePartie',
   bouton: 'bouton',
+  lest: 'lest',
+  lestRepris: 'lestRepris',
+  lestRefuse: 'lestRefuse',
+  lestPlouf: 'eau',
+  lestAttire: 'renifle',
+  lestFond: 'lestFond',
+  lestMange: 'lestMange',
+  lestEcrase: 'lestEcrase',
 };

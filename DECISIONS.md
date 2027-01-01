@@ -540,3 +540,39 @@ Deux documents l'ont dessiné. Le second (« version 2 ») remplace le premier l
 - Aucun bruitage du couple avant un premier geste, même si le navigateur laisse déjà passer la musique.
 - Moins d'animations demandées : flammes fixes, ni tremblement ni dandinement, et la descente des fesses dure 2,2 secondes au lieu de 1. Le passage entier dure donc 1,2 seconde de plus.
 - La fin de la boucle, après l'aventure, s'ouvre sur ce nouvel écran : c'est le même dessin, donc elle se pose dessus sans saut. Le reste de la cinématique n'a pas bougé.
+
+## Le lest, la crotte d'appoint
+
+Les règles sont dans `src/regles/lest.ts`, les chiffres dans `src/reglages.ts` (`lest`), le dessin dans `src/dessins/lest.ts`. Les tests sont dans `tests/59-lest.test.ts`.
+
+**Le geste**
+
+- « Taille minimum 20 » se lit sur la taille affichée : à 20 tout rond, ça sort encore, et il reste 5.
+- Reprendre son lest coûte 5 points au total : 15 pour le poser, 10 rendus. La taille ne dépasse jamais 100.
+- Si les 10 points le font changer de gabarit là où il ne tiendrait pas, il en reprend juste assez pour rester dans le sien. Il ne change jamais de place tout seul.
+- Un appui lâche une seule crotte, même si la touche reste enfoncée.
+- Contre un mur ou au bord d'un trou, elle se décale de 10 px au plus, pour tenir sur quelque chose.
+- Sous un plafond trop bas pour grimper, Kaka reste debout dedans. La même touche la lui rend.
+
+**Ce qu'elle fait**
+
+- Elle se traverse de côté et par en dessous, comme le caca sec du festival. C'est la même règle de marche (`marches`, dans `kaka.ts`).
+- Sur une flaque, elle ne protège que ce qu'elle couvre : 16 px. Un pied qui dépasse se mouille.
+- Les 4 secondes de fonte partent dès qu'elle touche une flaque, ou à la première goutte reçue. Le minuteur ne remonte jamais.
+- Un radeau lâché au fond, ou en pleine nage, remonte Kaka avec lui. C'est le seul cas où il gagne de la hauteur sans toucher le sol.
+- Un rat entraîne toute sa file : les rats d'un même sol gardent leur distance, comme avant. Ils ne quittent ni leur sol, ni leur bande. Les 3 secondes comptent à partir du moment où le premier arrive.
+- Un rat occupé ne blesse plus, et s'écrase toujours.
+- Une mouche met 0,6 seconde à venir, mange 3 secondes, et repart danser.
+- « Il adore. » vaut pour un rat ou un aspirobot. Pas pour une mouche : c'est elle, pas il.
+- Raoul, ODILE, DJ ZONZON et Colombin l'écrasent. Un test compare leur trajet avec et sans lest : il est identique. La vague du festival l'emporte, un gros caca qui tombe dessus aussi.
+- Les gouttes que Raoul fait tomber du plafond ne sont pas arrêtées : c'est une attaque de boss.
+
+**L'écran**
+
+- Le bouton est un peu plus bas que celui du saut, pour que « Bouton du bas » soit vrai. Il y a 12 px entre les deux, et la limite des zones à toucher passe au milieu.
+- La ligne des commandes, dans la pause, gagne une phrase : « Flèche bas ou S : lâcher du lest. »
+- Quand il ne peut pas, Kaka ferme les yeux et fait non pendant 0,4 seconde.
+
+**Le décor**
+
+- Un mur qui touche le haut de la carte continue au-dessus. Sans ça, trois crottes empilées permettaient de marcher sur le toit du niveau.

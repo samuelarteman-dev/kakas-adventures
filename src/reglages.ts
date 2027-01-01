@@ -65,6 +65,7 @@ export interface Reglages {
   fesses: ReglagesFesses;
   chasse: { gargouille: number; largeur: number; hauteur: number; vitesse: number; pousse: number; indulgence: number; houle: number; houleMonte: number; houleTient: number; houleDescend: number };
   pipi: { chances: number; vitesse: number; largeur: number; duree: number; flaque: number; largeurFlaque: number };
+  lest: ReglagesLest;
   caca: { chances: number; vitesse: number; largeur: number; hauteur: number; perte: number; marche: number; largeurMarche: number };
   pq: { chances: number; vitesse: number; largeur: number; hauteur: number; ecart: number; balancement: number };
   emballage: { chances: number; vitesse: number; cote: number; ecart: number; zigzag: number; glisse: number; freinage: number };
@@ -76,6 +77,23 @@ export interface Reglages {
   colombin: ReglagesColombin;
   score: { grain: number; seconde: number; point: number };
   tailleFinEntier: number;
+}
+
+/** La crotte que Kaka lâche lui-même : sa taille est sa monnaie. */
+export interface ReglagesLest {
+  prix: number;
+  tailleMin: number;
+  rendu: number;
+  max: number;
+  attente: number;
+  elan: number;
+  fond: number;
+  flotte: number;
+  enfonce: number;
+  remonte: number;
+  portee: number;
+  mange: number;
+  refus: number;
 }
 
 /** Une valeur par coup encore à porter au boss : 1er, 2e, 3e. */
@@ -296,6 +314,21 @@ export const REGLAGES_ORIGINE: Reglages = {
     indulgence: 2, // le corps qui blesse est plus petit que le dessin : ça en moins de chaque côté, px
     rebond: 0.7, // rebond sur la tête, en part du saut normal (saut complet si le bouton est tenu)
     rattrapage: 0.1, // un appui jusqu'à ce temps après l'écrasement donne encore le saut complet, s
+  },
+  lest: {
+    prix: 15, // points de taille que coûte une crotte
+    tailleMin: 20, // en dessous, Kaka secoue la tête et rien ne sort
+    rendu: 10, // points de taille rendus quand il la reprend
+    max: 3, // posées en même temps : la suivante fait disparaître la plus ancienne
+    attente: 0.4, // temps entre deux appuis qui comptent, s
+    elan: 30, // en l'air, elle part un peu plus vite que Kaka, px/s
+    fond: 4, // sur une flaque, sous une goutte ou un jet, elle fond au bout de ce temps, s
+    flotte: 3, // dans l'eau profonde, elle se dissout au bout de ce temps, s
+    enfonce: 6, // ce qui trempe quand elle flotte, px
+    remonte: 60, // elle remonte à la surface à cette vitesse, px/s
+    portee: 64, // un rat, un aspirobot ou une mouche la sent jusque-là : 4 tuiles, px
+    mange: 3, // arrivé dessus, il oublie tout le reste pendant ce temps, s
+    refus: 0.4, // Kaka secoue la tête pendant ce temps, s
   },
   lingette: {
     largeur: 20, // px

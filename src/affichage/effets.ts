@@ -2,6 +2,7 @@
 import { dessinerRat } from '../dessins/bestiaire';
 import type { Habits } from '../niveau/fiche';
 import { Calque } from '../dessins/calque';
+import { MAT } from '../dessins/lest';
 import type { Humeur } from '../dessins/rats';
 import { TUILE } from '../reglages';
 import { placeDeLaVague } from '../regles/chasse';
@@ -26,6 +27,7 @@ const VERT = ['#5FAE3A', '#9CDB6A', '#E4F7C4', '#3E7F2A'];
 const CITRON = ['#FFF06A', '#F2DE2A', '#FFFFDC'];
 const OLIVE = ['#66782E', '#465420', '#2C3614'];
 const NUAGE = ['#6FE07A', '#8CF29A', '#D2FFD8'];
+const MATS = Object.values(MAT);
 const POUSSIERE = ['#E8DCC8', '#BFB09C', '#94867A'];
 
 /** Raoul change d'humeur : on l'entend. */
@@ -45,6 +47,12 @@ export function impacts(avant: Partie, partie: Partie, reglages: Reglages): Poin
     }
   }
   return liste;
+}
+
+/** Le lest dont on parle : celui qui vient de se mettre à flotter, ou celui qui n'est plus là. */
+function remues(e: Evenement, avant: Partie, partie: Partie): Point[] {
+  const meme = (a: { numero: number }) => (b: { numero: number }): boolean => a.numero === b.numero;
+  return e === 'lestPlouf' ? partie.lests.filter((l) => l.flotte && !avant.lests.find(meme(l))?.flotte) : avant.lests.filter((l) => !partie.lests.some(meme(l)));
 }
 
 /** Un coup qui porte fige l'image un instant, en s. Le joueur le sent dans les doigts. */
@@ -124,6 +132,19 @@ export class Effets {
           });
           break;
         }
+        case 'lest':
+        case 'lestRepris':
+          p.jeter(x, y, { nombre: 7, couleurs: MATS, cote: 40, haut: e === 'lest' ? 20 : 70, poids: 200, duree: 0.35, etendue: [14, 2] });
+          break;
+        case 'lestPlouf':
+        case 'lestFond':
+        case 'lestMange':
+        case 'lestEcrase':
+          for (const { x: lx, y: ly } of remues(e, avant, partie)) {
+            const eau = e === 'lestPlouf';
+            p.jeter(lx, ly - (eau ? 6 : 4), { nombre: eau ? 12 : 14, couleurs: eau ? (partie.fesses ? CITRON : ECUME) : MATS, cote: e === 'lestEcrase' ? 110 : 50, haut: eau ? 100 : 60, duree: 0.45, taille: eau ? 2 : 3, etendue: [14, 8] });
+          }
+          break;
         case 'choc':
           p.jeter(x, y - 9, { nombre: 14, couleurs: BRUN, cote: 95, haut: 130, duree: 0.6 });
           this.tremblement = 2;

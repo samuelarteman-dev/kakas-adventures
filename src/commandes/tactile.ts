@@ -38,7 +38,7 @@ export function brancherTactile(racine: HTMLElement, manette: Manette): void {
   // Le pouce gauche peut glisser d'une flèche à l'autre sans se lever.
   window.addEventListener('pointermove', (e) => {
     const action = doigts.get(e.pointerId);
-    if (!action || action === 'saut') return;
+    if (action !== 'gauche' && action !== 'droite') return;
     const gauche = boutons.get('gauche')!.getBoundingClientRect();
     const droite = boutons.get('droite')!.getBoundingClientRect();
     const milieu = (gauche.right + droite.left) / 2 + (action === 'gauche' ? HESITATION : -HESITATION);
