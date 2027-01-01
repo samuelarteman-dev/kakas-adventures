@@ -10,7 +10,7 @@ export const PAIRE = { l: 192, h: 112, milieu: 96, bas: 108 } as const;
 /** La Siffleuse est toute petite. */
 export const PETITE = { l: 80, h: 112, milieu: 40, bas: 108 } as const;
 
-const PEAUX: Record<NomPaire, Rampe> = {
+export const PEAUX: Record<NomPaire, Rampe> = {
   presse: ['#4A1E1A', '#B0684A', '#D48C66', '#F0B48C', '#FFD8B8'],
   fontaine: ['#5A1420', '#C84848', '#E46A5E', '#F88A78', '#FFB4A0'],
   constipe: ['#4A2018', '#C07C58', '#E0A07C', '#F6C4A0', '#FFE4CC'],
@@ -21,7 +21,7 @@ const PEAUX: Record<NomPaire, Rampe> = {
   siffleuse: ['#3A1A14', '#925636', '#B8764E', '#DA9A70', '#F6C49C'],
 };
 /** Quand le Constipé pousse, il vire au rouge. */
-const ROUGE: Rampe = ['#5A1018', '#C44A48', '#E46C60', '#F89080', '#FFBCA8'];
+export const ROUGE: Rampe = ['#5A1018', '#C44A48', '#E46C60', '#F89080', '#FFBCA8'];
 
 type Motif = (x: number, y: number, pli: number) => string;
 /** Le vêtement baissé, d'un côté : des plis, et un gros bourrelet en bas. `x1` : son bord intérieur. */
@@ -50,8 +50,8 @@ function avantBras(c: Calque, x: number, y: number, cote: -1 | 1, peau: Rampe): 
   c.ovale(x - cote * 7, y + 6, 2, 4.6, peau[3]);
 }
 
-const COEUR = ['.aa.aa.', 'aaaaaaa', 'aaaaaaa', '.aaaaa.', '..aaa..', '...a...'];
-const ANCRE = ['...aa...', '..a..a..', '...aa...', '.aaaaaa.', '...aa...', '...aa...', 'a..aa..a', 'aa.aa.aa', '.aaaaaa.', '...aa...'];
+export const COEUR = ['.aa.aa.', 'aaaaaaa', 'aaaaaaa', '.aaaaa.', '..aaa..', '...a...'];
+export const ANCRE = ['...aa...', '..a..a..', '...aa...', '.aaaaaa.', '...aa...', '...aa...', 'a..aa..a', 'aa.aa.aa', '.aaaaaa.', '...aa...'];
 function tatouer(c: Calque, x: number, y: number, dessin: readonly string[], teinte: string): void {
   dessin.forEach((ligne, j) => [...ligne].forEach((l, i) => l === 'a' && c.point(x + i, y + j, teinte)));
 }

@@ -2,6 +2,7 @@
 import type { Evenement } from '../regles/partie';
 import { BRUITS_DU_FESTIVAL, type BruitDuFestival } from './bruitages-festival';
 import { BRUITS_DES_MURS, type BruitDesMurs } from './bruitages-murs';
+import { BRUITS_DU_TITRE, type BruitDuCouple } from './bruitages-titre';
 import { souffle, ton } from './instruments';
 
 export type NomBruit =
@@ -10,7 +11,7 @@ export type NomBruit =
   | 'croque' | 'vie' | 'battement' | 'grille' | 'chasse' | 'plouf' | 'pop' | 'coeur' | 'glisse' | 'vanne'
   | 'poussee1' | 'poussee2' | 'poussee3' | 'bulleDEau' | 'aspirobot' | 'aspiration' | 'etouffe' | 'bouton' | 'sas' | 'bip'
   | 'course' | 'journal' | 'tuyauterie'
-  | BruitDesMurs | BruitDuFestival;
+  | BruitDesMurs | BruitDuFestival | BruitDuCouple;
 
 export type BruitsDe = Partial<Record<Evenement, NomBruit | readonly NomBruit[]>>;
 type Fabrique = (ctx: BaseAudioContext, sortie: AudioNode, t: number) => void;
@@ -213,6 +214,7 @@ export const BRUITAGES: Record<NomBruit, Fabrique> = {
     ton(c, s, t + 1.2, { de: 900, a: 1500, duree: 0.7, volume: 0.045 });
   },
   ...BRUITS_DES_MURS,
+  ...BRUITS_DU_TITRE,
   ...BRUITS_DU_FESTIVAL,
 };
 

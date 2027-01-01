@@ -386,8 +386,8 @@ export const FINS_FESTIVAL: Record<'entier' | 'grain' | 'engrais', { duree: numb
   },
 };
 
-/** L'écran titre : la poignée descend, puis toute l'image part dans la cuvette. */
-export const TOURBILLON = { tire: 0.32, tourne: 0.42, duree: 1.85 } as const;
+/** L'écran titre : l'eau tourne, le radeau part vers le milieu, puis toute l'image est aspirée. */
+export const TOURBILLON = { tourne: 0.5, duree: 1.9 } as const;
 
 /** L'entrée dans une cabine : la porte s'ouvre en grand, ils entrent, on plonge derrière eux. */
 export const ENTREE = { ouvre: 0.3, plonge: 0.35, duree: 1.05 } as const;

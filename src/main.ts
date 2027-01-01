@@ -23,7 +23,7 @@ import { NIVEAUX } from './niveau/niveaux';
 import { BOUTONS, ecrireLaConfirmation, ecrireLAccueil, ecrireLAffiche, ecrireLaPage, ecrireLaPause, ecrireLAvis, ecrireLeDecompte, ecrireLeScore, ecrireLeSon, ECRANS, element, habiller, remplir, type AReprendre, type Infos } from './page';
 import { creerPanneau, type Panneau } from './panneau/panneau';
 import { CURSEURS, CURSEURS_FESTIVAL, CURSEURS_STATION } from './panneau/valeurs';
-import { copierReglages, PAS, TUILE, type Categorie } from './reglages';
+import { copierReglages, PAS, TUILE, VUE_LARGEUR, type Categorie } from './reglages';
 import { DROP, dropEn, prochainBattement } from './regles/battement';
 import { TEMPERAMENTS, type Temperament } from './regles/fesses';
 import { nouvelleGraine } from './regles/hasard';
@@ -35,14 +35,17 @@ import { commencerQuartier } from './panneau/aller';
 import { eclatDe } from './son/eclat';
 import { avancerPartie, bonusMaintenant, calculerScore, changerVies, commencerZone, copierPartie, creerPartie, etatDuBoss, inviter, lacherSur, lancerLaChasse, lancerRuee, plusDeBoss, secondesRestantes, type Evenement, type Fin, type Partie } from './regles/partie';
 import { aRetenir, derniereBouee, reprendre, retenir, seReprend } from './regles/sauvegarde';
-import { dessinerAccueil, dessinerTourbillon } from './scenes/accueil';
+import { allumerLeLogo, dessinerAccueil, dessinerTourbillon, FOND, preparerAccueil } from './scenes/accueil';
 import { dessinerBoucle } from './scenes/boucle';
 import { BOUCLE, ENTREE, REPERES_BOUCLE, TOURBILLON, type Repere } from './scenes/deroule';
 import { rideau } from './scenes/outils';
 import { Couloir, type Etiquette } from './scenes/portes';
 import { dessinerTitre } from './scenes/titre';
+import { NOMS_DES_SCENES, type NomScene } from './scenes/vie-du-couple';
+import { VieDuTitre } from './scenes/vie-du-titre';
 import { clameurs } from './son/ambiance';
 import { BRUIT_DE } from './son/bruitages';
+import { bruitDuTitre } from './son/bruitages-titre';
 import { Son, type NomMusique } from './son/moteur';
 import { TEXTES } from './textes';
 
@@ -123,8 +126,16 @@ function choisir(bouton: HTMLElement): void {
 let porte = rang;
 const couloir = new Couloir();
 let etiquettes: Etiquette[] = [];
-/** L'âge de l'écran titre quand la chasse part : l'image continue, puis disparaît dans la cuvette. */
-let instantDeLaChasse = 0;
+/** Qui demande moins d'animations à son appareil : flammes fixes, pas de tremblement, des fesses qui descendent doucement. */
+const calmement = window.matchMedia('(prefers-reduced-motion: reduce)');
+const confort = { calme: calmement.matches };
+calmement.addEventListener('change', () => (confort.calme = calmement.matches));
+/** Tout ce qui vit sur l'écran titre. Il renaît à chaque retour. */
+let titre = new VieDuTitre(1, confort);
+/** Le couple ne fait aucun bruit avant un premier geste, même si le navigateur laisse déjà passer la musique. */
+let unGeste = false;
+/** Où est la souris sur l'écran titre, en px du jeu. */
+let souris: { x: number; y: number } | undefined;
 
 const SCENES: readonly Etape[] = ['reincarnation', 'ouverture', 'fin', 'boucle'];
 /** En ms : le temps de voir un écran avant qu'il obéisse. */
@@ -257,6 +268,8 @@ function allerAccueil(instant = 0): void {
   ecrireLAccueil(attendue ? aReprendre('aventure', attendue) : aventure.enCours ? { bouton: remplir(TEXTES.reprendreALaVie, { vie: rang + 1 }), detail: fiche.nom } : undefined);
   changerEtape('accueil');
   age = instant;
+  titre = new VieDuTitre(nouvelleGraine(Math.random()), confort);
+  titre.avancer(instant);
 }
 
 /** Met la partie à l'abri. Vrai si elle l'est. Reprendre saute les cinématiques : pendant qu'elles jouent, on retient le début du niveau. */
@@ -290,9 +303,20 @@ function reprendreLaPartie(sauvee: Partie): void {
   commencer(sauvee);
 }
 
+/** Chaque bouton tourne autour du siphon pendant que l'eau l'avale : il lui faut savoir où il est. */
+function viserLeSiphon(): void {
+  const cadre = ECRANS.accueil.getBoundingClientRect();
+  const px = cadre.width / VUE_LARGEUR;
+  for (const bouton of ECRANS.accueil.querySelectorAll<HTMLElement>('.bouton')) {
+    const b = bouton.getBoundingClientRect();
+    bouton.style.setProperty('--vers-x', `${cadre.left + FOND.siphon.x * px - b.left - b.width / 2}px`);
+    bouton.style.setProperty('--vers-y', `${cadre.top + FOND.siphon.y * px - b.top - b.height / 2}px`);
+  }
+}
+
 /** La chasse part, et l'aventure avec. */
 function tirerLaChasse(): void {
-  instantDeLaChasse = age;
+  viserLeSiphon();
   changerEtape('tourbillon');
   son.bruit('chasse');
 }
@@ -590,6 +614,21 @@ BOUTONS.niveaux.addEventListener('click', () => {
   son.demarrer();
   allerAuxPortes();
 });
+// Un clic ou un doigt sur Kaka, sur Kakette ou sur les fesses. Les boutons passent toujours devant.
+const placeDe = (e: PointerEvent): { x: number; y: number } | undefined => {
+  if (etape !== 'accueil' || (e.target as Element).closest('button')) return undefined;
+  const cadre = ECRANS.accueil.getBoundingClientRect();
+  return { x: ((e.clientX - cadre.left) / cadre.width) * VUE_LARGEUR, y: ((e.clientY - cadre.top) / cadre.width) * VUE_LARGEUR };
+};
+const sousLePointeur = ({ x, y }: { x: number; y: number }) => titre.couple.quiEstLa(x, y, VUE_LARGEUR / ECRANS.accueil.getBoundingClientRect().width);
+ECRANS.accueil.addEventListener('pointerdown', (e) => {
+  const place = placeDe(e);
+  const cible = place && sousLePointeur(place);
+  if (!cible) return;
+  for (const bruit of cible === 'fesses' ? titre.couple.pincer() : titre.couple.toucher(cible)) son.bruit(bruitDuTitre(bruit));
+});
+ECRANS.accueil.addEventListener('pointermove', (e) => (souris = e.pointerType === 'mouse' ? placeDe(e) : undefined));
+ECRANS.accueil.addEventListener('pointerleave', () => (souris = undefined));
 BOUTONS.portes.forEach((bouton, i) => {
   // La souris qui passe, la flèche ou le doigt qui se pose : la porte s'ouvre un peu plus, et on entend son monde.
   for (const geste of ['focus', 'pointerdown']) bouton.addEventListener(geste, () => (porte = i));
@@ -650,6 +689,7 @@ BOUTONS.musique.addEventListener('click', () => changerLeSon(() => reglageDuSon.
 BOUTONS.bruitages.addEventListener('click', () => changerLeSon(() => reglageDuSon.basculer('bruitages')));
 ecrireLeSon(reglageDuSon);
 ajuster();
+allumerLeLogo();
 allerAccueil();
 // À l'arrivée sur la page, aucun double appui à craindre : le bouton obéit tout de suite.
 appuis.changer(0);
@@ -659,6 +699,7 @@ choisir(BOUTONS.aventure);
 son.demarrer();
 for (const geste of ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click']) {
   window.addEventListener(geste, () => {
+    unGeste = true;
     if (son.musele && !fige() && !document.hidden) son.demarrer();
   }, true);
 }
@@ -744,6 +785,17 @@ if (ESSAI) {
       essais: [...(liste.length ? [{ titre: 'Aller dans un quartier', boutons: liste }, grandMoment] : []), scenes, ...(propres[i]!.essais ?? [])],
     };
   });
+  /** L'écran titre : chaque scène du couple, et les fesses. D'ailleurs, on y retourne d'abord, la partie à l'abri. */
+  const auTitre = (nom: string, agir: () => void): { nom: string; agir(): void } => ({
+    nom,
+    agir: () => {
+      son.demarrer();
+      if (etape !== 'accueil') sauver(), allerAccueil();
+      agir();
+    },
+  });
+  const NOMS: Record<NomScene, string> = { mains: 'Main dans la main', dispute: 'Dispute', course: 'Course', calin: 'Câlin', trempette: 'Pied dans l’eau', sieste: 'Sieste' };
+  const ecranTitre = { titre: 'Écran titre', boutons: [...NOMS_DES_SCENES.map((scene) => auTitre(NOMS[scene], () => titre.couple.jouerLaScene(scene))), auTitre('Fesses', () => titre.couple.appelerLesFesses())] };
   panneau = creerPanneau(scene, niveaux, rang, {
     choisirNiveau(nouveau) {
       passerALEssai();
@@ -768,7 +820,7 @@ if (ESSAI) {
       passerALEssai();
       commencer(neuve());
     },
-  });
+  }, [ecranTitre]);
 }
 
 /** Un événement des règles se lit à l'écran, et s'entend. */
@@ -908,8 +960,8 @@ let texteAffiche: string | undefined;
 let placeDuTexte: PlaceMessage | undefined;
 function dessiner(ecoule: number): void {
   const { ctx } = ecran;
-  if (etape === 'accueil') return dessinerAccueil(ctx, age);
-  if (etape === 'tourbillon') return dessinerTourbillon(ctx, age, instantDeLaChasse);
+  if (etape === 'accueil') return dessinerAccueil(ctx, titre);
+  if (etape === 'tourbillon') return dessinerTourbillon(ctx, age, titre);
   if (etape === 'portes' || etape === 'entree') {
     const entree = etape === 'entree' ? age : undefined;
     couloir.avancer(ecoule, porte, entree);
@@ -943,13 +995,18 @@ function image(instant: number): void {
   const reel = Math.max(0, instant - dernierInstant) / 1000;
   dernierInstant = instant;
   if (!enPause && !enPortrait) compterALEnvers(Math.min(reel, 0.1));
-  // Rien ne bouge en pause ou en portrait. Un long arrêt ne fait pas sauter une scène.
-  const ecoule = fige() ? 0 : Math.min(reel, 0.1);
+  // Rien ne bouge en pause, en portrait ou dans un onglet caché. Un long arrêt ne fait pas sauter une scène.
+  const ecoule = fige() || document.hidden ? 0 : Math.min(reel, 0.1);
   const avant = age;
   age += ecoule * vitesse;
   anime += ecoule;
   disquette = Math.max(0, disquette - ecoule);
 
+  if (etape === 'accueil' || etape === 'tourbillon') {
+    const bruits = titre.avancer(ecoule * vitesse);
+    if (etape === 'accueil' && unGeste) for (const bruit of bruits) son.bruit(bruitDuTitre(bruit));
+    ECRANS.accueil.style.cursor = souris && sousLePointeur(souris) ? 'pointer' : '';
+  }
   if (etape === 'jeu' && !fige()) {
     const crans = allure.noter(reel * 1000);
     if (crans && !ecran.changerFinesse(crans)) allure.arreter();
@@ -994,7 +1051,8 @@ function image(instant: number): void {
   const { kaka } = partie;
   panneau?.montrer(tailleAffichee(kaka.taille), categorieDe(kaka.taille, reglages), partie.vies);
   // Les décors se peignent d'avance, une zone par image, derrière l'écran titre, l'affiche ou le carton du niveau.
-  if (etape === 'accueil' || etape === 'titre' || etape === 'ouverture' || (etape === 'reincarnation' && age > fiche.reincarnation!.pose)) decor.preparerUneZone();
+  if (etape === 'accueil') preparerAccueil(titre) || decor.preparerUneZone();
+  else if (etape === 'titre' || etape === 'ouverture' || (etape === 'reincarnation' && age > fiche.reincarnation!.pose)) decor.preparerUneZone();
 }
 requestAnimationFrame(image);
 
@@ -1022,11 +1080,16 @@ if (import.meta.env.DEV) {
         montrerScore();
       }
       else if (nom === 'portes') allerAuxPortes();
+      else if (nom === 'accueil') allerAccueil(), (titre = new VieDuTitre(1, confort)), this.vivre(moment);
       else changerEtape(nom);
       age = moment;
       vitesse = 0;
     },
     defiger: () => (vitesse = 1),
+    get titre() { return titre; },
+    confort,
+    /** L'écran titre, tel qu'il sera dans `duree` secondes. */
+    vivre(duree: number): void { for (let s = 0; s < duree; s += PAS) titre.avancer(Math.min(PAS, duree - s)); },
   };
   Object.assign(window, { essai });
 }

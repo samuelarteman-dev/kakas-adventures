@@ -124,13 +124,32 @@ button {
 }
 /* Les boutons de l'écran titre, côte à côte tout en bas. */
 #ecran-accueil .boutons {
-  left: 50%;
-  bottom: calc(var(--px) * 5);
+  left: 0;
+  right: 0;
+  bottom: calc(var(--px) * 6);
   display: flex;
+  justify-content: center;
   align-items: stretch;
+  gap: calc(var(--px) * 9);
+  pointer-events: none;
+}
+/* Une partie attend : son bouton a deux lignes, tout descend un peu. */
+#ecran-accueil .boutons:has(#bouton-zero:not([hidden])) {
+  bottom: calc(var(--px) * 3);
   gap: calc(var(--px) * 6);
-  width: max-content;
-  transform: translateX(-50%);
+}
+#ecran-accueil .bouton {
+  padding-block: calc(var(--px) * 4);
+  pointer-events: auto;
+}
+/* Au doigt : 64 px, ou un peu moins sur un petit téléphone, pour ne pas mordre sur le radeau. Jamais sous 44. */
+@media (pointer: coarse) {
+  #ecran-accueil .boutons {
+    bottom: calc(var(--px) * 3);
+  }
+  #ecran-accueil .boutons .bouton {
+    min-height: max(44px, min(64px, var(--px) * 36));
+  }
 }
 /* « Sauvegardé. », deux secondes. */
 #avis {
@@ -145,11 +164,17 @@ button {
   pointer-events: none;
 }
 .aspire .bouton {
-  animation: aspire 1s 0.4s cubic-bezier(0.5, 0, 0.9, 0.6) both;
+  animation: aspire 1.15s 0.5s cubic-bezier(0.55, 0, 0.9, 0.7) both;
 }
+/* Chacun tourne autour du siphon, de plus en plus près. « --vers-x » et « --vers-y » : le chemin du bouton au siphon. */
 @keyframes aspire {
+  from {
+    transform: translate(var(--vers-x), var(--vers-y)) rotate(0) scale(1)
+      translate(calc(var(--vers-x) * -1), calc(var(--vers-y) * -1));
+  }
   to {
-    transform: translate(0, calc(var(--px) * -60)) rotate(620deg) scale(0);
+    transform: translate(var(--vers-x), var(--vers-y)) rotate(560deg) scale(0)
+      translate(calc(var(--vers-x) * -1), calc(var(--vers-y) * -1));
   }
 }
 /* Une porte est déjà dessinée : le bouton est invisible, et large comme sa cabine. */

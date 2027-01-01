@@ -11,6 +11,7 @@ import { dessinerAccueil } from './accueil';
 import { BOUCLE } from './deroule';
 import { doux, entre, part, rideau, tourne, voile } from './outils';
 import { sousTitre } from './texte';
+import { VieDuTitre } from './vie-du-titre';
 
 const B = BOUCLE;
 
@@ -28,13 +29,17 @@ function tomate(r: number, noeud: boolean): Calque {
   return c.contour('#3A0810');
 }
 
+/** L'écran titre qui naît à la fin de la boucle. Ses premières secondes sont toujours les mêmes : le vrai prend la suite sans sauter. */
+let titre: VieDuTitre | undefined;
 export function dessinerBoucle(ctx: Ctx, t: number): void {
   if (t < B.assiette) lAube(ctx, t);
   else if (t < B.facade) lAssiette(ctx, t);
   else if (t < B.accueil) laFacade(ctx, t);
   else {
     // L'image se pose sur l'écran titre, qui a déjà commencé à vivre.
-    dessinerAccueil(ctx, t - B.accueil);
+    if (!titre || titre.temps > t - B.accueil) titre = new VieDuTitre(1);
+    titre.avancer(t - B.accueil - titre.temps);
+    dessinerAccueil(ctx, titre);
     rideau(ctx, FENETRE_DE_KEVIN.x + 6, FENETRE_DE_KEVIN.y + 8, doux(part(t, B.accueil, B.duree)));
     return;
   }

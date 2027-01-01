@@ -17,7 +17,7 @@ export interface NiveauReglable {
   /** Où ses curseurs survivent à une page rechargée. */
   caseMemoire: string;
   /** Des boutons propres à ce niveau, rangés par groupe, pour déclencher tout de suite ce qu'on veut essayer. */
-  essais?: readonly { titre: string; boutons: readonly { nom: string; agir(): void }[] }[];
+  essais?: readonly Essais[];
 }
 
 interface Actions {
@@ -73,7 +73,10 @@ function memoriser({ curseurs, caseMemoire }: NiveauReglable, valeurs: Valeurs):
   }
 }
 
-export function creerPanneau(scene: HTMLElement, niveaux: readonly NiveauReglable[], rangDepart: number, actions: Actions): Panneau {
+/** Des boutons rangés sous un titre, pour voir tout de suite ce qu'on veut essayer. */
+export interface Essais { titre: string; boutons: readonly { nom: string; agir(): void }[] }
+
+export function creerPanneau(scene: HTMLElement, niveaux: readonly NiveauReglable[], rangDepart: number, actions: Actions, communs: readonly Essais[] = []): Panneau {
   let rang = rangDepart;
   const valeursDe = niveaux.map(relire);
   // Même un niveau jamais ouvert dans le panneau se joue avec ses curseurs retenus.
@@ -129,8 +132,8 @@ export function creerPanneau(scene: HTMLElement, niveaux: readonly NiveauReglabl
     });
   const grilleZones = creer('div', { className: 'grille' });
   const essais = creer('div');
-  const boutonsEssai = (niveau: NiveauReglable): Node[] => {
-    return (niveau.essais ?? []).flatMap(({ titre, boutons }) => [
+  const boutonsEssai = (groupes: readonly Essais[]): Node[] => {
+    return groupes.flatMap(({ titre, boutons }) => [
       creer('h3', { textContent: titre }),
       creer('div', { className: 'grille' }, ...boutons.map(({ nom, agir }) => {
         const bouton = creer('button', { type: 'button', textContent: nom });
@@ -213,6 +216,7 @@ export function creerPanneau(scene: HTMLElement, niveaux: readonly NiveauReglabl
 
   panneau.append(
     creer('div', { className: 'tete' }, creer('h2', { textContent: 'Réglages' }), fermer),
+    ...boutonsEssai(communs),
     creer('h3', { textContent: 'Niveau' }),
     creer('div', { className: 'grille' }, ...boutonsNiveau),
     creer('h3', {}, 'Taille de Kaka', tailleDuMoment),
@@ -250,7 +254,7 @@ export function creerPanneau(scene: HTMLElement, niveaux: readonly NiveauReglabl
     rang = nouveau;
     boutonsNiveau.forEach((b, i) => (b.ariaPressed = String(i === rang)));
     grilleZones.replaceChildren(...boutonsZone(niveaux[rang]!.zones));
-    essais.replaceChildren(...boutonsEssai(niveaux[rang]!));
+    essais.replaceChildren(...boutonsEssai(niveaux[rang]!.essais ?? []));
     rafraichir = [];
     blocs.replaceChildren(...creerCurseurs(niveaux[rang]!.curseurs));
     toutAppliquer();

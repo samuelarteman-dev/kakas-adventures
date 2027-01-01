@@ -1,223 +1,293 @@
-// L'écran titre de tout le jeu. Une étincelle en fait le tour en seize secondes : tout le jeu est raconté là, sans un mot.
-import { clignement, collerCaca } from '../affichage/animation';
-import { coller, image, rect, type Ctx } from '../affichage/images';
-import { bouquet, laser, VIFS } from '../affichage/vie-festival';
-import { dessinerBulle, dessinerRat } from '../dessins/bestiaire';
-import { couleur, hasard } from '../dessins/calque';
-import { cielDesTroisMondes, collinesDesTroisMondes, coupeDeLaTerre, CUVETTE, cuvetteGeante, lanterne, MONDES, petiteStation, PLACE_DE_LA_CUVETTE, PETITE_SCENE, preDesTroisMondes, raoulDansLOmbre, SORTIE, TANIERE, tuyauDeSortie } from '../dessins/trois-mondes';
+// L'écran titre de tout le jeu : le fond d'une cuvette, le logo en feu, et Kaka et Kakette sur leur radeau de papier. Ici, on peint.
+// Ce qui s'y passe est décidé dans vie-du-titre.ts et vie-du-couple.ts.
+import { caler, coller, image, rect, type Ctx } from '../affichage/images';
+import { bouffee, dessinerLeCouple, dessinerLesBulles, dessinerLesSignes, dessinerRadeau, FUMEE, houle } from '../affichage/vie-de-la-cuvette';
+import { Calque, couleur, hasard } from '../dessins/calque';
+import { bateau, blocParfume, canard, DANSE, eau, flammes, FOND, papierQuiPend, poisson, porcelaine, TROUS } from '../dessins/cuvette';
+import type { NomPaire } from '../dessins/fesses';
+import { fessesGeantes, GEANTES } from '../dessins/fesses-geantes';
+import { logo, logoEclaire, TAILLE_LOGO } from '../dessins/logo';
+import { blocDeTexte } from '../dessins/police';
 import { VUE_HAUTEUR, VUE_LARGEUR } from '../reglages';
 import { TEXTES } from '../textes';
 import { TOURBILLON } from './deroule';
-import { bras, doux, entre, part } from './outils';
-import { poserLeTitre } from './titre';
+import { doux, entre, part } from './mouvement';
+import { PASSAGES, RONDS, type Tableau } from './vie-du-couple';
+import { REFLET, type VieDuTitre } from './vie-du-titre';
 
-/** Milieu des deux boutons. Le premier pend au bout de la chaîne. */
-export const BOUTONS = { x: 290, aventure: 120, niveau: 161 } as const;
+export { FOND } from '../dessins/cuvette';
 
-/** Le tour de l'étincelle, en s : chaque valeur est le début d'un moment. */
-export const TOUR = { chute: 0, scene: 3.4, plonge: 4.5, tuyau: 6.3, galerie: 6.9, taniere: 10.4, remonte: 11.3, bulles: 11.9, duree: 16 } as const;
-
-/** La station traverse le ciel en cinq tours d'étincelle, puis recommence. Milieu de son dessin. */
-const TRAVERSEE = TOUR.duree * 5;
-export const placeDeLaStation = (t: number): { x: number; y: number } => ({ x: -86 + (((t + 26) % TRAVERSEE) / TRAVERSEE) * 556, y: 40 + Math.sin(t * 0.3) * 2 });
-
-/** Où est l'étincelle à cet instant du tour. `quoi` : une étincelle, un cœur de bulles, ou rien parce qu'elle est dans un tuyau. */
-export function placeDeLEtincelle(t: number): { x: number; y: number; quoi: 'étincelle' | 'cœur' | 'cachée' } {
-  const a = ((t % TOUR.duree) + TOUR.duree) % TOUR.duree;
-  const debut = t - a;
-  const scene = { x: PETITE_SCENE.x, y: MONDES.horizon - 14 };
-  if (a < TOUR.scene) {
-    const [d, p] = [placeDeLaStation(debut), part(a, TOUR.chute, TOUR.scene)];
-    return { x: entre(d.x, scene.x, p ** 0.8), y: entre(d.y, scene.y, p ** 1.6), quoi: 'étincelle' };
-  }
-  if (a < TOUR.plonge) return { x: scene.x + Math.sin((a - TOUR.scene) * 9) * 9, y: scene.y - 2 - Math.abs(Math.sin((a - TOUR.scene) * 6)) * 5, quoi: 'étincelle' };
-  if (a < TOUR.tuyau) {
-    const p = part(a, TOUR.plonge, TOUR.tuyau);
-    return { x: entre(scene.x, CUVETTE.x, doux(p)), y: entre(scene.y, CUVETTE.bord, p) - Math.sin(p * Math.PI) * 36, quoi: 'étincelle' };
-  }
-  if (a < TOUR.galerie) return { x: CUVETTE.x, y: entre(CUVETTE.bord, MONDES.voute + 6, part(a, TOUR.tuyau, TOUR.galerie)), quoi: 'cachée' };
-  if (a < TOUR.remonte) {
-    const p = part(a, TOUR.galerie, TOUR.remonte);
-    return { x: entre(CUVETTE.x, SORTIE.x, p), y: MONDES.quai - 5 - Math.abs(Math.sin(p * Math.PI * 7)) * 6 * (1 - p * 0.3), quoi: 'étincelle' };
-  }
-  if (a < TOUR.bulles) return { x: SORTIE.x, y: entre(MONDES.quai, SORTIE.y, part(a, TOUR.remonte, TOUR.bulles)), quoi: 'cachée' };
-  const [f, p] = [placeDeLaStation(debut + TOUR.duree), part(a, TOUR.bulles, TOUR.duree)];
-  // Quand la station est hors champ, le cœur file par le haut.
-  return { x: entre(SORTIE.x, f.x, doux(p)) + Math.sin(a * 2.6) * 6 * Math.sin(p * Math.PI), y: entre(SORTIE.y - 6, f.y, p), quoi: 'cœur' };
+const flamme = (n: number): HTMLCanvasElement => image(`flammes ${n}`, () => flammes(n, logo()));
+const paire = (nom: NomPaire, rouge: boolean): HTMLCanvasElement => paires.get(`${nom} ${rouge}`) ?? peindreLaPaire(nom, rouge);
+/** Seulement la paire du moment et la suivante : les autres ne prennent pas de mémoire. */
+const paires = new Map<string, HTMLCanvasElement>();
+function peindreLaPaire(nom: NomPaire, rouge: boolean): HTMLCanvasElement {
+  const c = fessesGeantes(nom, rouge);
+  const toile = Object.assign(document.createElement('canvas'), { width: c.l, height: c.h });
+  toile.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(c.pixels.buffer), c.l, c.h), 0, 0);
+  paires.set(`${nom} ${rouge}`, toile);
+  while (paires.size > 4) paires.delete(paires.keys().next().value!);
+  return toile;
 }
 
-function dessinerEtincelle(ctx: Ctx, t: number): void {
-  for (let i = 9; i >= 1; i--) {
-    const { x, y, quoi } = placeDeLEtincelle(t - i * 0.05);
-    if (quoi !== 'étincelle') continue;
-    ctx.globalAlpha = 0.75 * (1 - i / 10);
-    const r = i < 4 ? 2 : 1;
-    rect(ctx, x - r / 2 + (hasard(i, 1061) - 0.5) * i * 0.6, y - r / 2 + i * 0.3, r, r, i % 2 ? '#FFD86A' : '#FF9A5A');
+/** Peint d'avance ce qui va servir, une image à la fois. Faux quand tout est prêt. */
+export function preparerAccueil({ couple }: VieDuTitre): boolean {
+  const nom = couple.prochaines;
+  for (const rouge of [false, true]) if (!paires.has(`${nom} ${rouge}`)) return peindreLaPaire(nom, rouge), true;
+  return false;
+}
+/** Le logo et toutes ses flammes, avant la première image : la danse ne bute jamais. */
+export function allumerLeLogo(): void {
+  for (let n = 0; n < DANSE.images; n++) flamme(n);
+}
+
+/** Tout l'écran titre. `tire` : de 0 à 1, la chasse est tirée. */
+export function dessinerAccueil(ctx: Ctx, vie: VieDuTitre, tire = 0): void {
+  const { temps: t, couple, confort } = vie;
+  const { nuit, passage } = couple;
+  const tremble = confort.calme ? 0 : passage?.moment === 'alerte' ? part(passage.age, 0, 0.4) : nuit * 0.5;
+  const tableau = tire ? emporter(couple.tableau(), t, tire) : couple.tableau();
+  const creux = houle(t, tableau, tremble, tire);
+
+  coller(ctx, image('porcelaine', porcelaine), 0, 0);
+  lesParois(ctx, t);
+  leauEtSesHabitants(ctx, vie, tremble, tire);
+  dessinerRadeau(ctx, creux);
+  if (nuit > 0) faireNuit(ctx, nuit, couple.basDesFesses(), passage?.moment === 'alerte' ? part(passage.age, 0.1, 1) : nuit);
+  lesFesses(ctx, vie);
+
+  // Le logo et son feu restent devant les fesses, quoi qu'il arrive.
+  laLueur(ctx, t, nuit, confort.calme);
+  coller(ctx, flamme(confort.calme ? 0 : Math.floor(t * DANSE.parSeconde) % DANSE.images), FOND.flammes.x, 0);
+  leLogo(ctx, vie);
+  laFumee(ctx, vie);
+  dessinerLeCouple(ctx, t, tableau, creux);
+  dessinerLesSignes(ctx, tableau, creux);
+  // Un cœur qui monte passe derrière les mots : on lit toujours la phrase.
+  coller(ctx, image('sous-titre', sousTitre), Math.round((VUE_LARGEUR - image('sous-titre', sousTitre).width) / 2), FOND.phrase - 2);
+  laGoutte(ctx, vie);
+  if (!tire) dessinerLesBulles(ctx, couple.bulles, tableau);
+}
+
+/** Lisible sur la porcelaine, dans la pénombre et sur du rose : des lettres claires, et deux traits sombres autour. */
+function sousTitre(): Calque {
+  const mots = blocDeTexte(TEXTES.phraseGenerale, 300, '#FFF6DC');
+  return new Calque(mots.l + 4, mots.h + 3).coller(mots, 2, 1).contour('#3B1406').contour('#3B1406');
+}
+
+/** La chasse part : ils sont emportés vers le milieu, et ils le savent. */
+function emporter(avant: Tableau, t: number, tire: number): Tableau {
+  const tourne = (x: number, signe: number) => ({ x: entre(x, 192 + signe * 15 + Math.sin(t * 13) * 7 * tire, doux(Math.min(1, tire * 1.5))), humeur: 'terrorise' as const, regard: [0, 1] as const, bras: 'moulin' as const, penche: Math.sin(t * 15 + signe) * 7 * tire, y: Math.abs(Math.sin(t * 19 + signe)) * 4 * tire });
+  return { kaka: tourne(avant.kaka.x, -1), kakette: tourne(avant.kakette.x, 1), signes: [], devant: 'kaka' };
+}
+
+/** Ce qui bouge sur les parois : le papier qui pend, le bloc parfumé, les filets d'eau des trous, et la lumière de l'eau. */
+function lesParois(ctx: Ctx, t: number): void {
+  const papier = image('papier qui pend', papierQuiPend);
+  // Il pend d'en haut : chaque rangée se balance un peu plus que celle du dessus.
+  for (let y = 0; y < papier.height; y += 2) ctx.drawImage(papier, 0, y, papier.width, 2, caler(13 + Math.sin(t * 1.1 - y * 0.045) * (y / papier.height) ** 1.4 * 3.4), y, papier.width, 2);
+  const bloc = image('bloc parfumé', blocParfume);
+  coller(ctx, bloc, 352 + Math.sin(t * 1.4) * 1.2, 27);
+  // Une petite fleur d'odeur s'échappe du bloc.
+  for (let i = 0; i < 3; i++) {
+    const a = (t * 0.34 + i / 3) % 1;
+    ctx.globalAlpha = Math.sin(a * Math.PI) * 0.8;
+    rect(ctx, 362 + Math.sin(t * 2 + i * 2.1) * 5, 62 + a * 30, 2, 2, ['#5AE0C0', '#9AF0D8', '#FFFFFF'][i]!);
   }
   ctx.globalAlpha = 1;
-  const { x, y, quoi } = placeDeLEtincelle(t);
-  if (quoi === 'étincelle') {
-    const bras = 3 + Math.round(Math.sin(t * 9) + 1);
-    ctx.globalAlpha = 0.28;
-    rect(ctx, x - 4, y - 4, 9, 9, '#FFD86A');
+  // Il reste toujours un filet de la dernière chasse.
+  for (const [i, { x, y }] of TROUS.entries()) {
+    const p = (t * (0.22 + hasard(i, 901) * 0.1) + hasard(i, 902)) % 1;
+    if (i === 1) continue;
+    const bas = entre(y + 3, FOND.eau, p ** 2);
+    ctx.globalAlpha = 0.5;
+    rect(ctx, x + 2, y + 3, 1, Math.min(26, (bas - y) * 0.5), '#BFE0F8');
     ctx.globalAlpha = 1;
-    rect(ctx, x - bras, y, bras * 2 + 1, 1, '#FFE9A0');
-    rect(ctx, x, y - bras, 1, bras * 2 + 1, '#FFE9A0');
-    rect(ctx, x - 1, y - 1, 3, 3, '#FFFFFF');
-  } else if (quoi === 'cœur') coeurDeBulles(ctx, x, y, 0.55 + 0.05 * Math.sin(t * 5), t);
-}
-
-const FORME_DU_COEUR = [[0, 9], [-4, 5], [4, 5], [-8, 1], [8, 1], [-9, -4], [9, -4], [-5, -8], [5, -8], [0, -4], [-3, -1], [3, -1]] as const;
-/** Des bulles en forme de cœur. */
-export function coeurDeBulles(ctx: Ctx, x: number, y: number, e: number, t: number): void {
-  for (const [i, [bx, by]] of FORME_DU_COEUR.entries()) {
-    const r = 2 + (i % 3 === 0 ? 1 : 0);
-    const bulle = image(`bulle ${r}`, () => dessinerBulle(r));
-    coller(ctx, bulle, x + bx * e * 1.6 - bulle.width / 2 + Math.sin(t * 3 + i) * 0.6, y + by * e * 1.6 - bulle.height / 2);
+    rect(ctx, x + 2, bas - 3, 1, 3, '#5AB0E8'), rect(ctx, x + 2, bas - 1, 1, 1, '#FFFFFF');
   }
-}
-
-/** Tout l'écran titre. `tire` : de 0 à 1, de combien la poignée est descendue. */
-export function dessinerAccueil(ctx: Ctx, t: number, tire = 0): void {
-  const tour = t % TOUR.duree;
-  const { quoi, y: ey } = placeDeLEtincelle(t);
-  coller(ctx, image('ciel des trois mondes', cielDesTroisMondes), 0, 0);
-  for (let i = 0; i < 20; i++) {
-    ctx.globalAlpha = 0.5 + 0.5 * Math.sin(t * 1.6 + i * 1.9);
-    rect(ctx, hasard(i, 1051) * VUE_LARGEUR, 3 + hasard(i, 1052) * 78, 1, 1, i % 4 ? '#DDE4FF' : '#FFF3D0');
-  }
-  ctx.globalAlpha = 1;
-  const station = image('petite station', petiteStation);
-  const { x: sx, y: sy } = placeDeLaStation(t);
-  coller(ctx, station, sx - station.width / 2, sy - station.height / 2);
-  // Un feu rouge au bout de l'antenne.
-  if (t % 2.4 < 0.5) rect(ctx, sx - 60, sy - 1, 2, 2, '#FF5A4A');
-  if (ey < 92 && quoi !== 'cachée') dessinerEtincelle(ctx, t);
-
-  dessinerLaChaine(ctx, t, tire);
-  // Le bouquet part quand l'étincelle touche la scène.
-  for (const [i, dx, y, r] of [[0, -20, 114, 13], [1, 18, 110, 15], [2, 2, 119, 9]] as const) bouquet(ctx, PETITE_SCENE.x + dx, y, tour - TOUR.scene - i * 0.35, r, VIFS[(Math.floor(t / TOUR.duree) + i) % 5]!, i + 3);
-  dessinerLaPetiteScene(ctx, t);
-  coller(ctx, image('pré des trois mondes', preDesTroisMondes), 0, MONDES.horizon);
-  dessinerLaCuvette(ctx, t);
-  dessinerLaGalerie(ctx, t);
-  if (ey >= 92 && quoi !== 'cachée') dessinerEtincelle(ctx, t);
-  poserLeTitre(ctx, TEXTES.phraseGenerale, '#3A1440');
-}
-
-function dessinerLaChaine(ctx: Ctx, t: number, tire: number): void {
-  const bas = BOUTONS.aventure - 10 + tire * 6;
-  const balance = Math.sin(t * 1.3) * 1.5 * (1 - tire);
-  for (let y = tire * 6 - 6; y < bas; y += 4) {
-    const x = BOUTONS.x + balance * (y / bas);
-    rect(ctx, x - 1, y, 3, 4, '#3A2418');
-    rect(ctx, x, y + (Math.round(y - tire * 6) % 8 ? 0 : 1), 1, 2, '#FFE9A8');
-  }
-}
-
-function dessinerLaPetiteScene(ctx: Ctx, t: number): void {
-  const [x, y] = [PETITE_SCENE.x, MONDES.horizon];
-  for (let i = 0; i < 6; i++) {
-    const cote = i % 2 ? 1 : -1;
-    const angle = -Math.PI / 2 + cote * (0.25 + (i >> 1) * 0.24) + Math.sin(t * 0.8 + i * 1.7) * 0.22;
-    for (let k = 0; k < 5; k++) laser(ctx, x + cote * 17 + Math.cos(angle) * k * 11, y - 18 + Math.sin(angle) * k * 11, angle, 11, VIFS[i % 5]!, 0.75 * (1 - k / 5));
-  }
-  coller(ctx, image('collines des trois mondes', collinesDesTroisMondes), 0, y - 40);
-  // L'écran change de couleur à chaque mesure, la foule saute devant.
-  const mesure = Math.floor(t / 2);
-  rect(ctx, x - 14, y - 16, 28, 10, VIFS[mesure % 5]!);
+  // L'eau renvoie la lumière : des vaguelettes claires dansent en bas de la porcelaine.
   ctx.globalAlpha = 0.5;
-  rect(ctx, x - 14, y - 16, 28, 3, '#FFFFFF');
-  ctx.globalAlpha = 1;
-  for (let i = 0; i < 23; i++) {
-    const saute = Math.max(0, Math.sin(t * Math.PI * 2 + (i % 3) * 1.1)) * 1.6;
-    rect(ctx, x - 33 + i * 3, y + 1 + hasard(i, 1063) * 2 - saute, 2, 6, i % 2 ? '#2A1238' : '#3A1A48');
-    if (i % 4 === mesure % 4) rect(ctx, x - 32 + i * 3, y - saute, 1, 1, '#FFF0C0');
+  for (let i = 0; i < 16; i++) {
+    const y = 128 + (i % 5) * 7 + Math.sin(t * 0.8 + i) * 2;
+    const x = ((hasard(i, 911) * 420 + Math.sin(t * 0.6 + i * 1.7) * 12) % 420) - 18;
+    const l = 10 + Math.sin(t * 1.5 + i * 2.3) * 8;
+    if (l > 3) rect(ctx, x, y, l, 1, '#FFFFFF'), rect(ctx, x + l * 0.6, y + 1, l * 0.5, 1, '#FFFFFF');
   }
-}
-
-function dessinerLaCuvette(ctx: Ctx, t: number): void {
-  const { x, bord } = CUVETTE;
-  // Son ombre dans l'herbe, puis elle.
-  ctx.globalAlpha = 0.3;
-  for (let i = 0; i < 6; i++) rect(ctx, x - 44 + i * 3, MONDES.terre - 6 + i, 110 - i * 9, 1, '#0A1410');
   ctx.globalAlpha = 1;
-  coller(ctx, image('cuvette géante', cuvetteGeante), PLACE_DE_LA_CUVETTE.x, PLACE_DE_LA_CUVETTE.y);
-  // L'étincelle qui passe éclaire l'eau, et ils la suivent des yeux.
-  const { x: ex, y: ey, quoi } = placeDeLEtincelle(t);
-  const proche = quoi === 'étincelle' && ey < MONDES.terre && Math.hypot(ex - x, ey - bord) < 90;
-  const yeux = clignement(t) ? 'fermes' : proche ? (ey < bord - 16 ? 'haut' : 'ouverts') : (t % TOUR.duree > TOUR.tuyau && t % TOUR.duree < TOUR.galerie + 0.6 ? 'pieds' : 'ouverts');
-  for (let i = 0; i < 9; i++) if (Math.sin(t * 1.7 + i * 2.3) > 0.4) rect(ctx, x - 34 + i * 8, bord - 1 + (i % 3), 5, 1, '#7C9CC4');
-  const respire = Math.sin(t * 1.9) > 0.3 ? 1 : 0;
-  bras(ctx, x - 6, bord - 1, x + 4, bord - 1, 3);
-  collerCaca(ctx, { categorie: 'gros', yeux, lisere: true }, x - 14, bord + 7 - respire);
-  collerCaca(ctx, { categorie: 'gros', noeud: true, yeux, lisere: true }, x + 14, bord + 7 - (1 - respire));
-  const age = (t % 3.2) / 3.2;
-  if (age < 0.6) petitCoeur(ctx, x + Math.sin(t * 4) * 2, bord - 21 - age * 20);
 }
 
-function petitCoeur(ctx: Ctx, x: number, y: number): void {
-  for (const [dx, dy, l] of [[-3, 0, 2], [1, 0, 2], [-4, 1, 8], [-3, 2, 6], [-2, 3, 4], [-1, 4, 2]] as const) rect(ctx, x + dx, y + dy, l, dy === 1 ? 2 : 1, '#E8384A');
-  rect(ctx, x - 3, y + 1, 1, 1, '#FFC0C8');
+function leauEtSesHabitants(ctx: Ctx, vie: VieDuTitre, tremble: number, tire: number): void {
+  const { temps: t, couple } = vie;
+  const { eau: haut, siphon } = FOND;
+  const vague = (x: number): number => Math.sin(x * 0.07 + t * 1.9) * 1.1 + Math.sin(x * 0.031 - t * 1.2) * 0.9 + Math.sin(x * 0.9 + t * 55) * 1.3 * tremble + (tire ? Math.min(0, -Math.abs(x - siphon.x) * 0.06 + 6) * -tire * 0.5 : 0);
+  // Le bateau et le canard, derrière la ligne d'eau. Quand ça sent mauvais, le canard plonge.
+  const peur = couple.passage && couple.passage.moment !== 'fuite' ? part(couple.nuit, 0.2, 0.9) : couple.nuit;
+  const derive = Math.sin(t * 0.22) * 5;
+  coller(ctx, image('bateau', bateau), 17 + derive, haut - 20 + vague(36) + Math.sin(t * 1.5) * 0.6);
+  coller(ctx, image('canard', canard), 338 + Math.sin(t * 0.31 + 1) * 7, haut - 15 + vague(350) + peur * 24, Math.cos(t * 0.31 + 1) < 0);
+  ctx.drawImage(image('eau', eau), 0, haut);
+  // Le poisson rouge fait ses longueurs, et s'arrête parfois pour regarder.
+  const tour = (t * 0.045 + 0.72) % 2;
+  const [aller, p] = [tour < 1, tour % 1];
+  const nage = doux(Math.min(1, p * 2.2)) * 0.5 + doux(Math.max(0, (p - 0.55) / 0.45)) * 0.5;
+  const fx = entre(-24, 400, aller ? nage : 1 - nage);
+  coller(ctx, image(`poisson ${Math.floor(t * 6) % 2}`, () => poisson(Math.floor(t * 6) % 2)), fx, haut + 11 + Math.sin(t * 1.7) * 2, !aller);
+  for (let i = 0; i < 3; i++) { const a = (t * 0.7 + i * 0.33) % 1; if (a < 0.7) rect(ctx, fx + (aller ? 19 : 0) + i, haut + 12 - a * 11, 2, 2, '#BFEFFF'); }
+  // Le siphon respire.
+  for (let i = 0; i < 6; i++) {
+    const a = (t * (0.3 + hasard(i, 921) * 0.2) + hasard(i, 922)) % 1;
+    const [x, y] = [siphon.x - 60 + hasard(i, 923) * 120 + Math.sin(t * 3 + i) * 2, VUE_HAUTEUR - a * (VUE_HAUTEUR - haut - 10)];
+    rect(ctx, x, y, 2, 2, '#7CCBEC'), rect(ctx, x, y, 1, 1, '#FFFFFF');
+  }
+  // Le feu se reflète dans l'eau.
+  for (let i = 0; i < 30; i++) {
+    const y = haut + 5 + i * 1.5;
+    const large = 128 - i * 2.4;
+    const force = Math.sin(t * (2 + hasard(i, 931) * 2) + i * 1.9);
+    if (force < -0.1) continue;
+    ctx.globalAlpha = 0.16 + force * 0.24 + couple.nuit * 0.15;
+    const x = 192 + (hasard(i, 932) - 0.5) * 2 * large;
+    rect(ctx, x - 7 - force * 6, y, 14 + force * 12, 1, i % 3 ? '#FFB04A' : '#FFE27A');
+  }
+  ctx.globalAlpha = 1;
+  // La surface.
+  for (let x = 0; x < VUE_LARGEUR; x += 3) {
+    const y = haut + vague(x);
+    rect(ctx, x, y - 1, 3, 1, '#F4FCFF'), rect(ctx, x, y, 3, 2, '#8CDCF0');
+    if (Math.sin(x * 0.11 - t * 1.4) > 0.5) rect(ctx, x, y + 3, 3, 1, '#A8E8F8');
+  }
+  if (tire) tournoyer(ctx, t, tire);
 }
 
-function dessinerLaGalerie(ctx: Ctx, t: number): void {
-  const { terre, voute, quai, eau } = MONDES;
-  const { x: ex, quoi } = placeDeLEtincelle(t);
-  const ici = quoi === 'étincelle' && placeDeLEtincelle(t).y > voute;
-  coller(ctx, image('coupe de la terre', coupeDeLaTerre), 0, terre);
-  // Les lampes, une sur deux entre les piliers, et leur rond de lumière.
-  for (const [i, x] of [58, 186, 250].entries()) {
-    const balance = Math.sin(t * 0.9 + i * 2) * 1.5;
-    for (const [r, force] of [[18, 0.1], [11, 0.14]] as const) {
-      ctx.globalAlpha = force;
-      ctx.fillStyle = '#FFC86A';
-      ctx.beginPath();
-      ctx.ellipse(x + balance, voute + 8, r * 1.5, r, 0, 0, 7);
-      ctx.save(), ctx.clip();
-      rect(ctx, 0, voute + 1, VUE_LARGEUR, eau - voute - 1, '#FFC86A');
-      ctx.restore();
+/** L'eau commence à tourner autour du siphon. */
+function tournoyer(ctx: Ctx, t: number, tire: number): void {
+  const { x, y } = FOND.siphon;
+  for (let r = 10; r < 210; r += 11) for (let k = 0; k < 3; k++) {
+    const depart = k * 2.094 + r * 0.035 - t * (9 - r * 0.02);
+    ctx.globalAlpha = tire * (0.85 - r / 300);
+    for (let a = 0; a < 1.3; a += 3.2 / r) {
+      const [px, py] = [x + Math.cos(depart + a) * r, y + 14 + Math.sin(depart + a) * r * 0.26];
+      if (py > FOND.eau + 1) rect(ctx, px, py, 4, a < 0.9 ? 1 : 2, k ? '#BFF0FF' : '#FFFFFF');
     }
-    ctx.globalAlpha = 1;
-    rect(ctx, x, voute + 1, 1, 3, '#20201C');
-    coller(ctx, image('lanterne', lanterne), x - 4 + balance, voute + 3);
   }
-  // L'eau verte : des vagues lentes, et les lampes dedans.
-  for (let x = 0; x < VUE_LARGEUR; x += 4) rect(ctx, x, eau + Math.round(Math.sin(x * 0.09 + t * 2) * 0.7), 4, 1, '#5C9A7C');
-  for (let i = 0; i < 26; i++) {
-    const x = (hasard(i, 1071) * 420 + t * (5 + hasard(i, 1072) * 5)) % 420 - 18;
-    rect(ctx, x, eau + 2 + (i % 3) * 2, 8 + hasard(i, 1073) * 10, 1, i % 4 ? '#2E6A58' : '#C8A85A');
-  }
-  if (ici) for (let k = 0; k < 4; k++) rect(ctx, ex - 3 + (k % 2), eau + 1 + k * 2, 7 - k, 1, '#FFE08A');
-  // Une goutte tombe du tuyau.
-  const goutte = (t * 0.6) % 1;
-  if (goutte < 0.7) rect(ctx, CUVETTE.x, entre(voute + 8, eau, (goutte / 0.7) ** 2), 1, 2, '#7CC8A8');
+  ctx.globalAlpha = 1;
+}
 
-  // Raoul : on ne voit que ses verres. Ils brillent quand la lumière passe.
-  const eclat = ici ? part(ex, TANIERE.x - 60, TANIERE.x + 40) : part(t % 5, 0, 1.1);
-  coller(ctx, image(`Raoul dans l'ombre ${Math.round(eclat * 12)}`, () => raoulDansLOmbre(Math.round(eclat * 12) / 12)), TANIERE.x - 15, quai - 20 + (Math.sin(t * 1.4) > 0 ? 1 : 0));
-
-  // Deux rats : ils se baladent, puis regardent passer la lumière.
-  for (const [i, [centre, large, vitesse]] of ([[150, 34, 0.5], [232, 26, 0.7]] as const).entries()) {
-    const phase = t * vitesse + i * 2;
-    const x = centre + Math.sin(phase) * large;
-    const arrete = ici && Math.abs(ex - x) < 70;
-    const versGauche = arrete ? ex < x : Math.cos(phase) < 0;
-    const vue = arrete ? 0 : Math.floor(t * 7) % 2;
-    coller(ctx, image(`petit rat ${vue}`, () => dessinerRat(vue)), x - 11, quai - 13 - (arrete && Math.abs(ex - x) < 20 ? 3 : 0), versGauche);
+/** La lumière de la salle de bains est bouchée : tout bleuit, et l'ombre gagne le radeau depuis les bords. */
+function faireNuit(ctx: Ctx, nuit: number, bas: number, ombre: number): void {
+  ctx.globalAlpha = nuit * 0.48;
+  rect(ctx, 0, 0, VUE_LARGEUR, VUE_HAUTEUR, '#101C50');
+  const toile = image('ombre des fesses', ombreGeante);
+  ctx.globalAlpha = nuit * 0.75;
+  // L'ombre s'élargit sur l'eau et sur le papier, puis suit les fesses.
+  const l = toile.width * (0.35 + 0.65 * doux(ombre));
+  ctx.drawImage(toile, 192 - l / 2, entre(150, 140, part(bas, 0, 120)), l, toile.height);
+  ctx.globalAlpha = 1;
+}
+function ombreGeante(): Calque {
+  const c = new Calque(360, 54);
+  for (let y = 0; y < c.h; y++) for (let x = 0; x < c.l; x++) {
+    const d = Math.min(...[100, 260].map((cx) => ((x - cx) / 100) ** 2 + ((y - 27) / 27) ** 2));
+    if (d < 1 && (d < 0.72 || (x + y) % 2)) c.point(x, y, couleur('#0A1238', d < 0.5 ? 0.44 : 0.3));
   }
-  // Le tuyau d'où sortira le cœur.
-  coller(ctx, image('tuyau de sortie', tuyauDeSortie), SORTIE.x - 9, SORTIE.y - 2);
-  const a = t % TOUR.duree;
-  if (a > TOUR.remonte && a < TOUR.bulles + 0.9) for (let i = 0; i < 5; i++) {
-    const p = part(a, TOUR.remonte + 0.2 + i * 0.12, TOUR.bulles + 0.4 + i * 0.12);
-    if (p > 0 && p < 1) rect(ctx, SORTIE.x - 4 + i * 2, SORTIE.y - p * (14 + i * 3), 2, 2, '#D8F4FF');
+  return c;
+}
+
+/** Les deux moitiés bougent séparément : elles cherchent leur place. */
+function lesFesses(ctx: Ctx, { couple }: VieDuTitre): void {
+  const bas = couple.basDesFesses();
+  const { passage } = couple;
+  if (!passage || bas < 0) return;
+  const { dx, cote } = couple.dandinement();
+  const demi = GEANTES.l / 2;
+  const poser = (toile: HTMLCanvasElement): void => {
+    for (const k of [0, 1] as const) ctx.drawImage(toile, k * demi, 0, demi, GEANTES.h, caler(192 - demi + k * demi + dx), caler(bas - GEANTES.bas + (k ? -cote : cote)), demi, GEANTES.h);
+  };
+  const rouge = couple.rougeur();
+  if (rouge < 1) poser(paire(passage.nom, false));
+  if (rouge > 0) ctx.globalAlpha = rouge, poser(paire(passage.nom, true)), (ctx.globalAlpha = 1);
+  // Pincée : un petit éclat là où ça fait mal.
+  if (passage.pince && passage.age < 0.25) for (let i = 0; i < 6; i++) { const a = i * 1.05; rect(ctx, 192 + RONDS.ecart * 0.5 + Math.cos(a) * (6 + passage.age * 60), bas - 14 + Math.sin(a) * (6 + passage.age * 60), 3, 3, i % 2 ? '#FFE05A' : '#FFFFFF'); }
+}
+
+/** Le feu éclaire la porcelaine juste sous le logo. */
+function laLueur(ctx: Ctx, t: number, nuit: number, calme: boolean): void {
+  ctx.globalAlpha = 0.5 + nuit * 0.4 + (calme ? 0 : 0.06 * Math.sin(t * 5) + 0.05 * Math.sin(t * 8.3));
+  coller(ctx, image('lueur du feu', () => {
+    const c = new Calque(320, 34);
+    for (let y = 0; y < c.h; y++) for (let x = 0; x < c.l; x++) {
+      const d = ((x - 160) / 160) ** 2 + (y / 34) ** 2;
+      if (d < 1 && (d < 0.35 || (d < 0.7 ? (x + y) % 2 === 0 : x % 2 === 0 && y % 2 === 0))) c.point(x, y, couleur('#FFB45A', 0.5 * (1 - d * 0.6)));
+    }
+    return c;
+  }), 32, 92);
+  ctx.globalAlpha = 1;
+}
+
+/** Les lettres, et le reflet qui glisse dessus en biais. */
+function leLogo(ctx: Ctx, { reflet }: VieDuTitre): void {
+  const { x, y } = FOND.logo;
+  coller(ctx, image('logo', logo), x, y);
+  if (reflet === undefined) return;
+  const clair = image('logo éclairé', logoEclaire);
+  const { l, h } = TAILLE_LOGO;
+  const avance = entre(-20, l + h * 0.5 + 20, doux(reflet / REFLET.duree));
+  for (let j = 0; j < h; j++) for (const [decale, large] of [[0, 13], [18, 4]] as const) {
+    const a = Math.max(0, Math.round(avance - j * 0.5 - decale - large));
+    const b = Math.min(l, Math.round(avance - j * 0.5 - decale));
+    if (b > a) ctx.drawImage(clair, a, j, b - a, 1, x + a, y + j, b - a, 1);
   }
 }
 
-// La chasse part : l'image entière tourbillonne, et disparaît dans la cuvette.
+/** Ça roussit : de la fumée monte d'où les fesses ont touché le feu. */
+function laFumee(ctx: Ctx, { couple }: VieDuTitre): void {
+  const p = couple.passage;
+  if (!p || p.pince || (p.moment !== 'brulure' && p.moment !== 'fuite')) return;
+  const age = p.age + (p.moment === 'fuite' ? PASSAGES.brulure : 0);
+  // Huit foyers le long des deux ronds, et de chacun montent trois volutes de plus en plus petites : des panaches, pas un collier de perles.
+  for (let i = 0; i < 24; i++) {
+    const [foyer, rang] = [i % 8, Math.floor(i / 8)];
+    const ne = 0.06 + hasard(foyer, 941) * 0.3 + rang * 0.14;
+    const x = 78 + foyer * 32.5 + (hasard(foyer, 942) - 0.5) * 20 + (hasard(i, 943) - 0.5) * 9 + Math.sin(age * 4 + foyer * 2) * (2 + rang * 2);
+    bouffee(ctx, x, 108 + (hasard(foyer, 944) - 0.5) * 12 - Math.max(0, age - ne) * (30 + hasard(i, 945) * 22), age - ne, 0.7 + hasard(i, 946) * 0.35, FUMEE, 7 - rang * 2);
+  }
+}
 
-/** Pour chaque pixel, depuis le milieu de la cuvette : sa direction, sa distance, et sa place dans la spirale. Calculés une fois. */
+const GOUTTES = [['.KKK.', 'KBBBK', '.KKK.'], ['..K..', '.KBK.', 'KLBBK', 'KBBBK', '.KKK.'], ['...K...', '..KBK..', '..KBK..', '.KLBBK.', 'KLWBBBK', 'KBLBBDK', 'KBBBDDK', '.KBDDK.', '..KKK..']];
+const TEINTES_GOUTTE: Record<string, string> = { K: '#3B1F0E', B: '#8A4B20', L: '#D08A50', W: '#FFE8CC', D: '#6B3716' };
+function uneGoutte(taille: number): Calque {
+  const lignes = GOUTTES[taille]!;
+  const c = new Calque(lignes[0]!.length, lignes.length);
+  lignes.forEach((ligne, y) => [...ligne].forEach((l, x) => l !== '.' && c.point(x, y, TEINTES_GOUTTE[l]!)));
+  return c;
+}
+
+/** Une goutte enfle sous une lettre, s'étire, tombe, et fait « ploc ». */
+function laGoutte(ctx: Ctx, vie: VieDuTitre): void {
+  const g = vie.etatDeLaGoutte();
+  if (!g) return;
+  const { x, y, enfle, etire, ploc } = g;
+  if (!ploc) {
+    // Elle enfle, un fil de plus en plus fin la retient, et elle lâche.
+    const taille = Math.min(2, Math.floor(enfle * 3));
+    const fil = Math.round(etire * 6);
+    if (fil) rect(ctx, x - 1, y - 2, 3, fil + 3, '#3B1F0E'), rect(ctx, x, y - 2, 1, fil + 3, '#8A4B20');
+    const toile = image(`goutte ${taille}`, () => uneGoutte(taille));
+    coller(ctx, toile, x - (toile.width - 1) / 2, y + fil - 3);
+    return;
+  }
+  const p = ploc / 0.75;
+  ctx.globalAlpha = 1 - p * p;
+  for (const r of [p * 17, p * 17 - 6]) if (r > 1) rect(ctx, x - r, y + 1, 4 + r * 0.3, 1, '#FFFFFF'), rect(ctx, x + r - 3 - r * 0.3, y + 1, 4 + r * 0.3, 1, '#FFFFFF'), rect(ctx, x - r * 0.6, y + 3, r * 1.2, 1, '#FFFFFF');
+  for (const [vx, vy] of [[-22, 62], [3, 82], [24, 58]] as const) { const py = y - vy * ploc + 210 * ploc * ploc; if (py < y) rect(ctx, x + vx * ploc, py, 2, 2, '#8A4B20'), rect(ctx, x + vx * ploc, py, 1, 1, '#FFFFFF'); }
+  const mot = image('ploc', () => { const m = blocDeTexte(TEXTES.ploc, 60, '#FFFFFF'); return new Calque(m.l + 2, m.h + 1).coller(m, 1, 1).contour('#1E5A9A'); });
+  coller(ctx, mot, Math.max(2, x - mot.width / 2), y - 16 - p * 9);
+  ctx.globalAlpha = 1;
+}
+
+// La chasse part : l'image entière tourbillonne, et disparaît dans le siphon.
+
+/** Pour chaque pixel, depuis le siphon : sa direction, sa distance, et sa place dans la spirale. Calculés une fois. */
 interface Siphon {
   cos: Float32Array;
   sin: Float32Array;
@@ -230,7 +300,7 @@ interface Siphon {
 }
 let siphon: Siphon | undefined;
 /** Du noir à l'écume. */
-const EAU_DU_SIPHON = ['#05080C', '#0E2A34', '#1A4450', '#3C7682', '#C8E4E4'].map((c) => couleur(c));
+const EAU_DU_SIPHON = ['#050A18', '#10306A', '#1C5A9C', '#3CA4D8', '#E4F8FF'].map((c) => couleur(c));
 
 function creerSiphon(cx: number, cy: number): Siphon {
   const [l, h] = [VUE_LARGEUR, VUE_HAUTEUR];
@@ -248,12 +318,13 @@ function creerSiphon(cx: number, cy: number): Siphon {
   return s;
 }
 
-export function dessinerTourbillon(ctx: Ctx, t: number, fige: number): void {
-  // L'affiche continue de vivre pendant qu'on tire, puis elle est emportée telle quelle.
-  if (t < TOURBILLON.tourne || !siphon?.avant) dessinerAccueil(ctx, fige + Math.min(t, TOURBILLON.tourne), doux(part(t, 0, TOURBILLON.tire)));
-  siphon ??= creerSiphon(CUVETTE.x, CUVETTE.bord);
+export function dessinerTourbillon(ctx: Ctx, t: number, vie: VieDuTitre): void {
+  const { x, y } = FOND.siphon;
+  // L'eau tourne déjà, le radeau part vers le milieu. Puis tout est emporté.
+  if (t < TOURBILLON.tourne || !siphon?.avant) dessinerAccueil(ctx, vie, doux(part(t, 0, TOURBILLON.tourne)) || 0.001);
+  siphon ??= creerSiphon(x, y);
   if (t < TOURBILLON.tourne) siphon.avant = undefined;
-  else tourbillonner(ctx, siphon, part(t, TOURBILLON.tourne, TOURBILLON.duree - 0.12), CUVETTE.x, CUVETTE.bord);
+  else tourbillonner(ctx, siphon, part(t, TOURBILLON.tourne, TOURBILLON.duree - 0.12), x, y);
 }
 
 /** Aspire l'affiche vers (cx, cy). `p` de 0 à 1. Chaque pixel reste un gros pixel. */

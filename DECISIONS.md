@@ -393,6 +393,8 @@ Deux documents l'ont dessiné. Le second (« version 2 ») remplace le premier l
 
 **Partie 2 : l'écran titre et l'aventure**
 
+(Le décor de cet écran titre a été remplacé depuis : voir « L'écran titre, version cuvette ».)
+
 - Une aventure reprise à la vie 2 ou 3 commence par le passage qui y mène (le cœur de bulles, l'étoile filante), puis l'ouverture. « Passer » saute l'un et l'autre.
 - L'aventure se retient à la fin de chaque vie réussie. Une page rechargée au milieu d'un niveau recommence ce niveau, avec ce qui est déjà gagné.
 - Rejouer un niveau derrière sa porte ne touche ni à l'aventure en cours, ni à son total. Le record et le petit cœur, eux, comptent dans les deux cas.
@@ -504,3 +506,37 @@ Deux documents l'ont dessiné. Le second (« version 2 ») remplace le premier l
 - « Tu perdras toute l'aventure, depuis la première vie. », pour « Repartir de zéro ».
 - « Sauvegardé. » tout court, quand on quitte avant la première bouée.
 - « Partie d'essai : rien n'est sauvegardé. », dans la pause d'une partie lancée depuis « Réglages ».
+
+## L'écran titre, version cuvette
+
+**Où ça se passe**
+
+- La vie de l'écran (scènes, clics, fesses, goutte, reflet) est calculée sans rien dessiner : `src/scenes/vie-du-couple.ts` et `src/scenes/vie-du-titre.ts`. Les tests regardent donc deux minutes de spectacle en une fraction de seconde. Le dessin est à part : `src/scenes/accueil.ts`, `src/affichage/vie-de-la-cuvette.ts` et les feuilles `logo`, `cuvette`, `couple`, `fesses-geantes` de `src/dessins/`.
+- Le logo est le fichier fourni, rangé en texte dans `src/dessins/logo.ts`. Un test compare son empreinte : un seul pixel changé, et il échoue.
+- L'ancien décor des trois mondes est supprimé. Les affiches des niveaux gardent l'ancien logo : la consigne était de ne pas y toucher.
+
+**Le couple**
+
+- 48 px de haut, contour et liseré compris.
+- Les scènes se tirent comme un paquet de cartes : les six passent avant qu'une seule ne revienne, et jamais deux fois la même de suite. Les réactions et les paires de fesses suivent la même règle.
+- Un clic fige la scène, joue la réaction, puis la scène reprend à la seconde près. Après les fesses aussi, sauf s'il restait moins de 1,2 seconde : on passe à la suivante.
+- Cinq clics rapides : moins de 0,55 seconde entre deux. Pendant le tournis, un clic de plus ne change rien, sinon il ne tomberait jamais.
+- Les zones à toucher font 50 px du jeu de large au moins, et s'arrêtent au-dessus des boutons. Si deux zones se recouvrent, le plus proche répond.
+
+**Les fesses**
+
+- « Toutes les 15 à 20 secondes » se compte d'une arrivée à la suivante.
+- Huit paires, celles du festival, avec leurs couleurs et leurs tenues (`PEAUX`, `src/dessins/fesses.ts`). Elles sont redessinées en grand : celles du niveau 3 n'ont pas changé.
+- On ne peut les pincer que si on les voit. Pincées, elles filent en 0,55 seconde au lieu de 1.
+
+**Les boutons**
+
+- En y 188 à la souris. Au doigt, ils montent à y 177 pour garder leur hauteur : 64 px, et 53 sur le plus petit téléphone essayé (568 sur 320).
+- Avec une partie sauvegardée, il y a trois boutons et deux lignes de texte : ils commencent à y 177 partout. Le plus long lieu du jeu, « Les Champignons-Élysées », tient.
+- Le tourbillon tourne autour de y 170, sous le radeau. La durée passe à 1,9 seconde : l'eau tourne d'abord une demi-seconde, puis tout part.
+
+**Le confort**
+
+- Aucun bruitage du couple avant un premier geste, même si le navigateur laisse déjà passer la musique.
+- Moins d'animations demandées : flammes fixes, ni tremblement ni dandinement, et la descente des fesses dure 2,2 secondes au lieu de 1. Le passage entier dure donc 1,2 seconde de plus.
+- La fin de la boucle, après l'aventure, s'ouvre sur ce nouvel écran : c'est le même dessin, donc elle se pose dessus sans saut. Le reste de la cinématique n'a pas bougé.
