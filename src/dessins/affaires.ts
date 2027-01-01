@@ -1,4 +1,4 @@
-// Les affaires de Kévin. Toutes ont le même liseré blanc, comme un autocollant : rien d'autre dans le jeu n'en porte.
+// Les affaires de Kévin. Toutes ont le même liseré blanc, comme un autocollant.
 import { Calque, depuisTexte } from './calque';
 
 const PALETTE = {
