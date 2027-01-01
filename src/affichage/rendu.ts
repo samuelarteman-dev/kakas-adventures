@@ -16,7 +16,7 @@ import { TUILE, VUE_HAUTEUR, VUE_LARGEUR, type Reglages } from '../reglages';
 import { dropEn } from '../regles/battement';
 import { goutteDe, type Goutte } from '../regles/ennemis';
 import { categorieDe } from '../regles/kaka';
-import { tuileEn, TUILES, zoneEn, type Point } from '../regles/monde';
+import { AFFAIRES, tuileEn, TUILES, zoneEn, type Point } from '../regles/monde';
 import { bullesEn, combatGagne, feuilleOuverte, plusDeBoss, secondesRestantes, type Partie } from '../regles/partie';
 import { gouttesDeRaoul } from '../regles/raoul';
 import { ETIQUETTE_LINGETTE } from '../textes';
@@ -30,6 +30,7 @@ import { cadreDuMessage, ligneMax, type PlaceMessage } from './place-message';
 import {
   auFestival, dessinerBenne, dessinerCielFestival, dessinerEtatDeKaka, dessinerFondFestival, dessinerPQColle, dessinerSolFestival, placeDeKakette,
 } from './rendu-festival';
+import { dessinerLAffaire } from './rendu-affaires';
 import { couvrirLesFlaques, dessinerLesCoeurs, dessinerLesLests } from './rendu-lest';
 import { dessinerRaoul } from './rendu-raoul';
 import { dessinerAlerte, dessinerAspirobotRetourne, dessinerBulles, dessinerCargo, dessinerJets, dessinerOdile, dessinerSouffles } from './rendu-station';
@@ -47,14 +48,14 @@ export interface Scene {
   decor: Decor;
   effets: Effets;
   animation: AnimationKaka;
-  fiche: Pick<Fiche, 'habits' | 'chrono'>;
+  fiche: Pick<Fiche, 'habits' | 'chrono' | 'affaires'>;
   /** Horloge des petites animations : elle tourne même avant le premier appui. */
   horloge: number;
 }
 
 export function dessinerJeu(ctx: Ctx, scene: Scene): void {
   const { partie, reglages, decor, effets, animation, horloge } = scene;
-  const { habits, chrono } = scene.fiche;
+  const { habits, chrono, affaires } = scene.fiche;
   const camera = { x: caler(scene.camera.x), y: caler(scene.camera.y) };
   const { monde, modele, kaka, temps, raoul, arene, odile, salle } = partie;
   const place = (p: Point): readonly [number, number] => [p.x - camera.x, p.y - camera.y];
@@ -102,6 +103,11 @@ export function dessinerJeu(ctx: Ctx, scene: Scene): void {
         coller(ctx, image('graine de vie', dessinerGraineDeVie), x - 8, haut);
         break;
       }
+      case 'affaire1':
+      case 'affaire2':
+      case 'affaire3':
+        dessinerLAffaire(ctx, affaires[AFFAIRES.indexOf(o.type)]!, x, y, horloge + i, partie.trouvees.has(o.type));
+        break;
       case 'passage':
         coller(ctx, image(`${habits.passage} ${fait}`, () => PASSAGES[habits.passage](fait)), x - 12, y - 42);
         break;

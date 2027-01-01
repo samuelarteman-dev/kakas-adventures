@@ -59,8 +59,16 @@ export const OBJETS = {
   N: 'nuage',
   m: 'emballage',
   u: 'ruee',
+  // Les affaires de Kévin : dans un passage de petit, derrière un mur à casser, là où seul le lest mène.
+  1: 'affaire1',
+  2: 'affaire2',
+  3: 'affaire3',
 } as const;
 export type TypeObjet = (typeof OBJETS)[keyof typeof OBJETS];
+
+/** Les trois affaires que Kévin a perdues dans chaque niveau. La fiche du niveau dit lesquelles. */
+export const AFFAIRES = ['affaire1', 'affaire2', 'affaire3'] as const satisfies readonly TypeObjet[];
+export type Affaire = (typeof AFFAIRES)[number];
 
 export interface Objet extends Point {
   type: TypeObjet;

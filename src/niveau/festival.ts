@@ -46,6 +46,7 @@ export const FESTIVAL: Fiche = {
     grain: { ...FINS_FESTIVAL.grain, ...TEXTES_FESTIVAL.fins.grain, musique: () => 'finRock', dessiner: dessinerGrainFestival },
     engrais: { ...FINS_FESTIVAL.engrais, ...TEXTES_FESTIVAL.fins.engrais, musique: () => 'finHarmonica', dessiner: dessinerEngraisFestival },
   },
+  affaires: ['botteGauche', 'bracelet', 'cleDeLaCabine'],
   messages: MESSAGES_FESTIVAL,
   musiques: { titre: 'hymne', ouverture: 'hymne', parcours: 'house', zones: { 3: 'trance', 4: 'trance', 5: 'hardcore', 6: 'hardcore' }, victoire: 'hymne' },
   bruits: {

@@ -164,8 +164,14 @@ export function enfouir(c: Calque, monde: Monde, zone: Zone): void {
     const dessin = trouvaille(quoi);
     // Dans une chute, les murs sont étroits : on en pose sur toute la hauteur. Ailleurs, juste sous le sol.
     const y = Math.round(montee ? rang * 40 + hasard(x, rang, 62) * 16 : premierSol(plein, x + dessin.l / 2, rang * 40, c.h) + 9 + hasard(n, zone.numero, 64) * 14);
-    const coins = [[x - 2, y - 2], [x + dessin.l + 1, y - 2], [x - 2, y + dessin.h + 1], [x + dessin.l + 1, y + dessin.h + 1]] as const;
-    if (y < rang * 40 || y >= rang * 40 + 40 || y + dessin.h > c.h - 2 || !coins.every(([a, b]) => plein(a, b))) {
+    /** De la matière tout autour et partout dessous : une gaine étroite se glisse entre deux coins. */
+    const enfoui = (): boolean => {
+      for (let b = y - 2; b < y + dessin.h + 2 + TUILE; b += TUILE) for (let a = x - 2; a < x + dessin.l + 2 + TUILE; a += TUILE) {
+        if (!plein(Math.min(a, x + dessin.l + 1), Math.min(b, y + dessin.h + 1))) return false;
+      }
+      return true;
+    };
+    if (y < rang * 40 || y >= rang * 40 + 40 || y + dessin.h > c.h - 2 || !enfoui()) {
       x += 12;
       continue;
     }

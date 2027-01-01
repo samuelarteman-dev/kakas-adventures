@@ -423,8 +423,19 @@ button {
 }
 #ecran-pause .infos {
   display: grid;
-  gap: calc(var(--px) * 3);
+  grid-template-columns: auto 1fr;
+  gap: calc(var(--px) * 3) calc(var(--px) * 14);
   width: calc(var(--px) * 188);
+}
+/* Une ligne par information. Kévin se glisse à côté des grains : la colonne garde sa hauteur. */
+#ecran-pause .infos > * {
+  grid-column: 1 / -1;
+}
+#ecran-pause .infos .grains {
+  grid-column: 1;
+}
+#ecran-pause .infos .kevin {
+  grid-column: 2;
 }
 #ecran-pause .infos .lieu {
   margin-bottom: calc(var(--px) * 3);

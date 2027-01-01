@@ -127,6 +127,7 @@ export interface Infos {
   score?: number;
   grains?: number;
   total?: number;
+  kevin?: string;
   bonus?: number;
   /** Les points des vies précédentes, en aventure. */
   avant?: number;
@@ -144,11 +145,12 @@ const COLONNE = 186;
 /** Trop long pour une ligne : on coupe après la virgule ou les deux points, pas au milieu d'un nom. */
 const couper = (texte: string): string => (largeurTexte(texte) < COLONNE ? texte : texte.replace(/(,| :) /, '$1\n'));
 export function ecrireLaPause(infos: Infos): void {
-  const { lieu, score, grains, total, bonus, avant, record, bouee, refus, essai, scene, vie } = infos;
+  const { lieu, score, grains, total, kevin, bonus, avant, record, bouee, refus, essai, scene, vie } = infos;
   const info = (ou: string, texte: string | undefined, couleur: string = BLANC, grossi = 1): void => ligne(element(`#ecran-pause ${ou}`), texte, couleur, { largeur: COLONNE / grossi, grossi, aGauche: true });
   info('.lieu', lieu && couper(lieu), robe.accent);
   info('.score', score === undefined ? undefined : remplir(TEXTES.scoreActuel, { score }), BLANC, 2);
   info('.grains', grains === undefined ? undefined : remplir(TEXTES.grainsPris, { grains, total: total! }));
+  info('.kevin', kevin);
   info('.bonus', bonus === undefined ? undefined : remplir(TEXTES.bonus, { bonus }));
   info('.avant', avant === undefined ? undefined : remplir(TEXTES.viesDAvant, { score: avant }));
   info('.record', record ? remplir(TEXTES.record, { score: record }) : undefined);

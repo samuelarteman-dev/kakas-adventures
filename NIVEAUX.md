@@ -14,6 +14,9 @@
 
 - 4 minutes, 3 vies, une taille de 100 au départ.
 - 52 grains, 2 trognons, 2 graines de vie.
+- Trois affaires de Kévin : la première dans un passage de petit, la deuxième derrière un mur à casser, la troisième là où seul le lest mène.
+- Le niveau se finit sans jamais lâcher de lest, dans les trois tailles. Le lest ouvre des secrets, jamais la route.
+- Un passage rejoint la route plus loin. Ni cul-de-sac, ni piège sans sortie.
 - Aucune impasse, quelle que soit la taille de Kaka.
 - Chaque danger se montre une première fois sans risque.
 - Le robot termine en Gros, en Moyen et en Petit. Parti en Gros, il met environ deux minutes, un peu plus au festival.
@@ -43,6 +46,7 @@ Un niveau tient dans une fiche, au format décrit par `src/niveau/fiche.ts`. Le 
 | Réincarnation, ouverture et fins | `src/scenes/`, minutage dans `src/scenes/deroule.ts` |
 | Musiques | partitions dans `src/son/concerts-*.ts`, une par quartier dans `musiques.quartiers` |
 | Bruits propres au lieu | `src/son/bruitages.ts`, puis `bruits` dans la fiche. Ceux des murs : `src/son/bruitages-murs.ts` |
+| Affaires de Kévin | `affaires` dans la fiche : trois noms, dans l'ordre des objets `1`, `2` et `3` de la carte. Leur texte dans `TEXTES.affaires`, leur dessin dans `src/dessins/affaires.ts`. La mémoire retient ces noms : on ne les change plus jamais |
 | Case du record | `caseRecord`, jamais renommée ensuite |
 
 Les rôles de zone : `course` (on court et on saute), `chute` (on tombe), `conduit` (sans gravité, on avance par poussées), `montee` (on grimpe, et un liquide monte derrière), `antre` (le combat, un seul écran), `arrivee` (les retrouvailles). La caméra et les règles ne regardent que le rôle. Il y a un antre par boss, dans l'ordre de la liste `boss` donnée à `assembler`. Le dernier antre est l'avant-dernière zone, l'arrivée la dernière.
@@ -86,7 +90,7 @@ Et le seul test qui ne se programme pas : mets une image de ton quartier à côt
 2. **Assemble-les** avec `assembler` : pour chacune, un numéro, un nom, un rôle, un décor et une place. Ajoute le boss et les fins ratées.
 3. **Donne un nom à chaque décor** dans `NomDecor`. TypeScript réclame alors ses couleurs (`THEMES`) et ses fonds (`peindreFonds`) : il ne laisse rien oublier.
 4. **Pose la grande règle nouvelle** dans `src/regles/`, avec ses valeurs dans `src/reglages.ts`. Elle doit rester inactive dans les autres niveaux.
-5. **Écris la fiche**, puis ajoute-la à la fin de `NIVEAUX` dans `src/niveau/niveaux.ts`. « Vie suivante » et le record suivent tout seuls. Il reste à dessiner sa porte dans `src/dessins/portes.ts` et `src/scenes/portes.ts`, et sa robe dans `src/dessins/frises.ts`. Pour la page d'essai, ajoute ses curseurs dans `src/panneau/valeurs.ts` et une ligne dans `propres`, à la fin de `src/main.ts`. Cette ligne accepte aussi des boutons (`essais`), pour déclencher tout de suite ce qu'on veut essayer.
+5. **Écris la fiche**, puis ajoute-la à la fin de `NIVEAUX` dans `src/niveau/niveaux.ts`. « Vie suivante » et le record suivent tout seuls. Il reste à dessiner sa porte dans `src/dessins/portes.ts` et `src/scenes/portes.ts`, et sa robe dans `src/dessins/frises.ts`. Pour la page d'essai, ajoute ses curseurs dans `src/panneau/valeurs.ts` et une ligne dans `propres`, à la fin de `src/main.ts`. Cette ligne accepte aussi des boutons (`essais`), pour déclencher tout de suite ce qu'on veut essayer. Les boutons qui mènent devant chaque secret viennent de `src/panneau/secrets.ts`, et la liste que les tests parcourent est dans `tests/secrets.ts`.
 6. **Prouve que rien d'autre n'a bougé** : `npm test` rejoue les parties témoins de tous les niveaux finis. Ajoute celles du dernier **avant** de toucher au code. `node outils/images-festival.cjs comparer` revérifie aussi 40 images du festival, au pixel près.
 7. **Prouve que le niveau se termine** : un robot en Gros, en Moyen, en Petit, comme dans `tests/robot.ts`.
 

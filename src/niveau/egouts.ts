@@ -33,6 +33,7 @@ export const EGOUTS: Fiche = {
     epuration: { ...fin('epuration', 'ballade'), pluie: (t) => Math.max(0, 0.6 * (1 - t / EPURATION.arret)) },
     gameover: fin('gameover', 'adieu'),
   },
+  affaires: ['tongDroite', 'telephone', 'addition'],
   messages: MESSAGES_EGOUTS,
   musiques: {
     ouverture: 'ballade',

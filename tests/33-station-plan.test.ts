@@ -7,7 +7,7 @@ import { tuileEn, TUILES, type Objet } from '../src/regles/monde';
 import { avancerPartie, creerPartie, type Partie } from '../src/regles/partie';
 import { RIEN, TAILLES } from './outils';
 import { chercher, type OptionsRobot } from './robot';
-import { distances, progresStation, RS, zoneS } from './robot-station';
+import { distances, progresStation, progresVers, RS, zoneS } from './robot-station';
 
 const objets = (type: Objet['type']): Objet[] => STATION_MONDE.objets.filter((o) => o.type === type).sort((a, b) => a.x - b.x);
 const place = (o: Objet): number => o.col - zoneS(o.zone).col;
@@ -175,9 +175,14 @@ describe('Marches de 3 tuiles et trous de 5 au maximum', () => {
   it('un Gros affaibli, qui saute 52 px de haut et 72 px de long, passe la cabine, le labo et la serre', { timeout: 60000 }, () => {
     const gros = { ...RS.categories.gros, vitesseSaut: 193.5, vitesse: 70 };
     const faible = { ...RS, categories: { ...RS.categories, gros } };
-    for (const [depart, but] of [[partir(100, 1, 1, 10), colonne(2, 0.5)], [partir(100, 3, 1, 10), colonne(5, 1.4)]] as const) {
-      const trajet = chercher(depart, (q) => q.kaka.x >= but, { ...robot, reglages: faible, dureeMax: 200, prixTaille: 40, refuser: (q) => q.kaka.taille < 67 });
+    const aller = (depart: Partie, but: number, progres = progresStation): Partie => {
+      const trajet = chercher(depart, (q) => q.kaka.x >= but, { ...robot, progres, reglages: faible, dureeMax: 100, prixTaille: 40, refuser: (q) => q.kaka.taille < 67 });
       expect(trajet).toBeDefined();
-    }
+      return trajet!.partie;
+    };
+    aller(partir(100, 1, 1, 10), colonne(2, 0.5));
+    // Au labo, un arrêt sur le bloc d'après la cuve aux bulles : la porte d'ODILE est encore trop loin pour guider le robot.
+    const bloc = progresVers(distances(STATION_MONDE, zoneS(3).col + 90, 3));
+    aller(aller(partir(100, 3, 1, 10), colonne(3, 90), bloc), colonne(5, 1.4));
   });
 });

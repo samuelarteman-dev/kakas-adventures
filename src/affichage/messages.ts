@@ -1,9 +1,14 @@
 // Les messages à l'écran, chacun son tour. Sans navigateur, donc testable.
+import type { NomAffaire } from '../dessins/affaires';
 import type { Reglages } from '../reglages';
+import { AFFAIRES } from '../regles/monde';
 import type { Evenement } from '../regles/partie';
 import { TEXTES, TEXTES_FESTIVAL, TEXTES_STATION } from '../textes';
 
 type Table = Readonly<Partial<Record<Evenement, string>>>;
+
+/** Ce qui s'affiche quand Kaka trouve l'une des affaires de Kévin perdues dans ce niveau. */
+export const messagesDeKevin = (affaires: readonly NomAffaire[]): Table => Object.fromEntries(affaires.map((nom, i) => [AFFAIRES[i]!, TEXTES.affaires[nom]]));
 
 /** Les mêmes à tous les niveaux. */
 export const MESSAGES_COMMUNS: Table = {
@@ -75,6 +80,7 @@ export const MESSAGES_FESTIVAL: Table = {
 };
 /** Ceux-là n'attendent pas : ils effacent tout le reste. */
 const URGENTS: readonly Evenement[] = [
+  ...AFFAIRES,
   'mortEau', 'mortChoc', 'derniereChance', 'aideLingette', 'raoulVaincu', 'odileTombe', 'odileVaincue',
   'aideLestPose', 'aideLestRepris', 'aideLestRat',
   'aideOmbre', 'aideChasse', 'aideGlisse', 'aideNuage', 'ruee', 'montee', 'zonzonVaincue', 'colombinVaincu',

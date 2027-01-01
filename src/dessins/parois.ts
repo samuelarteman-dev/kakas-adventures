@@ -1,8 +1,9 @@
 // Les parois des niveaux 1 et 2 : chaque quartier a son peintre, et un pilier sépare deux quartiers.
 import { QUARTIERS } from '../niveau/quartiers';
 import { TUILE } from '../reglages';
-import type { Monde, NomDecor, Zone } from '../regles/monde';
+import { tuileEn, TUILES, type Monde, type NomDecor, type Tuile, type Zone } from '../regles/monde';
 import { pilier } from './batir';
+import { Calque, eteindre } from './calque';
 import { Chantier, type Paroi, type Peintres } from './paroi';
 import { PEINTRES_EGOUTS, PILIERS_EGOUTS } from './paroi-egouts';
 import { PEINTRES_STATION, PILIERS_STATION } from './paroi-station';
@@ -30,8 +31,20 @@ function ouvrir(monde: Monde, zone: Zone): Travaux {
   const teintes = PILIERS[zone.decor];
   const reste = quartiers.map((q) => (): void => PEINTRES[q.cle]?.(chantier, q));
   if (teintes) reste.push(() => limites.forEach((x) => pilier(chantier, x, teintes)));
+  reste.push(() => ombrerLesTunnels(chantier));
   travaux.set(zone, (t = { chantier, reste }));
   return t;
+}
+
+/** Dans un tunnel d'une seule case, sous un meuble ou une terrasse, il fait sombre : ce qui brille au fond se voit mieux, et Kaka aussi. */
+function ombrerLesTunnels({ calque, monde, zone }: Chantier): void {
+  const tuile = (col: number, lig: number): Tuile => tuileEn(monde, zone.col + col, zone.lig + lig);
+  for (let lig = 1; lig < zone.lignes - 1; lig++) for (let col = 0; col < zone.colonnes; col++) {
+    if (tuile(col, lig) !== TUILES.VIDE || tuile(col, lig - 1) !== TUILES.MUR || tuile(col, lig + 1) !== TUILES.MUR) continue;
+    const bout = new Calque(TUILE, TUILE);
+    for (let y = 0; y < TUILE; y++) for (let x = 0; x < TUILE; x++) bout.point(x, y, calque.lire(col * TUILE + x, lig * TUILE + y));
+    calque.coller(eteindre(bout, '#06060E', 0.5), col * TUILE, lig * TUILE);
+  }
 }
 
 /** Peint un quartier de plus. Faux quand le mur est fini : on peut en faire un par image sans rien figer. */

@@ -1,6 +1,7 @@
 // La fiche d'un niveau : tout ce qui lui est propre. Le reste du code la lit, et ne connaît aucun numéro de zone.
 import type { Decor } from '../affichage/decor';
 import type { Ctx } from '../affichage/images';
+import type { NomAffaire } from '../dessins/affaires';
 import type { Categorie, Reglages } from '../reglages';
 import type { Monde, TypeFin } from '../regles/monde';
 import type { Evenement } from '../regles/partie';
@@ -70,6 +71,9 @@ export interface Boss {
   musique: NomMusique;
 }
 
+/** Sur la carte, ce sont les objets 1, 2 et 3. */
+export type TroisAffaires = readonly [NomAffaire, NomAffaire, NomAffaire];
+
 export interface Fiche {
   /** Son nom dans les sauvegardes, et celui de sa robe dans « dessins/frises.ts ». On ne le change jamais, même si le titre change. */
   cle: string;
@@ -89,7 +93,9 @@ export interface Fiche {
   reincarnation?: Reincarnation;
   ouverture: Ouverture;
   fins: Readonly<Partial<Record<TypeFin, SceneDeFin>>>;
-  /** Les messages à l'écran, événement par événement. */
+  /** Les trois affaires que Kévin a perdues ici : dans un passage de petit, derrière un mur à casser, là où seul le lest mène. */
+  affaires: TroisAffaires;
+  /** Les messages à l'écran, événement par événement. Ceux de Kévin s'y ajoutent tout seuls. */
   messages: Readonly<Partial<Record<Evenement, string>>>;
   musiques: Readonly<Record<'ouverture' | 'parcours' | 'victoire', NomMusique>> & {
     /** Celle de l'affiche, et de derrière la porte. Sinon, on entend celle du parcours. */

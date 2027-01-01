@@ -22,7 +22,7 @@ describe('Alphabet', () => {
   });
   it('chaque texte tient dans l’écran de 384 px, sans perdre un mot', () => {
     for (const texte of [...tous(TEXTES), ...tous(TEXTES_STATION)]) {
-      const t = texte.replace('{score}', '29 000').replace('{vie}', '3').replace('{grains}', '142').replace('{total}', '156').replace('{bonus}', '9 390').replace('{choix}', 'non').replace('{lieu}', 'Les Champignons-Élysées');
+      const t = texte.replace('{score}', '29 000').replace('{vie}', '3').replace('{grains}', '142').replace('{total}', '156').replace('{trouvees}', '3').replace('{bonus}', '9 390').replace('{choix}', 'non').replace('{lieu}', 'Les Champignons-Élysées');
       const lignes = couperEnLignes(t, 300);
       expect(lignes.join(' ')).toBe(t);
       for (const ligne of lignes) expect(largeurTexte(ligne)).toBeLessThanOrEqual(300);

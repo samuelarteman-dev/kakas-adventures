@@ -16,6 +16,8 @@ import { feteDeScene } from './prairie';
 export interface Etiquette {
   nom: string;
   record: string | undefined;
+  /** « Kévin : 1 / 3 ». */
+  kevin: string;
   gagne: boolean;
 }
 /** De combien une porte est ouverte : de 0 (fermée) à 1 (en grand). */
@@ -124,16 +126,18 @@ export class Couloir {
   }
 }
 
-function etiqueter(ctx: Ctx, { nom, record, gagne }: Etiquette, i: number, choisie: boolean): void {
+function etiqueter(ctx: Ctx, { nom, record, kevin, gagne }: Etiquette, i: number, choisie: boolean): void {
   const milieu = PORTES.x[i]! + PORTES.l / 2;
   const bloc = image(`étiquette ${nom} ${choisie}`, () => blocDeTexte(nom, 108, choisie ? '#FFE97A' : '#D8CCE0', '#0E0C14'));
   const large = bloc.width + (gagne ? 12 : 0);
-  coller(ctx, bloc, milieu - large / 2, 181);
-  if (gagne) coller(ctx, image('cœur false', () => dessinerCoeur()), milieu + large / 2 - 9, 183);
-  if (record) {
-    const r = image(`étiquette ${record} ${choisie}`, () => blocDeTexte(record, 108, choisie ? '#FFF8DC' : '#A89CB4', '#0E0C14'));
-    coller(ctx, r, milieu - r.width / 2, 195);
-  }
+  coller(ctx, bloc, milieu - large / 2, 178);
+  if (gagne) coller(ctx, image('cœur false', () => dessinerCoeur()), milieu + large / 2 - 9, 180);
+  // Dessous : les affaires de Kévin, puis le record s'il y en a un.
+  [kevin, record].forEach((texte, n) => {
+    if (!texte) return;
+    const toile = image(`étiquette ${texte} ${choisie}`, () => blocDeTexte(texte, 108, choisie ? '#FFF8DC' : '#A89CB4', '#0E0C14'));
+    coller(ctx, toile, milieu - toile.width / 2, 190 + n * 11);
+  });
 }
 
 /** Les petites lumières du sas : une ronde lente, verte quand il est choisi. */

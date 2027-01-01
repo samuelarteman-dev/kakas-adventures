@@ -63,7 +63,7 @@ const JOIES: ReadonlySet<Evenement> = new Set(['mouche', 'diode', 'zonzonVaincue
 
 /** Ce que les habitants des murs en pensent, aux niveaux 1 et 2. */
 const HUMEURS: Partial<Record<Evenement, Humeur>> = {
-  choc: 'peur', mortEau: 'peur', mortChoc: 'peur', rat: 'bravo', passage: 'bravo', dent: 'bravo', raoulVaincu: 'bravo', bouton: 'bravo', odileVaincue: 'bravo', graineVie: 'bravo', trognon: 'miam',
+  choc: 'peur', mortEau: 'peur', mortChoc: 'peur', rat: 'bravo', passage: 'bravo', dent: 'bravo', raoulVaincu: 'bravo', bouton: 'bravo', odileVaincue: 'bravo', graineVie: 'bravo', affaire1: 'bravo', affaire2: 'bravo', affaire3: 'bravo', trognon: 'miam',
 };
 /** Combien de temps ça dure, en s. */
 const DUREE_HUMEUR = 1.5;
@@ -151,6 +151,11 @@ export class Effets {
           break;
         case 'grain':
           p.jeter(x, y - 14, { nombre: 8, couleurs: ['#FFF3A8', '#FFC61A', '#FFFFFF'], cote: 60, haut: 80, poids: 120, duree: 0.4 });
+          break;
+        case 'affaire1':
+        case 'affaire2':
+        case 'affaire3':
+          p.jeter(x, y - 10, { nombre: 22, couleurs: ['#FFFFFF', '#FF6AB4', '#3CD8C4', '#FF7A3C'], cote: 100, haut: 140, poids: 200, duree: 0.8, taille: 2, etendue: [10, 10] });
           break;
         case 'trognon':
           this.croissance = { age: 0, depuis: avant.kaka.taille };

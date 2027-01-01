@@ -38,7 +38,7 @@ import {
   type Kaka,
   type Milieu,
 } from './kaka';
-import { fermerLaPorte, ouvrirLaSortie, piedsEn, zoneEn, type Monde, type NomBoss, type Objet, type Point, type TypeFin, type TypeObjet, type Zone } from './monde';
+import { AFFAIRES, fermerLaPorte, ouvrirLaSortie, piedsEn, zoneEn, type Affaire, type Monde, type NomBoss, type Objet, type Point, type TypeFin, type TypeObjet, type Zone } from './monde';
 import {
   avancerRaoul,
   commencerCombat,
@@ -83,6 +83,7 @@ export type Evenement =
   | 'grain'
   | 'trognon'
   | 'graineVie'
+  | Affaire
   | 'derniereChance'
   | 'rat'
   | 'lingette'
@@ -114,7 +115,7 @@ export interface Fin {
 }
 
 const AIDES: readonly TypeObjet[] = ['aideAvance', 'aideSaut', 'aideEau', 'aideFeuille', 'aidePoussee', 'aideRat', 'aideLest', 'ruee'];
-const TRESORS: readonly TypeObjet[] = ['grain', 'trognon', 'graineVie', 'passage'];
+const TRESORS: readonly TypeObjet[] = ['grain', 'trognon', 'graineVie', 'passage', ...AFFAIRES];
 
 /** Les objets d'un niveau, triés une fois pour toutes, avec leur place dans `objets`. */
 interface Rayons {
@@ -185,6 +186,8 @@ export interface Partie {
   chrono: number;
   /** Places déjà traitées dans `modele.objets` : grains pris, aides lues, points passés. */
   faits: ReadonlySet<number>;
+  /** Les affaires de Kévin déjà trouvées, dans cette partie ou dans une autre. Ni la mort ni un nouveau départ ne les reprennent. */
+  trouvees: ReadonlySet<Affaire>;
   /** Trognons mangés depuis le dernier point de passage : ils reviennent si Kaka meurt. */
   aRendre: readonly number[];
   grains: number;
@@ -322,6 +325,7 @@ export function creerPartie(modele: Monde, reglages: Reglages, taille = reglages
     temps: 0,
     chrono: reglages.chrono.duree,
     faits: new Set(),
+    trouvees: new Set(),
     aRendre: [],
     grains: 0,
     vies: reglages.vies.depart,
@@ -1041,6 +1045,12 @@ function boiteTresor({ x, y }: Point, hauteur: number): Boite {
   return { gauche: x - 7, droite: x + 7, haut: y - hauteur, bas: y };
 }
 
+/** Une affaire de Kévin : 12 × 10 px. Elle flotte à 4 px du bas de sa case. */
+export function boiteAffaire({ x, y }: Point): Boite {
+  return { gauche: x - 6, droite: x + 6, haut: y - 14, bas: y - 4 };
+}
+const estAffaire = (type: TypeObjet): type is Affaire => (AFFAIRES as readonly TypeObjet[]).includes(type);
+
 /** Une vie de plus ou de moins, entre 0 et le maximum. Elle remplit un cœur vide, ou en ajoute un. */
 export function changerVies(partie: Partie, combien: number, reglages: Reglages): void {
   partie.vies = Math.max(0, Math.min(reglages.vies.max, partie.vies + combien));
@@ -1068,6 +1078,9 @@ function ramasser(partie: Partie, reglages: Reglages): Evenement[] {
       marquer(partie, i);
       changerVies(partie, 1, reglages);
       evenements.push('graineVie');
+    } else if (estAffaire(o.type) && !partie.trouvees.has(o.type) && seTouchent(boite, boiteAffaire(o))) {
+      partie.trouvees = new Set(partie.trouvees).add(o.type);
+      evenements.push(o.type);
     } else if (o.type === 'passage' && kaka.x >= o.x - 2 && zoneEn(modele, kaka)?.numero === o.zone) {
       marquer(partie, i);
       partie.passage = { position: { x: o.x, y: o.y }, taille: tailleAffichee(kaka.taille) };

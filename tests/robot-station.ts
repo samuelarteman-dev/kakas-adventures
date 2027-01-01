@@ -3,7 +3,7 @@
 import { STATION_MONDE } from '../src/niveau/station-monde';
 import { PAS, REGLAGES_STATION, TUILE } from '../src/reglages';
 import type { Commandes } from '../src/regles/kaka';
-import { arrete, tuileEn, type Monde, type Zone } from '../src/regles/monde';
+import { arrete, tuileEn, TUILES, type Monde, type Zone } from '../src/regles/monde';
 import { avancerPartie, creerPartie, type Partie } from '../src/regles/partie';
 import { RIEN } from './outils';
 import { chercher, type OptionsRobot } from './robot';
@@ -15,7 +15,8 @@ export const ENTREE_ODILE = (zoneS(5).col + 1.5) * TUILE;
 /** Distance de chaque tuile libre à la porte d'ODILE, en tuiles, sans tenir compte de la gravité. */
 export function distances(monde: Monde, col: number, lig: number): Float64Array {
   const d = new Float64Array(monde.colonnes * monde.lignes).fill(Infinity);
-  const libre = (c: number, l: number): boolean => l >= 0 && !arrete(tuileEn(monde, c, l), 'gros');
+  // Un bouchon de papier compte comme un mur : la route principale ne passe pas par les raccourcis.
+  const libre = (c: number, l: number): boolean => l >= 0 && !arrete(tuileEn(monde, c, l), 'gros') && tuileEn(monde, c, l) !== TUILES.BOUCHON;
   let front: [number, number][] = [[col, lig]];
   d[lig * monde.colonnes + col] = 0;
   while (front.length > 0) {
@@ -34,14 +35,12 @@ export function distances(monde: Monde, col: number, lig: number): Float64Array 
   return d;
 }
 
-const versOdile = distances(STATION_MONDE, zoneS(5).col + 2, zoneS(5).lig + 9);
-
-/** Chemin fait, en px : plus la porte est proche, plus la note est haute. Entre deux tuiles, on affine. */
-export function progresStation(p: Partie): number {
+/** Chemin fait, en px : plus le but de cette carte est proche, plus la note est haute. Entre deux tuiles, on affine. */
+export const progresVers = (carte: Float64Array) => (p: Partie): number => {
   const { x, y } = p.kaka;
   const [cx, cy] = [x / TUILE - 0.5, (y - 6) / TUILE - 0.5];
   const lire = (c: number, l: number): number => {
-    const v = versOdile[Math.max(0, Math.min(STATION_MONDE.lignes - 1, l)) * STATION_MONDE.colonnes + c];
+    const v = carte[Math.max(0, Math.min(STATION_MONDE.lignes - 1, l)) * STATION_MONDE.colonnes + c];
     return v === undefined || v === Infinity ? 2000 : v;
   };
   const [c, l] = [Math.floor(cx), Math.floor(cy)];
@@ -49,7 +48,9 @@ export function progresStation(p: Partie): number {
     ...[[c, l], [c + 1, l], [c, l + 1], [c + 1, l + 1]].map(([a, b]) => lire(a!, b!) + Math.abs(cx - a!) + Math.abs(cy - b!)),
   );
   return -proche * TUILE;
-}
+};
+/** Vers la porte d'ODILE. */
+export const progresStation = progresVers(distances(STATION_MONDE, zoneS(5).col + 2, zoneS(5).lig + 9));
 
 /** Contre ODILE : une décision par pas, avec ce qu'un joueur voit à l'écran. `cible` impose une lingette. */
 export function tactiqueOdile(p: Partie, cible?: number): Commandes {

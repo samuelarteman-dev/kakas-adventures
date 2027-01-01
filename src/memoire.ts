@@ -1,10 +1,11 @@
-// Ce que le navigateur retient : un record par niveau, les niveaux gagnés, l'aventure en cours, les parties sauvegardées et le choix du son. Jamais bloquant, rien n'est envoyé nulle part.
+// Ce que le navigateur retient : un record par niveau, les niveaux gagnés, les affaires de Kévin, l'aventure en cours, les parties sauvegardées et le choix du son. Jamais bloquant, rien n'est envoyé nulle part.
 import { verifier, VERSION, type Retenu } from './regles/sauvegarde';
 
 const CASE_AVENTURE = 'kaka-aventure';
 const CASE_GAGNES = 'kaka-gagnes';
 /** Celle d'avant, quand les niveaux s'ouvraient un par un. On la lit encore, on n'y écrit plus. */
 const ANCIENNE_CASE_NIVEAUX = 'kaka-niveaux';
+const CASE_KEVIN = 'kaka-affaires';
 const CASE_SON = 'kaka-son';
 const CASE_MUSIQUE = 'kaka-musique';
 const CASE_BRUITAGES = 'kaka-bruitages';
@@ -55,6 +56,42 @@ export class NiveauxGagnes {
     if (this.rangs.has(rang)) return;
     this.rangs.add(rang);
     ecrire(CASE_GAGNES, [...this.rangs].sort().join(','), this.memoire);
+  }
+}
+
+/**
+ * Les affaires de Kévin déjà trouvées, par leur nom : « tongDroite,badge ». Trouvée un jour, trouvée pour toujours.
+ * Un nom inconnu reste dans la case : il vient d'une page plus récente, qui a plus de niveaux.
+ */
+export class AffairesDeKevin {
+  private readonly noms = new Set<string>();
+
+  constructor(private readonly memoire: () => Memoire = duNavigateur) {
+    this.relire();
+  }
+
+  /** Un autre onglet a pu en trouver depuis : on ajoute, on n'enlève jamais. */
+  private relire(): void {
+    for (const nom of (lire(CASE_KEVIN, this.memoire) ?? '').split(',')) if (/^[A-Za-z]{1,40}$/.test(nom)) this.noms.add(nom);
+  }
+
+  /** Lesquelles de celles-là sont trouvées. */
+  parmi<T extends string>(noms: readonly T[]): T[] {
+    this.relire();
+    return noms.filter((nom) => this.noms.has(nom));
+  }
+
+  /** Écrit tout de suite : la page peut se fermer l'instant d'après. */
+  trouver(nom: string): void {
+    this.relire();
+    this.noms.add(nom);
+    ecrire(CASE_KEVIN, [...this.noms].join(','), this.memoire);
+  }
+
+  /** Pour la page d'essai seulement : Kévin a tout reperdu. */
+  toutOublier(): void {
+    this.noms.clear();
+    ecrire(CASE_KEVIN, '', this.memoire);
   }
 }
 

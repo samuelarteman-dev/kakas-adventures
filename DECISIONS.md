@@ -576,3 +576,28 @@ Les règles sont dans `src/regles/lest.ts`, les chiffres dans `src/reglages.ts` 
 **Le décor**
 
 - Un mur qui touche le haut de la carte continue au-dessus. Sans ça, trois crottes empilées permettaient de marcher sur le toit du niveau.
+
+## Les passages et les affaires de Kévin
+
+Les lieux sont dans les cartes (`src/niveau/*.txt`), leur liste dans `tests/secrets.ts`. Les tests sont dans `tests/60-passages.test.ts`, `61-endroits-a-lest.test.ts` et `62-affaires.test.ts`.
+
+**Les passages**
+
+- Le compte du document est tenu : 4 passages de petit et 3 murs à casser aux égouts et à la station, 1 et 1 au festival. Cinq existaient déjà : aux égouts la butte aux grilles, la butte au bouchon, le placard et la remise ; à la station la longue paillasse. Le placard et la remise finissaient en cul-de-sac : ils ont gagné une seconde porte.
+- Trois passages sont à sens unique, parce qu'on y monte ou qu'on y tombe : la gaine de la colonne, le mur creux du festival, et la pelouse du festival. Par l'autre bout, on entre et on ressort par où on est venu. Personne n'y reste coincé, quelle que soit sa taille : un test le vérifie case par case, avec et sans crotte posée devant.
+- La longue paillasse finissait par une grille : un gros qui cassait le bouchon devait faire demi-tour. C'est maintenant un bouchon aux deux bouts.
+- La gaine est dans la paroi de droite. À gauche, les messages d'aide s'affichaient dessus.
+- Sous la cheminée de la serre, la route passe par un creux de deux cases, à sec. C'est ce qui met la chaussette hors de portée sans lest.
+- Dans un tunnel d'une seule case, le décor du fond est assombri de moitié : l'objet et Kaka se détachent mieux.
+- Au festival, 35 des 40 images de contrôle sont identiques au pixel près. Les cinq autres montrent le mur creux, le tunnel de la pelouse et la clé : elles ont été refaites après coup d'œil.
+- 52 grains par niveau, comme avant : une partie a déménagé dans les secrets. Une ancienne sauvegarde se relit telle quelle. Un grain qui n'est plus à sa place est simplement oublié.
+- Le robot de la station ne casse pas les murs et suit la grande route. Ses parties témoins ont été enregistrées à nouveau, parce que la carte a changé. Celles du festival se rejouent à l'identique, sans retouche.
+
+**Les affaires**
+
+- Un bouchon et un passage laissent voir l'objet derrière eux. Les neuf portent le même contour d'autocollant, sombre puis blanc, et brillent toutes les 4 secondes.
+- La mémoire les retient par leur nom, dans une case à part (`kaka-affaires`), écrite à l'instant où Kaka les touche. Un nom inconnu y reste : il viendra d'un niveau futur.
+- Deux onglets ouverts ne s'effacent rien : chacun relit la case avant d'écrire.
+- Une affaire trouvée depuis un bouton de la page d'essai compte aussi. Le panneau a un bouton « Tout oublier » pour recommencer.
+- Elles ne donnent ni points, ni grains.
+- Dans la pause, le compteur est à côté des grains. Dans une cinématique, il n'y est pas, comme le score.

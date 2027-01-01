@@ -11,7 +11,7 @@ export type NomBruit =
   | 'croque' | 'vie' | 'battement' | 'grille' | 'chasse' | 'plouf' | 'pop' | 'coeur' | 'glisse' | 'vanne'
   | 'poussee1' | 'poussee2' | 'poussee3' | 'bulleDEau' | 'aspirobot' | 'aspiration' | 'etouffe' | 'bouton' | 'sas' | 'bip'
   | 'course' | 'journal' | 'tuyauterie'
-  | 'lest' | 'lestRepris' | 'lestRefuse' | 'lestFond' | 'lestMange' | 'lestEcrase' | 'renifle'
+  | 'affaire' | 'lest' | 'lestRepris' | 'lestRefuse' | 'lestFond' | 'lestMange' | 'lestEcrase' | 'renifle'
   | BruitDesMurs | BruitDuFestival | BruitDuCouple;
 
 export type BruitsDe = Partial<Record<Evenement, NomBruit | readonly NomBruit[]>>;
@@ -74,6 +74,12 @@ export const BRUITAGES: Record<NomBruit, Fabrique> = {
     ton(c, s, t + 0.6, { de: 990, duree: 0.25, volume: 0.13, forme: 'triangle' });
   },
   vie: (c, s, t) => [659, 784, 1047, 1319, 1568].forEach((f, i) => ton(c, s, t + i * 0.08, { de: f, duree: i === 4 ? 0.6 : 0.16, volume: 0.14, forme: 'triangle' })),
+  affaire: (c, s, t) => {
+    // Une fermeture éclair, puis trois notes qui n'en reviennent pas.
+    souffle(c, s, t, { de: 700, a: 3600, duree: 0.16, volume: 0.24, q: 3 });
+    [587, 880, 1109].forEach((f, i) => ton(c, s, t + 0.13 + i * 0.1, { de: f, a: i === 2 ? f * 1.06 : f, duree: i === 2 ? 0.45 : 0.12, volume: 0.13, forme: 'square', filtre: 2600 }));
+    ton(c, s, t + 0.33, { de: 277, duree: 0.5, volume: 0.14, forme: 'triangle' });
+  },
   battement: (c, s, t) => [0, 0.2, 0.8, 1].forEach((d, i) => ton(c, s, t + d, { de: i % 2 ? 72 : 92, a: 40, duree: 0.16, volume: i % 2 ? 0.3 : 0.4 })),
   choc: (c, s, t) => {
     ton(c, s, t, { de: 320, a: 80, duree: 0.22, volume: 0.24, forme: 'square', filtre: 1400 });
@@ -247,6 +253,9 @@ export const BRUIT_DE: BruitsDe = {
   grain: 'grain',
   trognon: 'croque',
   graineVie: 'vie',
+  affaire1: 'affaire',
+  affaire2: 'affaire',
+  affaire3: 'affaire',
   derniereChance: 'battement',
   choc: 'choc',
   passageMoyen: 'bulle',

@@ -39,6 +39,7 @@ export const STATION: Fiche = {
       dessiner: dessinerEtoile,
     },
   },
+  affaires: ['badge', 'bouton', 'chaussette'],
   messages: MESSAGES_STATION,
   musiques: {
     ouverture: 'valse',

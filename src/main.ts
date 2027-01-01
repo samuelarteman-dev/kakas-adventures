@@ -8,7 +8,7 @@ import { Decor } from './affichage/decor';
 import { Ecran } from './affichage/ecran';
 import { Effets } from './affichage/effets';
 import { entreDeux } from './affichage/fluide';
-import { Messages } from './affichage/messages';
+import { Messages, messagesDeKevin } from './affichage/messages';
 import { Oreilles, type Oreille } from './affichage/oreilles';
 import { placeDuMessage, type PlaceMessage } from './affichage/place-message';
 import { chronoLisible, dessinerCompteurs, dessinerDisquette, dessinerJeu, dessinerMessage } from './affichage/rendu';
@@ -17,7 +17,7 @@ import { brancherClavier } from './commandes/clavier';
 import { Manette } from './commandes/commandes';
 import { brancherTactile } from './commandes/tactile';
 import type { Humeur } from './dessins/rats';
-import { Aventure, MeilleurScore, NiveauxGagnes, ReglageDuSon, Sauvegardes, type Sauvegarde } from './memoire';
+import { AffairesDeKevin, Aventure, MeilleurScore, NiveauxGagnes, ReglageDuSon, Sauvegardes, type Sauvegarde } from './memoire';
 import type { Fiche, SceneDeFin } from './niveau/fiche';
 import { NIVEAUX } from './niveau/niveaux';
 import { BOUTONS, ecrireLaConfirmation, ecrireLAccueil, ecrireLAffiche, ecrireLaPage, ecrireLaPause, ecrireLAvis, ecrireLeDecompte, ecrireLeScore, ecrireLeSon, ECRANS, element, habiller, remplir, type AReprendre, type Infos } from './page';
@@ -29,9 +29,10 @@ import { TEMPERAMENTS, type Temperament } from './regles/fesses';
 import { nouvelleGraine } from './regles/hasard';
 import { Horloge } from './regles/horloge';
 import { categorieDe, imposerTaille, tailleAffichee } from './regles/kaka';
-import { zoneEn } from './regles/monde';
+import { AFFAIRES, zoneEn } from './regles/monde';
 import { lieuEn, QUARTIERS, quartierEn, voisinEn, type NomQuartier } from './niveau/quartiers';
 import { commencerQuartier } from './panneau/aller';
+import { commencerDevant, SECRETS } from './panneau/secrets';
 import { eclatDe } from './son/eclat';
 import { avancerPartie, bonusMaintenant, calculerScore, changerVies, commencerZone, copierPartie, creerPartie, etatDuBoss, inviter, lacherSur, lancerLaChasse, lancerRuee, plusDeBoss, secondesRestantes, type Evenement, type Fin, type Partie } from './regles/partie';
 import { aRetenir, derniereBouee, reprendre, retenir, seReprend } from './regles/sauvegarde';
@@ -60,6 +61,7 @@ ecrireLaPage();
 const reglagesDe = NIVEAUX.map((n) => copierReglages(n.reglages));
 const records = NIVEAUX.map((n) => new MeilleurScore(undefined, n.caseRecord));
 const gagnes = new NiveauxGagnes();
+const kevin = new AffairesDeKevin();
 const grainsDe = NIVEAUX.map(({ monde }) => monde.objets.filter((o) => o.type === 'grain').length);
 // Un niveau gagné avant que les cœurs existent a droit au sien.
 records.forEach((r, i) => r.prouveUneVictoire(grainsDe[i]!) && gagnes.gagner(i));
@@ -75,13 +77,20 @@ let rang = aventure.rang;
 let fiche = NIVEAUX[rang]!;
 let reglages = reglagesDe[rang]!;
 let record = records[rang]!;
-let messages = new Messages(fiche.messages);
+const messagesDe = (f: Fiche): Messages => new Messages({ ...f.messages, ...messagesDeKevin(f.affaires) });
+let messages = messagesDe(fiche);
 /** Les décors d'un seul niveau à la fois : ceux des autres ne prennent ni temps ni mémoire. */
 let decor = new Decor(fiche.monde);
 habiller(rang);
 const oreilles = new Oreilles();
 /** Une partie neuve. Dans un niveau qui tire au sort, chacune a sa graine. Ailleurs, on ne dérange pas le hasard. */
-const neuve = (): Partie => creerPartie(fiche.monde, reglages, undefined, graine());
+const neuve = (): Partie => avecKevin(creerPartie(fiche.monde, reglages, undefined, graine()));
+/** Ce qui est déjà trouvé l'est pour toutes les parties : neuve, reprise ou d'essai. */
+function avecKevin(nouvelle: Partie): Partie {
+  const deja = kevin.parmi(fiche.affaires);
+  nouvelle.trouvees = new Set(AFFAIRES.filter((_, i) => deja.includes(fiche.affaires[i]!)));
+  return nouvelle;
+}
 const graine = (): number | undefined => (fiche.monde.regles.hasard ? nouvelleGraine(Math.random()) : undefined);
 let partie = neuve();
 /** La partie au pas de calcul précédent, pour un mouvement fluide à l'écran. */
@@ -210,7 +219,7 @@ function choisirNiveau(nouveau: number): void {
   fiche = NIVEAUX[rang]!;
   reglages = reglagesDe[rang]!;
   record = records[rang]!;
-  messages = new Messages(fiche.messages);
+  messages = messagesDe(fiche);
   effets.habits = fiche.habits;
   decor = new Decor(fiche.monde);
   partie = neuve();
@@ -239,7 +248,7 @@ function couper(): void {
 }
 
 function commencer(nouvelle: Partie): void {
-  partie = nouvelle;
+  partie = avecKevin(nouvelle);
   messages.vider();
   effets.vider();
   oreilles.vider();
@@ -339,12 +348,15 @@ function renaitre(): void {
   changerEtape('reincarnation');
 }
 
+/** « Kévin : 1 / 3 ». */
+const compteurDeKevin = ({ affaires }: Fiche): string => remplir(TEXTES.kevin, { trouvees: kevin.parmi(affaires).length, total: affaires.length });
+
 function allerAuxPortes(): void {
   if (etape !== 'accueil') porte = rang;
   etiquettes = NIVEAUX.map((n, i) => {
     const record = records[i]!.valeur ? remplir(TEXTES.record, { score: records[i]!.valeur }) : undefined;
-    const etiquette = { nom: `${i + 1}. ${n.nom}`, record, gagne: gagnes.a(i) };
-    BOUTONS.portes[i]!.ariaLabel = `${etiquette.nom}${etiquette.gagne ? ', gagné' : ''}${record ? `. ${record}` : ''}`;
+    const etiquette = { nom: `${i + 1}. ${n.nom}`, record, kevin: compteurDeKevin(n), gagne: gagnes.a(i) };
+    BOUTONS.portes[i]!.ariaLabel = `${etiquette.nom}${etiquette.gagne ? ', gagné' : ''}${record ? `. ${record}` : ''}. ${etiquette.kevin}`;
     return etiquette;
   });
   changerEtape('portes');
@@ -453,6 +465,7 @@ function infosDeLaPause(): Infos {
     score: calculerScore(grains, 0, 0, reglages),
     grains,
     total: grainsDe[rang]!,
+    kevin: compteurDeKevin(fiche),
     bonus: bonusMaintenant(partie, reglages),
     ...(mode === 'aventure' && { avant: aventure.score }),
     record: record.valeur,
@@ -778,11 +791,26 @@ if (ESSAI) {
     },
   })));
   const grandMoment = { titre: 'Déclencher', boutons: [{ nom: 'Grand moment', agir: () => essayer(() => void (effets.dropCommande = partie.temps + 0.05)) }] };
+  const secrets = ({ cle }: Fiche) => (SECRETS[cle] ?? []).map(({ titre, taille, lieux }) => ({
+    titre,
+    boutons: lieux.map((lieu) => ({ nom: lieu.nom, agir: () => (passerALEssai(), commencer(commencerDevant(fiche.monde, reglages, lieu, taille, graine()))) })),
+  }));
+  const affaires = {
+    titre: 'Affaires de Kévin',
+    boutons: [{
+      nom: 'Tout oublier',
+      agir: () => {
+        kevin.toutOublier();
+        partie = avecKevin(partie);
+        if (etape === 'portes') allerAuxPortes();
+      },
+    }],
+  };
   const niveaux = NIVEAUX.map((n, i) => {
     const liste = quartiers(n);
     return {
       nom: n.nom, zones: n.monde.zones, reglages: reglagesDe[i]!, origine: n.reglages, ...propres[i]!,
-      essais: [...(liste.length ? [{ titre: 'Aller dans un quartier', boutons: liste }, grandMoment] : []), scenes, ...(propres[i]!.essais ?? [])],
+      essais: [...secrets(n), affaires, ...(liste.length ? [{ titre: 'Aller dans un quartier', boutons: liste }, grandMoment] : []), scenes, ...(propres[i]!.essais ?? [])],
     };
   });
   /** L'écran titre : chaque scène du couple, et les fesses. D'ailleurs, on y retourne d'abord, la partie à l'abri. */
@@ -837,6 +865,8 @@ function avancerJeu(): void {
   precedente = copierPartie(partie);
   const humeurAvant = effets.humeur;
   const evenements = avancerPartie(partie, manette.lire(), reglages);
+  // Trouvée, donc retenue, avant tout le reste : la page peut se fermer la seconde d'après.
+  AFFAIRES.forEach((affaire, i) => evenements.includes(affaire) && kevin.trouver(fiche.affaires[i]!));
   for (const evenement of evenements) annoncer(evenement);
   // Le chrono de la station s'entend : ses bips se rapprochent, et montent un peu.
   // Au festival, seule la fin s'entend : les bips de marche arrière de la benne.
