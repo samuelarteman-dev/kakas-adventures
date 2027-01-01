@@ -164,9 +164,11 @@ const quais: Peintre = (c, q) => {
   c.pres(PLAQUES[1]!, 1040, 60, eteindre(plaqueDeRue(PLAQUES[1]!), fond, 0.08), true);
   c.pres(MURS[8]!, 1290, 70, badigeon(MURS[8]!, 100, '#8EBEB0'), true);
   c.pres(MURS[10]!, x0 + 690, 60, badigeon(MURS[10]!, 110, '#8EBEB0'), true);
+  // « Tous les égouts… » tombe contre le gros pilier de l'entrée, qui en cachait le début. Ici, on lui garde seulement sa place, sans rien peindre : il s'écrit à la fin.
+  const [egouts, peindre] = [badigeon(MURS[1]!, 96, '#8EBEB0'), surLeMur('#8EBEB0', '#A8B4A4', '#1C3A3A', '#8A4A50')];
   c.remplir(q, melanger(
     textes([PLAQUES[0]!, PLAQUES[1]!, PLAQUES[2]!, PLAQUES[3]!], (t) => eteindre(plaqueDeRue(t), fond, 0.08)),
-    textes([MURS[0]!, MURS[9]!, MURS[10]!, MURS[1]!, MURS[8]!], surLeMur('#8EBEB0', '#A8B4A4', '#1C3A3A', '#8A4A50')),
+    textes([MURS[0]!, MURS[9]!, MURS[10]!, MURS[1]!, MURS[8]!], (t, i) => (t === MURS[1] ? new Calque(egouts.l, egouts.h) : peindre(t, i))),
   ), { min: 0, haut: 54, bas: 148, graine: 7 });
   // Pas un mot de Raoul ici : on n'entend parler de lui qu'à partir de la ville des rats.
   encoreDesMots(c, q, surLeMur('#8EBEB0', '#A8B4A4', '#1C3A3A', '#8A4A50'), 52, 150, MURS);
@@ -175,6 +177,8 @@ const quais: Peintre = (c, q) => {
     'épuisette', 'parapluie', 'boîte aux lettres',
   ]), { min: 6, aLire: 0, haut: 52, bas: 150, graine: 8 });
   boucher(c, q, fond, 50, 152);
+  // À droite du pilier, et sa dernière ligne sous le manche de l'épuisette : on lit tout, et le reste du mur n'a pas bougé.
+  c.recrire(MURS[1]!, 18, 78, egouts);
 };
 /** L'eau du canal : sombre, verdâtre. Celle qui dissout est la seule bien bleue. */
 function canal(k: Calque, x: number, y: number, l: number, h: number, graine: number): void {
